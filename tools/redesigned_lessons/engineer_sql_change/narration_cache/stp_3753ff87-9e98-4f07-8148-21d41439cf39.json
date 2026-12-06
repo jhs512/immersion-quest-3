@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "a9e2ebdd8b62905c52495c58b6be54f58228a42e20b019da4462f7abc7653dda",
+  "entry": [
+    {
+      "action": "say",
+      "text": "권한 회수와 자료 삭제를 나누는 문제예요.",
+      "target": "text:rows.clear() 줄을 고쳐 표의 자료는 두고 role의 조회 권한만 회수하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "재고 행이 비었는데 reporter의 조회 권한은 그대로예요. DELETE처럼 자료를 지웠거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "rows.clear()\n",
+      "after": "grants.discard((role, \"SELECT\"))\n",
+      "say": "rows.clear()를 grants.discard로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "자료는 남고 reporter 권한만 False예요. REVOKE SELECT ON stocks FROM reporter;죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 권한 표를 통째로 비우면 admin처럼 다른 역할의 권한까지 사라져요.",
+      "target": "code:grants.discard((role, \"SELECT\"))"
+    }
+  ]
+}

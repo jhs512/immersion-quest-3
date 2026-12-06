@@ -32,8 +32,14 @@
     [
       "id\n2"
     ],
-    [],
-    [],
+    [
+      "조회: True\n수정: True\n다시 줄 수 있음: True",
+      "조회: True\n수정: False\n다시 줄 수 있음: False"
+    ],
+    [
+      "재고 행: []\nreporter 조회 권한: True\nadmin 조회 권한: True",
+      "재고 행: [('펜', 5), ('노트', 2)]\nreporter 조회 권한: False\nadmin 조회 권한: True"
+    ],
     [
       "id | qty\n1 | 2\n2 | NULL\n4 | 5",
       "id | qty\n1 | 2\n4 | 5"
@@ -189,6 +195,46 @@
       "reason": "다른 자료의 2 이하 재고도 같은 조건으로 지워야 해요."
     },
     {
+      "step": 9,
+      "replacements": [
+        [
+          "grant(role, \"stocks\", \"SELECT\")\n",
+          "grant(role, \"stocks\", \"SELECT\", with_grant_option=True)\n"
+        ]
+      ],
+      "reason": "Regrant allowed"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "grant(role, \"stocks\", \"SELECT\")\n",
+          "grant(\"reporter\", \"stocks\", \"SELECT\")\n"
+        ]
+      ],
+      "reason": "Typing the role"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "grants.discard((role, \"SELECT\"))\n",
+          "grants.clear()\n"
+        ]
+      ],
+      "reason": "Clearing every grant"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "grants.discard((role, \"SELECT\"))\n",
+          "grants.discard((\"reporter\", \"SELECT\"))\n"
+        ]
+      ],
+      "reason": "Typing the role"
+    },
+    {
       "step": 11,
       "replacements": [
         [
@@ -259,6 +305,26 @@
         ]
       ],
       "reason": "Extra but harmless conditions"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "grant(role, \"stocks\", \"SELECT\")\n",
+          "grant(role, \"stocks\", \"SELECT\", with_grant_option=False)\n"
+        ]
+      ],
+      "reason": "Explicit False"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "grants.discard((role, \"SELECT\"))\n",
+          "grants -= {(role, \"SELECT\")}\n"
+        ]
+      ],
+      "reason": "Set difference"
     },
     {
       "step": 11,

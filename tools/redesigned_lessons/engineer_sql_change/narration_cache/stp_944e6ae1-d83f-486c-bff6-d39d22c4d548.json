@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "059d4d56fa8879250bc6b2f22a6b20a9dc8582277823d398b92b37977121f168",
+  "entry": [
+    {
+      "action": "say",
+      "text": "GRANT로 필요한 권한만 주는 문제예요.",
+      "target": "text:grant 줄을 고쳐 role에게 stocks 조회(SELECT) 권한만, 다시 줄 수 없게 주세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "조회도, 수정도, 다시 주기도 모두 True예요. 권한을 너무 많이 줬어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "grant(role, \"stocks\", \"ALL PRIVILEGES\", with_grant_option=True)\n",
+      "after": "grant(role, \"stocks\", \"SELECT\")\n",
+      "say": "권한을 SELECT로 줄이고 다시 줄 수 있음 옵션을 빼요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "조회만 True예요. PostgreSQL로는 GRANT SELECT ON stocks TO reporter;예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. WITH GRANT OPTION을 붙이면 reporter가 받은 조회 권한을 남에게 퍼뜨릴 수 있어요.",
+      "target": "code:grant(role, \"stocks\", \"SELECT\")"
+    }
+  ]
+}

@@ -1,16 +1,17 @@
 """engineer-sql-change: 6 answer-picking DML/TCL steps -> statement-writing steps (2026-10-29).
 
-The two PostgreSQL 18 GRANT/REVOKE steps stay answer-picking: SQLite cannot run DCL, so a real run
-cannot grade them (classification.json)."""
-from _kit import Script, todo, sql_output
+The two PostgreSQL 18 GRANT/REVOKE steps became Python permission-model steps (issue #12, 2026-12-06):
+SQLite cannot run DCL, so the student edits one line of a small grant table in Python, and the
+narration shows the real PostgreSQL statement (GRANT SELECT ... / REVOKE SELECT ...)."""
+from _kit import Script, one_line_step, todo, sql_output
 
 OPENING = ['이 수업에서는 SQL로 바뀌는 행의 범위를 직접 문장을 고쳐 가며 확인해요. 자료 변경과 취소, 권한을 구별해요.',
-           '추가·수정·삭제 뒤 실제 표를 확인해요. 트랜잭션과 저장 지점의 취소 범위로 이어가고, 권한은 명령의 뜻을 판단해요.']
+           '추가·수정·삭제 뒤 실제 표를 확인해요. 트랜잭션과 저장 지점의 취소 범위로 이어가고, 권한은 작은 권한 모델로 주고 회수해요.']
 PRD_SCOPE = ['세 챕터·세 단원·열한 스텝으로 같은 표의 변경과 권한을 다뤄요.',
-             'DML/TCL은 문장을 직접 고쳐 실제 실행하고, SQLite가 실행할 수 없는 DCL(GRANT/REVOKE)은 제품 문법의 의미를 판단해요.']
+             'DML/TCL은 문장을 직접 고쳐 실제 실행해요. SQLite가 실행할 수 없는 DCL(GRANT/REVOKE)은 작은 Python 권한 모델의 한 줄을 고치고, 해설에서 PostgreSQL 18 문장을 함께 보여 줘요.']
 PRD_GRADING = ['직접 쓴 DML/TCL을 실제 SQLite로 실행하고 after.sql로 바뀐 표 전체를 확인해요. 행을 바꾼 준비 표 두 개에서도 맞아야 해요.',
                '트랜잭션 스텝은 묶음 안에서 본 값과 끝난 뒤의 표를 함께 확인해 변경 자체를 지운 우회를 거절해요.',
-               '권한 문제는 명시한 제품 문법의 의미를 직접 선택해요.',
+               '권한 스텝은 Python 권한 모델을 실제로 실행하고, 다른 역할·자료로 다시 실행해 결과를 적은 답과 과한 권한·자료 삭제를 거절해요.',
                '마지막 도전(stp_c373e085-db0d-4fab-8d0a-a8e7258d7699): 시작 답안은 실패해야 해요. 실제 실행 결과 또는 각 서술형 답안 칸을 검사하고 오답과 동등한 정답도 대조해요.']
 PRD_NARRATION = ['문장을 고치고 실행해 실제 표를 확인하는 일을 작게 반복해요.',
                  '표 변경과 권한 변경·전체 취소와 부분 취소를 조심할 지점으로 짚어요.']
@@ -98,6 +99,18 @@ n6 = (Script(s6)
       .say('11과 12만 새로 생겼어요. 재고 2와 4인 행만 복사됐어요.', 'output')
       .say('조심하세요. 새 ID가 기존 ID와 겹치면 기본 키 때문에 문장 전체가 실패해요.', 'code:id + 10'))
 
+# DCL as a Python permission model: SQLite has no GRANT/REVOKE, so the grant table is a plain list or set.
+S9 = ('grants = []\n\n\ndef grant(role, table, privilege, with_grant_option=False):\n'
+      '    # GRANT privilege ON table TO role [WITH GRANT OPTION]과 같은 기록이에요.\n    grants.append((role, table, privilege, with_grant_option))\n\n\n'
+      'def can(role, table, privilege):\n    return any(r == role and t == table and p in (privilege, "ALL PRIVILEGES") for r, t, p, _ in grants)\n\n\n'
+      'role = "reporter"\n# 이 줄을 고쳐 role에게 stocks 조회(SELECT) 권한만, 다시 줄 수 없게 주세요.\n'
+      'grant(role, "stocks", "ALL PRIVILEGES", with_grant_option=True)\n'
+      'print("조회:", can(role, "stocks", "SELECT"))\nprint("수정:", can(role, "stocks", "UPDATE"))\n'
+      'print("다시 줄 수 있음:", any(r == role and option for r, _, _, option in grants))\n')
+S10 = ('rows = [("펜", 5), ("노트", 2)]\nrole = "reporter"\n# 권한 표예요. (역할, 권한)\ngrants = {(role, "SELECT"), ("admin", "SELECT")}\n'
+       '# 이 줄을 고쳐 표의 자료는 두고 role의 조회 권한만 회수하세요.\nrows.clear()\n'
+       'print("재고 행:", rows)\nprint(role, "조회 권한:", (role, "SELECT") in grants)\nprint("admin 조회 권한:", ("admin", "SELECT") in grants)\n')
+
 SPECS = [
     dict(old='stp_dc797113-a7ed-444d-ab5c-86dedec06100', **step(
         'UPDATE를 INSERT로 고쳐 새 행을 넣으세요', ['INSERT와 UPDATE가 바꾸는 대상을 구별해요.'],
@@ -168,4 +181,45 @@ SPECS = [
         [([['FROM stocks WHERE qty > 0;', 'FROM stocks WHERE qty >= 0;']], 'Copying zero stock too'),
          ([['INSERT INTO stocks(id, qty) SELECT id + 10, qty FROM stocks WHERE qty > 0;', 'INSERT INTO stocks VALUES(11, 2), (12, 4);']], 'Typing the rows')],
         [([['FROM stocks WHERE qty > 0;', 'FROM stocks WHERE qty IS NOT NULL AND qty <> 0 AND qty > 0;']], 'Extra but harmless conditions')])),
+    dict(language='python', **one_line_step(
+        'stp_dd9803dc-ff9d-4018-af2c-33e734ccb6bb', '조회에 필요한 권한만 주세요',
+        '최소 권한 원칙으로 필요한 권한(SELECT)만, 다시 줄 수 없게 주는 GRANT를 권한 모델로 확인해요.',
+        'reporter 역할은 재고를 조회만 해야 하고, 받은 권한을 남에게 다시 줄 필요도 없어요.\n\n'
+        'PostgreSQL 18의 `GRANT 권한 ON 표 TO 역할`은 권한을 줘요. `ALL PRIVILEGES`는 모든 권한, '
+        '`WITH GRANT OPTION`은 받은 권한을 남에게 다시 줄 수 있게 해요. SQLite는 GRANT를 실행하지 못해서, '
+        '여기서는 grant 함수가 같은 내용을 권한 표에 기록해요.',
+        'grant 줄을 고쳐 role에게 stocks 조회(SELECT) 권한만, 다시 줄 수 없게 주세요. 채점은 다른 역할로도 실행해요.',
+        S9, 'grant(role, "stocks", "ALL PRIVILEGES", with_grant_option=True)\n', 'grant(role, "stocks", "SELECT")\n',
+        ['GRANT SELECT ON stocks TO reporter;와 같아요. 필요한 권한만 주는 것이 최소 권한이에요.'],
+        ('GRANT로 필요한 권한만 주는 문제예요.', '조회도, 수정도, 다시 주기도 모두 True예요. 권한을 너무 많이 줬어요.',
+         '권한을 SELECT로 줄이고 다시 줄 수 있음 옵션을 빼요.', '조회만 True예요. PostgreSQL로는 GRANT SELECT ON stocks TO reporter;예요.',
+         '조심하세요. WITH GRANT OPTION을 붙이면 reporter가 받은 조회 권한을 남에게 퍼뜨릴 수 있어요.'),
+        '`grant(role, "stocks", "ALL PRIVILEGES", with_grant_option=True)`를 `grant(role, "stocks", "SELECT")`로 고치세요.',
+        'grant(role, "stocks", "SELECT")',
+        '이 스텝의 실제 실수(WITH GRANT OPTION으로 재부여 허용)와 그 결과를 정확히 말해요.',
+        first='print("조회', last='print("다시',
+        cases=[{'role': 'auditor'}],
+        reject=[([['grant(role, "stocks", "SELECT")\n', 'grant(role, "stocks", "SELECT", with_grant_option=True)\n']], 'Regrant allowed'),
+                ([['grant(role, "stocks", "SELECT")\n', 'grant("reporter", "stocks", "SELECT")\n']], 'Typing the role')],
+        accept=[([['grant(role, "stocks", "SELECT")\n', 'grant(role, "stocks", "SELECT", with_grant_option=False)\n']], 'Explicit False')])),
+    dict(language='python', **one_line_step(
+        'stp_32951eb6-54ba-4646-840e-e0ac17330e59', '자료는 두고 조회 권한만 회수하세요',
+        'REVOKE는 권한을, DELETE는 표의 자료를 대상으로 한다는 것을 권한 모델로 구별해요.',
+        'reporter에게 직접 준 조회 권한을 회수해야 해요. 재고 자료는 그대로 남아야 해요.\n\n'
+        'PostgreSQL 18의 `REVOKE 권한 ON 표 FROM 역할`은 권한만 회수해요. `DELETE FROM 표`는 표의 행을 지워요. '
+        'grants는 (역할, 권한) 권한 표, rows는 재고 자료예요. `discard`는 집합에서 그 항목을 빼요.',
+        'rows.clear() 줄을 고쳐 표의 자료는 두고 role의 조회 권한만 회수하세요. 채점은 다른 역할과 자료로도 실행해요.',
+        S10, 'rows.clear()\n', 'grants.discard((role, "SELECT"))\n',
+        ['REVOKE SELECT ON stocks FROM reporter;와 같아요. 다른 역할의 권한과 자료는 그대로예요.'],
+        ('권한 회수와 자료 삭제를 나누는 문제예요.', '재고 행이 비었는데 reporter의 조회 권한은 그대로예요. DELETE처럼 자료를 지웠거든요.',
+         'rows.clear()를 grants.discard로 바꿔요.', '자료는 남고 reporter 권한만 False예요. REVOKE SELECT ON stocks FROM reporter;죠.',
+         '조심하세요. 권한 표를 통째로 비우면 admin처럼 다른 역할의 권한까지 사라져요.'),
+        '`rows.clear()`를 `grants.discard((role, "SELECT"))`로 고치세요.',
+        'grants.discard((role, "SELECT"))',
+        '이 스텝의 실제 실수(권한 표 전체 비우기)와 그 결과를 정확히 말해요.',
+        first='print("재고', last='print("admin',
+        cases=[{'role': 'viewer', 'rows': [['컵', 1]]}],
+        reject=[([['grants.discard((role, "SELECT"))\n', 'grants.clear()\n']], 'Clearing every grant'),
+                ([['grants.discard((role, "SELECT"))\n', 'grants.discard(("reporter", "SELECT"))\n']], 'Typing the role')],
+        accept=[([['grants.discard((role, "SELECT"))\n', 'grants -= {(role, "SELECT")}\n']], 'Set difference')])),
 ]

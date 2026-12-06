@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "4d9bf8215a19a35d58a01d90dd9613b0d8cc012b9bbbaef0281278815ac00a8b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "한 칸의 목록을 1NF 행으로 나누는 문제예요.",
+      "target": "text:order_items 줄을 고쳐 상품 칸을 쉼표로 나눠 상품 하나마다 한 행을 만드세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "노트를 산 주문이 비어 있어요. 노트가 \"펜,노트\" 칸 안에 숨어 있거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    order_items.append((order[\"주문\"], order[\"상품\"]))\n",
+      "after": "    order_items.extend((order[\"주문\"], item) for item in order[\"상품\"].split(\",\"))\n",
+      "say": "split으로 나눠 상품마다 한 행을 더해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 주문 1의 노트가 따로 한 행이라 바로 찾아요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. split한 목록을 한 칸에 그대로 넣으면 여전히 한 칸에 여러 값이에요.",
+      "target": "code:order[\"상품\"].split(\",\")"
+    }
+  ]
+}

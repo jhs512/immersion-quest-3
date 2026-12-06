@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "bcbe66f5b5342f4ba9abb8da13ebcec25998a148d94a103bdc1b9daa9db41e0a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "트리거를 알맞은 사건에 연결하는 문제예요.",
+      "target": "text:트리거 줄을 고쳐 stocks에 행이 삽입될 때마다 logs에 이름을 남기는 트리거로 만드세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        10,
+        11
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 행을 넣었는데 변경 기록이 비어 있어요. 트리거가 UPDATE에 걸려 있거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "db.execute(\"CREATE TRIGGER log_stock AFTER UPDATE ON stocks FOR EACH ROW BEGIN INSERT INTO logs VALUES(NEW.name); END\")\n",
+      "after": "db.execute(\"CREATE TRIGGER log_stock AFTER INSERT ON stocks FOR EACH ROW BEGIN INSERT INTO logs VALUES(NEW.name); END\")\n",
+      "say": "AFTER UPDATE를 AFTER INSERT로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        10,
+        11
+      ]
+    },
+    {
+      "action": "say",
+      "text": "삽입한 두 행마다 기록이 남았어요. 펜과 노트예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 트리거 안에 이름을 고정해 적으면 어떤 행이 들어와도 같은 기록만 남아요. NEW 값을 써야 해요.",
+      "target": "code:AFTER INSERT ON stocks"
+    }
+  ]
+}

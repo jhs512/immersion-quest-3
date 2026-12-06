@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "1eb1926d7676e03e2d5521cc96f4e71663e6a504c92fcedb8c7ab990e3e17675",
+  "entry": [
+    {
+      "action": "say",
+      "text": "후보키의 최소성을 확인하는 문제예요.",
+      "target": "text:candidate 줄을 고쳐 열을 하나 뺀 묶음 중 하나라도 모든 열을 결정하면 후보키가 아니라고 판단하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        17
+      ]
+    },
+    {
+      "action": "say",
+      "text": "슈퍼키와 후보키가 둘 다 True예요. 최소인지 확인하지 않았거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "candidate = superkey\n",
+      "after": "candidate = superkey and not any(determines(sub) for sub in combinations(key, len(key) - 1))\n",
+      "say": "열을 하나 뺀 묶음들도 결정하는지 확인해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        17
+      ]
+    },
+    {
+      "action": "say",
+      "text": "후보키가 False예요. 메모를 빼도 (주문, 상품)이 결정하죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 첫 열 하나만 빼 보면 다른 열이 불필요한 경우를 놓쳐요. 모든 경우를 확인해야 해요.",
+      "target": "code:combinations(key, len(key) - 1)"
+    }
+  ]
+}

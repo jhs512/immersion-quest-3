@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "904c5c8657ad9af2d94bdb1f68113974c401d8e38985ca90ce654ad241e24a68",
+  "entry": [
+    {
+      "action": "say",
+      "text": "함수와 프로시저의 호출 방식을 구별하는 문제예요.",
+      "target": "text:prices 줄을 고쳐 SELECT 식 안에서 with_tax(price)를 불러 세금 포함 가격을 구하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        19,
+        20
+      ]
+    },
+    {
+      "action": "say",
+      "text": "세금 포함 가격이 원래 가격 그대로예요. 함수를 부르지 않았어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "prices = db.execute(\"SELECT name, price FROM stocks\").fetchall()\n",
+      "after": "prices = db.execute(\"SELECT name, with_tax(price) FROM stocks\").fetchall()\n",
+      "say": "SELECT 식 안에서 with_tax(price)를 불러요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        19,
+        20
+      ]
+    },
+    {
+      "action": "say",
+      "text": "펜이 330, 노트가 1320이에요. 재고는 restock 호출로 펜이 8이 됐죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 프로시저 restock은 값을 돌려주지 않아요. SELECT 안이 아니라 CALL로 따로 불러요.",
+      "target": "code:SELECT name, with_tax(price)"
+    }
+  ]
+}

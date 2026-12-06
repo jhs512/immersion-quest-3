@@ -30,8 +30,9 @@ remaining.RUNTIME = 'fe496069af688851f8106e06f0a315dfc04900d0'
 remaining.BASELINE = remaining.RUNTIME
 remaining.LESSONS = {
     'aice-associate': ['aice-selection', 'aice-quality', 'aice-regression', 'aice-models', 'aice-tuning', 'aice-training'],
-    # 정보처리기사 batch 1 of 4 (os·network·build); later batches add their lessons here.
-    'engineer-practical': ['engineer-os', 'engineer-network', 'engineer-build'],
+    # 정보처리기사 batch 2 of 4 (db-storage·sql-change). Batch 1 (engineer-os·network·build) is published:
+    # course commit 72f034a2, tags engineer-os-9, engineer-network-8, engineer-build-7.
+    'engineer-practical': ['engineer-db-storage', 'engineer-sql-change'],
 }
 remaining.COURSE = {}
 # The public engineer course has 62 lessons; this repository's app bundle has 30. The other 32 (bottom-up
@@ -46,7 +47,7 @@ remaining.CHALLENGE_MOVES = {}
 remaining.PUBLISHED = {}
 remaining.SUMMARY = {
     'aice-associate': '마지막으로 남은 AICE 선택 문제 7개도 직접 코드를 고쳐 실행하는 문제로 바꿨어요.',
-    'engineer-practical': '운영체제·네트워크·빌드와 배포 3수업의 손 계산·선택 문제 39개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
+    'engineer-practical': '데이터베이스 설계·저장과 SQL 변경 2수업의 용어·판단·권한 문제 21개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
 }
 remaining.DETAILS = {
     'aice-associate': ['선택·품질·회귀·모델·튜닝·학습 개선 6수업에서 해석을 고르던 7문제를 코드로 바꿨어요. 상관의 방향, 관측값 없는 열의 확인, '
@@ -55,13 +56,12 @@ remaining.DETAILS = {
                        '채점은 실제 파이썬·pandas·scikit-learn 실행 결과로 해요. 다른 준비 자료로도 다시 실행해 결과를 글자로 적은 답은 통과하지 못해요.',
                        '이제 AICE 과정에 보기를 고르는 문제가 없어요.',
                        '본질이 바뀐 문제는 새 문제로 열려요. 이전 문제의 완료 기록은 이전 버전에 남아요.'],
-    'engineer-practical': ['운영체제 14문제: FCFS·SJF·RR 스케줄링, 반환 시간, 페이지 번호와 물리 주소, 페이지 폴트, FIFO·LRU 교체, '
-                           '순환 대기와 자원 순서, 교착 회피의 안전 순서, 대기 상태를 작은 모델의 한 줄을 고쳐 계산해요.',
-                           '네트워크 14문제: 호스트 비트, 주소 수, 브로드캐스트, 서브넷 마스크, 서브네팅, /31 점대점, DNS 조회, '
-                           'TCP 스트림, UDP 데이터그램, 다음 홉(최장 일치), IPv6 길이를 코드로 확인해요.',
-                           '빌드와 배포 11문제: 빌드·패키징, 검증한 커밋, SHA-256 무결성, 설치 준비, SemVer PATCH·MINOR·MAJOR, '
-                           '버전 비교, 변경 이력, 되돌림 준비를 코드로 판단해요. 마지막 도전은 변경을 분류해 다음 버전을 계산해요.',
-                           '시험 용어는 문제·출력·해설에 그대로 나와요. 채점은 실제 Python 실행 결과로 하고, 다른 준비 값으로도 다시 실행해 결과를 적은 답은 통과하지 못해요.',
+    'engineer-practical': ['데이터베이스 설계·저장 19문제: 함수 종속, 후보키의 최소성, 1NF·2NF·3NF 분해, BCNF·4NF·5NF 판단, 무손실 분해, '
+                           '조인 종속을 작은 Python 모델로, 인덱스·실행 계획·뷰·함수·트리거·되돌리기는 실제 SQLite로 한 줄을 고쳐 확인해요.',
+                           '마지막 도전은 주문 표의 부분 종속, product_id 선두 인덱스, 수량 변경 감사 트리거를 한 프로그램에서 고쳐요.',
+                           'SQL 변경 2문제: GRANT·REVOKE는 SQLite가 실행하지 못해서 작은 Python 권한 모델로 필요한 권한만 주고 회수하고, '
+                           '해설에서 PostgreSQL 문장(GRANT SELECT ON stocks TO reporter; 등)을 함께 보여 줘요.',
+                           '시험 용어는 문제·출력·해설에 그대로 나와요. 채점은 실제 Python·SQLite 실행 결과로 하고, 다른 준비 값으로도 다시 실행해 결과를 적은 답은 통과하지 못해요.',
                            '본질이 바뀐 문제는 새 문제로 열려요. 이전 문제의 완료 기록은 이전 버전에 남아요.'],
 }
 remaining.REASON = ('사용자 결정(이슈 #12, 2026-10-26): 「전체적으로 객관식 다 빼」. 남은 해석 선택 문제도 학생이 직접 코드를 '
