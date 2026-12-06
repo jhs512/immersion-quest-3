@@ -52,7 +52,7 @@ Spring Boot **4.2.0**(2026-11-19 GA). 공식 문서(docs.spring.io/spring-boot/4
 
 - 첫 실행(빈 캐시) `spring-boot-web`+`spring-boot-security` 51개 jar 25 MB 다운로드 포함 6.6 s. 같은 캐시로 네트워크를 막고 다시 실행해도 통과, 빈 캐시에 네트워크를 막으면 「라이브러리 …를 준비하지 못했어요」로 거부.
 - 힙 한도 256 MB는 측정 최대치(98 MB)의 2.6배. 시간 제한 60초는 가장 느린 JPA 사례(약 5 s)의 10배 이상.
-- macOS·Linux 수치는 `.github/workflows/library-sets-runtime.yml` 로그의 `PROBE` 줄.
+- CI(`.github/workflows/library-sets-runtime.yml`, 실행 47627490271, 첫 실행과 캐시 재실행 두 번)의 정답 채점: windows-latest JPA 11.5–15.2 s·97 MB, web 4.7 s·91 MB / macos-15(arm64) JPA 9.3–9.4 s·55 MB, web 3.0 s·50 MB / ubuntu-24.04 JPA 9.7–15.6 s·96 MB, web 4.0 s·89 MB. 세 플랫폼 모두 정답 통과·오답 거절·대안 통과, 컨텍스트 미종료는 61–63 s에 시간 초과 안내.
 
 ## 옛 앱과 게시
 
