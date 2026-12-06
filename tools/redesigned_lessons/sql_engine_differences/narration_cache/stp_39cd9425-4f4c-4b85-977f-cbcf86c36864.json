@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "fd95229730ab309ae9c73f3dbced62a41a7e507bdafbdefd68074a84482ce88c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "중복 이름을 두 엔진에서 똑같이 거절하는 문제예요.",
+      "target": "text:제약에 걸린 이름은 「거절」로 적고 다음 이름으로 넘어가야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "PostgreSQL은 거절 park인데, MySQL은 오류 23000이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "코드가 PostgreSQL의 23505만 보고 있거든요.",
+      "target": "code:\"23505\".equals(e.getSQLState())"
+    },
+    {
+      "action": "say",
+      "text": "앞 두 글자 23은 두 엔진 모두 제약 위반이에요.",
+      "target": "text:앞 두 글자가 분류이고 23은 제약 위반이에요."
+    },
+    {
+      "action": "patch_code",
+      "before": "if (\"23505\".equals(e.getSQLState())) {",
+      "after": "// SQLSTATE의 앞 두 글자 23은 「제약 위반」 분류예요. 두 엔진이 같이 써요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+      "say": "오류 코드의 분류 23으로 묶어 검사해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 두 엔진 모두 저장, 저장, 거절 순서예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 모든 오류를 거절로 바꾸면 너무 긴 이름도 숨겨져요.",
+      "target": "code:throw e;"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

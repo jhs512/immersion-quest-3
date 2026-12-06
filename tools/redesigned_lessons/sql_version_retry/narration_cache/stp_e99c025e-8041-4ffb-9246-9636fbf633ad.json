@@ -1,0 +1,52 @@
+{
+  "by": "hand",
+  "source_sha256": "6feebf8a2059074621165cefcff80ca54c3ba34d562d1e209d638dc221718b34",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 메모를 연 두 사람이 차례로 저장하는 문제예요.",
+      "target": "text:A와 B가 같은 장보기 메모(달걀)를 열어 뒀어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "둘 다 1행을 바꿨고, 메모에서 우유가 사라졌어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "B가 옛 내용에 빵을 붙여 A의 우유를 덮었거든요.",
+      "target": "code:version = version + 1 WHERE id = 1\")) {"
+    },
+    {
+      "action": "patch_code",
+      "before": "                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1\")) {",
+      "after": "                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {",
+      "say": "읽어 둔 버전일 때만 바꾸도록 조건을 붙여요."
+    },
+    {
+      "action": "patch_code",
+      "before": "            p.setString(1, seen.body() + \",\" + item);\n            return p.executeUpdate();",
+      "after": "            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();",
+      "say": "읽어 둔 버전을 두 번째 물음표에 넘겨요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "B는 0행이고, 메모에 우유가 남았어요. 버전은 2예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 저장 직전에 버전을 다시 읽으면 충돌을 놓쳐요.",
+      "target": "code:p.setInt(2, seen.version());"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

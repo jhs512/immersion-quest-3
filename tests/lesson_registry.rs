@@ -23,7 +23,7 @@ fn every_registered_lesson_opens_through_the_real_isolated_transport() {
         }
     }
     // Includes the published final challenges; the deferred GitHub challenge stays absent.
-    assert_eq!(steps,1197);
+    assert_eq!(steps,1208);
     assert!(lesson_registry::self_test_script("unknown-course").is_none());
     assert!(pilot_source::set_version('!').is_err());
     pilot_source::set_version('a').unwrap();
