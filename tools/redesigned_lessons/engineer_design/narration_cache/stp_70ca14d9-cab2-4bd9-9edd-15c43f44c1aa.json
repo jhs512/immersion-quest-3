@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "2c728fe1ec7730b5a4bca9f03c9be1e89ff4972368c3a7c66fd9ef595ac46fa0",
+  "entry": [
+    {
+      "action": "say",
+      "text": "한 요청의 상태 전이를 검사하는 문제예요.",
+      "target": "text:valid 줄을 고쳐 이어진 두 상태가 모두 허용된 전이인지 확인하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "대기 → 반영됨인데 맞다고 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "valid = len(history) > 1\n",
+      "after": "valid = all((a, b) in allowed for a, b in zip(history, history[1:]))\n",
+      "say": "이어진 두 상태를 allowed에서 찾아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "대기 → 반영됨은 허용 전이가 아니라 False예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 마지막 상태만 보면 반영됨이라 정상처럼 보여요. 지나온 전이를 모두 봐야 해요.",
+      "target": "code:zip(history, history[1:])"
+    }
+  ]
+}

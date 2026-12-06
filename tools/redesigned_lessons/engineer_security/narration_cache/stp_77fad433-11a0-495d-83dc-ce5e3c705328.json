@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "12f2b61d4970b838d4cdabaa79ac15a1a223d799bbb8917a7f01c873bb524d46",
+  "entry": [
+    {
+      "action": "say",
+      "text": "서명 검증의 기준을 읽는 문제예요.",
+      "target": "text:verify의 return 줄을 고쳐 서명자의 공개키 (e, n)로 서명을 풀어 파일 요약과 비교하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        20,
+        21
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 파일 모두 검증 실패예요. 아직 검증하지 않았거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return False\n",
+      "after": "    return pow(signature, e, n) == digest(text)\n",
+      "say": "공개키로 풀어 비교해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        20,
+        21
+      ]
+    },
+    {
+      "action": "say",
+      "text": "원본은 서명 확인, 변조본은 검증 실패예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 서명은 파일 내용을 숨기지 않아요. 누가 만들었고 바뀌지 않았는지를 확인할 뿐이에요.",
+      "target": "code:pow(signature, e, n)"
+    }
+  ]
+}

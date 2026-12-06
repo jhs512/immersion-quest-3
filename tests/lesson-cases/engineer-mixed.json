@@ -38,11 +38,26 @@
       "n\n2",
       "n\n1"
     ],
-    [],
-    [],
-    [],
-    [],
-    [],
+    [
+      "관리자 기대 정정함 실제 정정함 → 통과",
+      "관리자 기대 정정함 실제 정정함 → 통과\n점원 기대 거절 실제 정정함 → 실패"
+    ],
+    [
+      "경계값 12 → 허용\n바로 밖 12 → 허용",
+      "경계값 12 → 허용\n바로 밖 13 → 거절"
+    ],
+    [
+      "하위 자리: RealWarehouse\n보고: {'P1': '확인 필요', 'P2': '확인 필요'}",
+      "하위 자리: StubWarehouse\n보고: {'P1': '재고 있음', 'P2': '확인 필요'}"
+    ],
+    [
+      "설치 파일의 소스: B\n검증 결과: 통과",
+      "설치 파일의 소스: B\n검증 결과: 실패"
+    ],
+    [
+      "확인한 범위: ['경곗값', '스텁', '결합도', '보안']\n아직 확인하지 않은 주제: []",
+      "확인한 범위: ['경곗값', '스텁']\n아직 확인하지 않은 주제: ['결합도', '보안']"
+    ],
     [
       "5 5\n3",
       "2 5\n3",
@@ -231,6 +246,56 @@
       "reason": "Counting rows instead of summing"
     },
     {
+      "step": 10,
+      "replacements": [
+        [
+          "checks += [[\"점원\", \"거절\"]]\n",
+          "checks += [[\"관리자\", \"정정함\"]]\n"
+        ]
+      ],
+      "reason": "Another admin case"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "outside = high + 1\n",
+          "outside = 13\n"
+        ]
+      ],
+      "reason": "Typing 13"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "warehouse = StubWarehouse()\n",
+          "warehouse = StubWarehouse\n"
+        ]
+      ],
+      "reason": "Class instead of an object"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "result = check(sources[built_from])\n",
+          "result = \"실패\"\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 14,
+      "replacements": [
+        [
+          "confirmed = [p[\"topic\"] for p in problems if p[\"passed\"]]\n",
+          "confirmed = [\"경곗값\", \"스텁\"]\n"
+        ]
+      ],
+      "reason": "Typing the topics"
+    },
+    {
       "step": 15,
       "replacements": [
         [
@@ -341,6 +406,56 @@
         ]
       ],
       "reason": "Integer bound >= 4"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "checks += [[\"점원\", \"거절\"]]\n",
+          "checks += [(\"점원\", \"거절\")]\n"
+        ]
+      ],
+      "reason": "Tuple"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "outside = high + 1\n",
+          "outside = 1 + high\n"
+        ]
+      ],
+      "reason": "Reversed sum"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "warehouse = StubWarehouse()\n",
+          "warehouse = globals()[\"StubWarehouse\"]()\n"
+        ]
+      ],
+      "reason": "globals()"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "result = check(sources[built_from])\n",
+          "result = check(sources.get(built_from))\n"
+        ]
+      ],
+      "reason": "get()"
+    },
+    {
+      "step": 14,
+      "replacements": [
+        [
+          "confirmed = [p[\"topic\"] for p in problems if p[\"passed\"]]\n",
+          "confirmed = [p.get(\"topic\") for p in problems if p.get(\"passed\")]\n"
+        ]
+      ],
+      "reason": "get()"
     },
     {
       "step": 15,

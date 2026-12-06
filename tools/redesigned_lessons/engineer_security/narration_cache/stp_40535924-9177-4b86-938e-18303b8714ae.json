@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "98b7669c8c5a622e0b4ec1a7274ec9de0e5ce2ed66a828abfff9cd1004b663d3",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 신원 확인, 권한 검사, 입력 바인딩을 서로 다른 보안 경계에 적용해요.",
+      "target": "text:신원 확인, 권한 검사, 입력 바인딩을 서로 다른 보안 경계에 적용해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        29,
+        31
+      ]
+    },
+    {
+      "action": "say",
+      "text": "A가 B의 주문 2를 읽었고, 검색어 하나로 다른 사람 것까지 모든 주문이 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return \"A\"\n",
+      "after": "    return tokens.get(token)\n",
+      "say": "토큰 표에서 사용자를 찾아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        29,
+        29
+      ]
+    },
+    {
+      "action": "say",
+      "text": "tok-a는 A로 확인돼요. 이것이 인증이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return item\n",
+      "after": "    return item if owner == user else \"권한 없음\"\n",
+      "say": "주문의 주인일 때만 돌려줘요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "action": "say",
+      "text": "A는 B의 주문 2를 읽지 못해요. 이것이 인가예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return db.execute(\"SELECT id, item FROM orders WHERE owner = '\" + str(user) + \"' AND item = '\" + word + \"'\").fetchall()\n",
+      "after": "    return db.execute(\"SELECT id, item FROM orders WHERE owner = ? AND item = ?\", (user, word)).fetchall()\n",
+      "say": "값을 ? 자리에 바인딩해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        31,
+        31
+      ]
+    },
+    {
+      "action": "say",
+      "text": "공격 문자열이 그냥 값이라 찾은 행이 없어요. SQL 인젝션을 막았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 로그인(인증)에 성공했다고 모든 주문을 읽을 권리(인가)가 생기지는 않아요.",
+      "target": "code:owner == user"
+    }
+  ]
+}

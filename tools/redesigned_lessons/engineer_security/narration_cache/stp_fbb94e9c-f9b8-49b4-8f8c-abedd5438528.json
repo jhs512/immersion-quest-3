@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "c1edb183e2d3707a8c91bc02e0be7cfba4956af7adbec52a959e24ba61a54f63",
+  "entry": [
+    {
+      "action": "say",
+      "text": "신원과 권한을 구별하는 문제예요.",
+      "target": "text:can_use의 return \"허용\" 줄을 고쳐 인증 뒤에 그 역할이 기능을 쓸 수 있는지(인가) 따로 검사하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        13,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "비밀번호가 맞으니 관리 기능도 허용됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return \"허용\"\n",
+      "after": "    return \"허용\" if feature in perms[users[user][\"role\"]] else \"권한 없음\"\n",
+      "say": "역할의 권한 목록으로 인가를 검사해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        13,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "점원은 관리 기능에서 권한 없음이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 인증 성공을 모든 권한의 획득으로 보지 않아요.",
+      "target": "code:perms[users[user][\"role\"]]"
+    }
+  ]
+}

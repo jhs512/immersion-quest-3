@@ -2,84 +2,411 @@
   "course": "tests/fixtures/player-pilot/구/course.json",
   "lesson": "courses/redesigned/engineer-security.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "비밀번호 확인: True\n관리 기능: 허용",
+      "비밀번호 확인: True\n관리 기능: 권한 없음"
+    ],
+    [
+      "화면 버튼: ['조회']\n직접 보낸 정정 요청: 정정함",
+      "화면 버튼: ['조회']\n직접 보낸 정정 요청: 거절"
+    ],
+    [
+      "부여한 권한: ['조회', '정정', '삭제']\n필요 없는 권한: ['정정', '삭제']\n업무를 할 수 있나요: True",
+      "부여한 권한: ['조회']\n필요 없는 권한: []\n업무를 할 수 있나요: True"
+    ],
+    [
+      "intern 조회 → 허용\nintern 정정 → 거절",
+      "intern 조회 → 거절\nintern 정정 → 거절"
+    ],
+    [
+      "검색어: x' OR '1'='1\n찾은 행: [('펜', 3), ('공책', 0), (\"O'Neil 펜\", 2)]",
+      "검색어: x' OR '1'='1\n찾은 행: []"
+    ],
+    [
+      "<p><script>alert(1)</script></p>\n스크립트 태그가 살아 있나요: True",
+      "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n스크립트 태그가 살아 있나요: False"
+    ],
+    [
+      "'5' → 통과 5\n'abc' → 형식 오류\n'120' → 통과 120",
+      "'5' → 통과 5\n'abc' → 형식 오류\n'120' → 범위 오류"
+    ],
+    [
+      "화면: connect failed: password=s3cret host=db\n내부 기록: ['connect failed: password=s3cret host=db']",
+      "화면: 잠시 후 다시 시도하세요.\n내부 기록: ['connect failed: password=*** host=db']"
+    ],
+    [
+      "kim 03ac674216f3e15c\nlee 03ac674216f3e15c\n같은 비밀번호인데 저장값이 같나요: True",
+      "kim e3a3452a49ec1171\nlee ec81a19fe0616a55\n같은 비밀번호인데 저장값이 같나요: False"
+    ],
+    [
+      "대칭으로 잠그고 푼 값: [72, 105]\n비대칭으로 푼 값: 1452 원래: 65\n두 키가 다른가요: False",
+      "대칭으로 잠그고 푼 값: [72, 105]\n비대칭으로 푼 값: 65 원래: 65\n두 키가 다른가요: True"
+    ],
+    [
+      "받은 파일 해시: b2694eb6ccae2f8c\n기준 해시: 53a6b9a8b477a232\n판단: 내용이 같아요",
+      "받은 파일 해시: b2694eb6ccae2f8c\n기준 해시: 53a6b9a8b477a232\n판단: 내용이 달라요. 다시 받아요"
+    ],
+    [
+      "update v2 → 검증 실패\nupdate v2 (변조) → 검증 실패",
+      "update v2 → 서명 확인\nupdate v2 (변조) → 검증 실패"
+    ],
+    [
+      "admin 3 기대 정정함 실제 정정함 → 통과\n발견한 결함: 0",
+      "admin 3 기대 정정함 실제 정정함 → 통과\nclerk 3 기대 거절 실제 정정함 → 실패\n발견한 결함: 1"
+    ],
+    [
+      "검사한 사례: 0\n수정 확인 완료: False",
+      "clerk → 거절 기대 거절\nadmin → 정정함 기대 정정함\n검사한 사례: 2\n수정 확인 완료: True"
+    ],
+    [
+      "인증된 사용자: A\n주문 2 조회: 공책\n검색 결과: [(1, '펜'), (2, '공책'), (3, '가방'), (4, \"O'Neil 펜\")]",
+      "인증된 사용자: A\n주문 2 조회: 공책\n검색 결과: [(1, '펜'), (2, '공책'), (3, '가방'), (4, \"O'Neil 펜\")]",
+      "인증된 사용자: A\n주문 2 조회: 권한 없음\n검색 결과: [(1, '펜'), (2, '공책'), (3, '가방'), (4, \"O'Neil 펜\")]",
+      "인증된 사용자: A\n주문 2 조회: 권한 없음\n검색 결과: []"
+    ]
   ],
   "reject": [
     {
-      "step": 15,
+      "step": 1,
       "replacements": [
         [
-          "\"인증\"",
-          "\"__오답__\""
+          "    return \"허용\" if feature in perms[users[user][\"role\"]] else \"권한 없음\"\n",
+          "    return \"권한 없음\"\n"
         ]
       ],
-      "reason": "토큰으로 요청자가 누구인지 확인하는 절차는?도 독립적으로 맞아야 해요."
+      "reason": "Deny everything"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    allowed = \"정정\" in perms[role]\n",
+          "    allowed = False\n"
+        ]
+      ],
+      "reason": "Deny everyone"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "grant = list(needed)\n",
+          "grant = []\n"
+        ]
+      ],
+      "reason": "No permission at all"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "grant = list(needed)\n",
+          "grant = [\"조회\"]\n"
+        ]
+      ],
+      "reason": "Typing the list"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "    return action in policy.get(role, [])\n",
+          "    return False\n"
+        ]
+      ],
+      "reason": "Deny every role"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "rows = db.execute(\"SELECT name, qty FROM items WHERE name = ?\", (word,)).fetchall()\n",
+          "rows = db.execute(\"SELECT name, qty FROM items WHERE name = '\" + word.replace(\"'\", \"\") + \"'\").fetchall()\n"
+        ]
+      ],
+      "reason": "Strip quotes"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "rows = db.execute(\"SELECT name, qty FROM items WHERE name = ?\", (word,)).fetchall()\n",
+          "rows = []\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "page = \"<p>\" + html.escape(memo) + \"</p>\"\n",
+          "page = \"<p>\" + memo.replace(\"<script>\", \"\") + \"</p>\"\n"
+        ]
+      ],
+      "reason": "Remove the word"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    return f\"통과 {qty}\" if 0 <= qty <= 99 else \"범위 오류\"\n",
+          "    return f\"통과 {qty}\" if qty < 1000 else \"범위 오류\"\n"
+        ]
+      ],
+      "reason": "Wrong upper bound"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "    log.append(re.sub(r\"password=\\S+\", \"password=***\", error))\n    return \"잠시 후 다시 시도하세요.\"\n",
+          "    return \"잠시 후 다시 시도하세요.\"\n"
+        ]
+      ],
+      "reason": "No log at all"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "    return hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, 100000).hex()\n",
+          "    return hashlib.sha256(salt + password.encode()).hexdigest()\n"
+        ]
+      ],
+      "reason": "Fast salted hash"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "private = (d, n)\n",
+          "private = (shared, n)\n"
+        ]
+      ],
+      "reason": "Shared key"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "same = hashlib.sha256(downloaded.encode()).hexdigest() == expected\n",
+          "same = False\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "    return pow(signature, e, n) == digest(text)\n",
+          "    return True\n"
+        ]
+      ],
+      "reason": "Always valid"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "    return pow(signature, e, n) == digest(text)\n",
+          "    return pow(digest(text), d, n) == signature\n"
+        ]
+      ],
+      "reason": "Private key"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "tests.append([\"clerk\", 3, \"거절\"])\n",
+          "tests.append([\"admin\", 5, \"정정함\"])\n"
+        ]
+      ],
+      "reason": "Another success case"
+    },
+    {
+      "step": 14,
+      "replacements": [
+        [
+          "checks = repro + existing\n",
+          "checks = repro\n"
+        ]
+      ],
+      "reason": "Only the reproduction"
     },
     {
       "step": 15,
       "replacements": [
         [
-          "\"인가\"",
-          "\"__오답__\""
+          "    return item if owner == user else \"권한 없음\"\n",
+          "    return \"권한 없음\"\n"
         ]
       ],
-      "reason": "확인된 사용자가 해당 주문을 읽을 권리가 있는지 검사하는 절차는?도 독립적으로 맞아야 해요."
+      "reason": "Deny every order"
     },
     {
       "step": 15,
       "replacements": [
         [
-          "\"SQL 인젝션\"",
-          "\"__오답__\""
+          "    return db.execute(\"SELECT id, item FROM orders WHERE owner = ? AND item = ?\", (user, word)).fetchall()\n",
+          "    return db.execute(\"SELECT id, item FROM orders WHERE owner = '\" + str(user) + \"' AND item = '\" + word.replace(\"'\", \"\") + \"'\").fetchall()\n"
         ]
       ],
-      "reason": "검색어를 SQL 문법과 분리해 값으로 바인딩하여 방어하는 대표 공격은?도 독립적으로 맞아야 해요."
+      "reason": "Strip quotes"
     }
   ],
   "accept": [
     {
-      "step": 15,
+      "step": 1,
       "replacements": [
         [
-          "\"인증\"",
-          "\"authentication\""
+          "    return \"허용\" if feature in perms[users[user][\"role\"]] else \"권한 없음\"\n",
+          "    return \"허용\" if feature in perms.get(users[user][\"role\"], []) else \"권한 없음\"\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "get()"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    allowed = \"정정\" in perms[role]\n",
+          "    allowed = perms[role].count(\"정정\") > 0\n"
+        ]
+      ],
+      "reason": "count()"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "grant = list(needed)\n",
+          "grant = needed[:]\n"
+        ]
+      ],
+      "reason": "Slice copy"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "    return action in policy.get(role, [])\n",
+          "    return role in policy and action in policy[role]\n"
+        ]
+      ],
+      "reason": "Membership first"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "rows = db.execute(\"SELECT name, qty FROM items WHERE name = ?\", (word,)).fetchall()\n",
+          "rows = db.execute(\"SELECT name, qty FROM items WHERE name = :w\", {\"w\": word}).fetchall()\n"
+        ]
+      ],
+      "reason": "Named parameter"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "page = \"<p>\" + html.escape(memo) + \"</p>\"\n",
+          "page = f\"<p>{html.escape(memo)}</p>\"\n"
+        ]
+      ],
+      "reason": "f-string"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    return f\"통과 {qty}\" if 0 <= qty <= 99 else \"범위 오류\"\n",
+          "    return f\"통과 {qty}\" if qty in range(100) else \"범위 오류\"\n"
+        ]
+      ],
+      "reason": "range()"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "    log.append(re.sub(r\"password=\\S+\", \"password=***\", error))\n    return \"잠시 후 다시 시도하세요.\"\n",
+          "    log.append(re.sub(\"password=[^ ]+\", \"password=***\", error))\n    return \"잠시 후 다시 시도하세요.\"\n"
+        ]
+      ],
+      "reason": "Character class"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "    return hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, 100000).hex()\n",
+          "    return hashlib.pbkdf2_hmac(hash_name=\"sha256\", password=password.encode(), salt=salt, iterations=100000).hex()\n"
+        ]
+      ],
+      "reason": "Keywords"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "private = (d, n)\n",
+          "private = tuple([d, n])\n"
+        ]
+      ],
+      "reason": "tuple()"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "same = hashlib.sha256(downloaded.encode()).hexdigest() == expected\n",
+          "same = expected == hashlib.sha256(downloaded.encode()).hexdigest()\n"
+        ]
+      ],
+      "reason": "Reversed"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "    return pow(signature, e, n) == digest(text)\n",
+          "    return digest(text) == pow(signature, e, n)\n"
+        ]
+      ],
+      "reason": "Reversed"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "tests.append([\"clerk\", 3, \"거절\"])\n",
+          "tests += [[\"clerk\", 3, \"거절\"]]\n"
+        ]
+      ],
+      "reason": "+="
+    },
+    {
+      "step": 14,
+      "replacements": [
+        [
+          "checks = repro + existing\n",
+          "checks = [*repro, *existing]\n"
+        ]
+      ],
+      "reason": "Unpacking"
     },
     {
       "step": 15,
       "replacements": [
         [
-          "\"인가\"",
-          "\"authorization\""
+          "    return tokens.get(token)\n",
+          "    return tokens[token] if token in tokens else None\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
-    },
-    {
-      "step": 15,
-      "replacements": [
-        [
-          "\"SQL 인젝션\"",
-          "\"SQL injection\""
-        ]
-      ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Membership"
     }
   ]
 }

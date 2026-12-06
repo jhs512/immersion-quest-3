@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "9173cd3cc75e8031facffa799afccedb70c15f15dccb47334ee1e65f5a06856e",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 오류 위치, 범위 안내, 되돌아가기의 입력 보존을 함께 고쳐요.",
+      "target": "text:오류 위치, 범위 안내, 되돌아가기의 입력 보존을 함께 고쳐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        39,
+        41
+      ]
+    },
+    {
+      "action": "say",
+      "text": "오류 안내가 memo 칸에 붙었고, 안내는 범위가 없고, 돌아오면 입력이 비어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "described = {\"memo\": \"err\"}\n",
+      "after": "described = {\"quantity\": \"err\"}\n",
+      "say": "오류 안내를 quantity 칸에 연결해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 quantity 칸이 오류 안내와 연결됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return \"입력값을 확인하세요\"\n",
+      "after": "    return f\"수량은 {low}~{high}개예요. 지금 {qty}개예요.\"\n",
+      "say": "최솟값과 최댓값, 지금 값을 안내해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "action": "say",
+      "text": "수량은 1~9개, 지금 0개라고 안내해요. 최솟값은 1이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return {}\n",
+      "after": "    return dict(draft)\n",
+      "say": "돌아올 때 입력을 복사해 돌려줘요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    {
+      "action": "say",
+      "text": "돌아와도 수량 0과 메모 급함이 유지돼요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 오류 안내를 화면 위에만 띄우면 화면 읽기 프로그램은 어느 칸의 오류인지 몰라요. 해당 칸에 연결해요.",
+      "target": "code:described = {\"quantity\": \"err\"}"
+    }
+  ]
+}

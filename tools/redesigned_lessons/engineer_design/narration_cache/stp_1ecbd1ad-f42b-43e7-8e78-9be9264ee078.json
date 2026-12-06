@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f1f0d5b7ebe8db72dd412c82a3e3dbc9d5d2c32713eb1f610ce37dd398d8a58d",
+  "entry": [
+    {
+      "action": "say",
+      "text": "플라이웨이트로 공통 자료를 공유하는 문제예요.",
+      "target": "text:get_icon의 return 줄을 고쳐 같은 종류의 아이콘은 cache에 한 번만 만들어 두고 함께 쓰세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        19,
+        20
+      ]
+    },
+    {
+      "action": "say",
+      "text": "문구 아이콘을 두 번 만들었고 공유도 False예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return load_icon(kind)\n",
+      "after": "    return cache[kind] if kind in cache else cache.setdefault(kind, load_icon(kind))\n",
+      "say": "cache에 없을 때만 만들어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        19,
+        20
+      ]
+    },
+    {
+      "action": "say",
+      "text": "문구와 주방을 한 번씩만 만들고, 펜과 노트가 같은 아이콘을 공유해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. cache.setdefault(kind, load_icon(kind))만 쓰면 load_icon이 매번 먼저 불려 아이콘을 또 만들어요.",
+      "target": "code:if kind in cache"
+    }
+  ]
+}

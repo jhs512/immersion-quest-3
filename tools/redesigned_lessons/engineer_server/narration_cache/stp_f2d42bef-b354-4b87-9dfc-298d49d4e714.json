@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "522954b25284755ae6dd58f22709440a430de807dc0c495ceb96dd7553f6766b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "다른 모듈 내부 접근을 읽는 문제예요.",
+      "target": "text:private 줄을 고쳐 검사할 함수(funcs[target])가 쓰는 이름(__code__.co_names) 중 _로 시작하는 비공개 이름을 찾으세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        24,
+        25
+      ]
+    },
+    {
+      "action": "say",
+      "text": "비공개 이름을 찾지 못했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "private = []\n",
+      "after": "private = [name for name in funcs[target].__code__.co_names if name.startswith(\"_\")]\n",
+      "say": "_로 시작하는 이름을 골라요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        24,
+        25
+      ]
+    },
+    {
+      "action": "say",
+      "text": "_rows를 직접 써서 내용 결합이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 내용 결합은 결합도 중 가장 강해요. 상대 내부가 바뀌면 바로 깨져요.",
+      "target": "code:name.startswith(\"_\")"
+    }
+  ]
+}

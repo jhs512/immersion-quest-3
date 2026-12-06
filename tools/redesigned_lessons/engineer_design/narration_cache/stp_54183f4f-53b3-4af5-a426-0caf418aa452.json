@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "4eb9ee45c84410b8ef937c099b5890f0442ac76928d950ac428d0f78d22da14d",
+  "entry": [
+    {
+      "action": "say",
+      "text": "책임 연쇄로 처리자를 찾는 문제예요.",
+      "target": "text:handle의 마지막 return 줄을 고쳐 처리할 수 없으면 다음 담당자에게 넘기세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        13,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "30부터는 모두 처리자 없음이에요. 넘기지 않았거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "        return \"처리자 없음\"\n",
+      "after": "        return self.next_handler.handle(qty) if self.next_handler else \"처리자 없음\"\n",
+      "say": "다음 담당자에게 넘겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        13,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "30은 팀장, 300은 관리자가 처리하고 3000만 처리자 없음이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 다음 처리자가 없는지 확인하지 않으면 마지막 관리자 뒤에서 멈춰요.",
+      "target": "code:if self.next_handler else"
+    }
+  ]
+}

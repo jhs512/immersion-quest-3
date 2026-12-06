@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "1e61ce7c69f5bdcf41424f27dfe76a00484e015de48941f47acb4c25b1a86b01",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 배송 서비스의 세 변경 지점에 전략, 어댑터, 옵서버를 적용해요.",
+      "target": "text:배송 서비스의 세 변경 지점에 전략, 어댑터, 옵서버를 적용해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        49,
+        52
+      ]
+    },
+    {
+      "action": "say",
+      "text": "해외 배송인데 3000원이고, 발송은 None, 알림은 비어 있어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "        return 3000\n",
+      "after": "        return self.pricing.calculate(weight)\n",
+      "say": "배송료를 전략 객체의 calculate에 맡겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "action": "say",
+      "text": "해외 전략이 계산해 22000원이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "        return None\n",
+      "after": "        return self.old.sendParcel(order[\"code\"], order[\"address\"])\n",
+      "say": "주문에서 code와 address를 꺼내 sendParcel로 전달해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    {
+      "action": "say",
+      "text": "오래된 택배사 호출로 A7→부산이 발송됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "        pass\n",
+      "after": "        for notify in self.listeners:\n            notify(status)\n",
+      "say": "등록한 수신자마다 새 상태를 알려요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "action": "say",
+      "text": "화면과 알림 모듈이 둘 다 출발을 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 어댑터 대신 오래된 택배 코드를 새 모양으로 고쳐 쓰면 그 코드를 쓰는 다른 곳이 깨져요.",
+      "target": "code:self.old.sendParcel(order[\"code\"], order[\"address\"])"
+    }
+  ]
+}

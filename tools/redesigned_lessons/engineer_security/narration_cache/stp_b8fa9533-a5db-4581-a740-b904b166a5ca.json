@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "598be6a9665e652d68b1b59b99214c9037af1d6039f3315f1e45442770f0a4fe",
+  "entry": [
+    {
+      "action": "say",
+      "text": "해시와 암호화를 구별하는 문제예요.",
+      "target": "text:same 줄을 고쳐 받은 파일의 SHA-256 해시를 기준 해시와 비교하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "파일이 있기만 하면 같다고 판단했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "same = len(downloaded) > 0\n",
+      "after": "same = hashlib.sha256(downloaded.encode()).hexdigest() == expected\n",
+      "say": "두 해시를 비교해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "해시가 달라 내용이 다르다고 판단해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 기준 해시도 공격자가 함께 바꿀 수 있는 곳에 있으면 믿을 수 없어요.",
+      "target": "code:hexdigest() == expected"
+    }
+  ]
+}
