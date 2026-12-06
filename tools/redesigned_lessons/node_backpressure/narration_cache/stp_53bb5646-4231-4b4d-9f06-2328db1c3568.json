@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "37ff2257037a6f17d2230145d5df575ca206692c4ed45e4c6e598d10789d2638",
+  "entry": [
+    {
+      "action": "say",
+      "text": "4바이트 조각 100개를 보내고, 가장 많이 쌓였던 양을 마지막에 보여 주는 프로그램이에요.",
+      "target": "text:입력 100 4로 실행하면 최대 대기가 400바이트예요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "최대 대기 400바이트예요. 보낸 것 전부가 한꺼번에 쌓였어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "ok를 받아 놓고 아무것도 안 해요. false여도 다음 조각을 바로 보내죠.",
+      "target": "code:const ok = out.write('x'.repeat(size));"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: false를 받으면 버퍼가 비워졌다는 알림(drain)을 기다린 뒤에 다음 조각을 보내요.\n",
+      "after": "    // false면 받는 쪽이 버퍼를 다 비웠다는 drain 이벤트까지 기다려요. once는 그 이벤트에 끝나는 Promise예요.\n    if (!ok) await once(out, 'drain');\n",
+      "say": "false면 drain까지 기다리게 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 최대 대기가 16바이트예요. 받은 바이트는 그대로 400이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "받는 쪽이 다 처리했다고 알릴 때까지 보내는 쪽이 멈춘 거예요.",
+      "target": "text:받는 쪽이 쌓인 조각을 다 처리하면 drain 이벤트가 일어나요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. if 없이 조각마다 drain을 기다리기 쉬워요. true일 때는 drain이 오지 않아서 프로그램이 첫 조각에서 멈춘 채 끝나요.",
+      "target": "code:if (!ok) await once(out, 'drain');"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

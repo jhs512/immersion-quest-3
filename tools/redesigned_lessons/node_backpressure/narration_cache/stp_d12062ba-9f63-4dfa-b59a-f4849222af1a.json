@@ -1,0 +1,84 @@
+{
+  "by": "hand",
+  "source_sha256": "c570df1bf1079054e8d1a7d74c9d44b7bb811164d5f1e7afb072f830197e28db",
+  "entry": [
+    {
+      "action": "say",
+      "text": "업로드 여섯 개가 한꺼번에 오고, 요청마다 조각 여덟 개를 느린 로그에 쓰는 경우예요.",
+      "target": "text:입력은 한꺼번에 들어온 업로드 요청 수와 요청마다 쓸 4바이트 조각 수예요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "여섯 요청을 다 저장했지만 최대 대기가 192바이트예요. 보낸 조각이 로그에 한꺼번에 쌓였어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "로그가 false를 돌려줘도 계속 쓰고 있어요. 먼저 이것부터 고칠게요.",
+      "target": "code:const ok = log.write('#' + id + '--');"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(1): 로그가 false를 돌려주면 drain까지 기다려요.\n",
+      "after": "    // 로그가 가득 찼다고(false) 하면 비워질 때까지 기다려요.\n    if (!ok) await once(log, 'drain');\n",
+      "say": "false면 drain까지 기다려요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "최대 대기는 36바이트로 줄었어요. 대신 최대 동시가 6이에요. 여섯 업로드가 함께 쓰고 있어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "자리를 얻는 줄에 await가 없어서 기다리지 않아요.",
+      "target": "code:sem.acquire();"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(2): 자리를 얻을 때까지 기다려요.\n    sem.acquire();\n",
+      "after": "    // 자리를 얻을 때까지 기다려요. 거절되면 catch로 가요.\n    await sem.acquire();\n",
+      "say": "await로 자리를 기다려요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "최대 동시 2, 최대 대기 20바이트예요. 하지만 여섯 요청을 모두 받아 줄을 세웠어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "줄이 가득해도 계속 세우고 있어요.",
+      "target": "code:const waiting = new Promise(resolve => this.waiters.push(resolve));"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(3): 줄이 이미 maxQueue개면 세우지 말고 바로 거절해요.\n",
+      "after": "    // 줄이 이미 가득하면 바로 거절해요.\n    if (this.waiters.length >= this.maxQueue) return Promise.reject(new Error('대기열 가득 참'));\n",
+      "say": "줄이 가득하면 바로 거절해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "요청 5와 6이 바로 거절됐어요. 저장 4, 최대 동시 2, 최대 대기 20바이트, 받은 바이트 128이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 거절을 고친 뒤에도 acquire 앞에 await가 없으면 실패한 Promise를 아무도 받지 못해 프로그램이 오류로 끝나요.",
+      "target": "code:await sem.acquire();"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

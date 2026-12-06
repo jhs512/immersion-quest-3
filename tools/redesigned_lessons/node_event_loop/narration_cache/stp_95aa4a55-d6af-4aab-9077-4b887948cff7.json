@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "2d333df33b1233e5eef107dba338e74b4fa4654fe889440c934d09a73074e84a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "무거운 계산을 세 조각으로 하는 프로그램이에요. 헬스 체크는 0ms 타이머로 예약돼 있어요.",
+      "target": "text:입력 3 2000000으로 실행하면 헬스 체크가 세 조각이 모두 끝난 뒤에야 답해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "작업 1, 2, 3이 모두 끝난 다음에야 헬스 체크가 답했어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "한 조각이 끝나면 다음 조각을 바로 불러요. 세 조각이 한 콜백 안에서 이어서 돌아요.",
+      "target": "code:run(part + 1);"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 다음 조각을 바로 부르면 조각 사이에 끼어들 틈이 없어요.\n    run(part + 1);\n",
+      "after": "    // 다음 조각은 타이머로 예약해요. 먼저 예약된 헬스 체크 타이머가 그 앞에서 실행돼요.\n    setTimeout(() => run(part + 1), 0);\n",
+      "say": "다음 조각을 0ms 타이머로 예약해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 작업 1 끝 바로 다음에 헬스 체크가 답했어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "헬스 체크 타이머가 먼저 예약돼 있어서 두 번째 조각 앞에서 실행됐어요.",
+      "target": "text:조각 사이에 먼저 예약된 타이머가 실행돼요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. run에 async를 붙이면 나눈 것처럼 보여요. 하지만 await가 없으면 그대로 한 번에 돌아서 헬스 체크는 맨 뒤예요.",
+      "target": "code:function run(part) {"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

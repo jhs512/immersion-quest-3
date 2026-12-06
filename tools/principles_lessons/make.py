@@ -59,7 +59,9 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            'x2_cors_origins',
            # 2026-12-07 issue #30 (infra deep dive): nginx operations after web-name-routing,
            # container resource limits and shared image layers after docker-compose-db.
-           'w4_proxy_operations', 'd4_resource_limits']
+           'w4_proxy_operations', 'd4_resource_limits',
+           # 2026-12-07 issue #33: Node event loop and backpressure, appended after java-react (javascript runtime).
+           'n1_node_event_loop', 'n2_node_backpressure']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
              'docker-image-container', 'docker-network-ports', 'sql-first',
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',
@@ -68,7 +70,8 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
 LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'http-reuse-cache', 'spring-boot-first', 'spring-rest-validation', 'sql-engine-differences', 'sql-version-retry',
-               'web-proxy-operations', 'docker-resource-limits', 'rest-crud-persistence', 'rest-api-test', 'jpa-entity-lifecycle', 'jpa-query-cost', 'spring-transaction-boundary']
+               'web-proxy-operations', 'docker-resource-limits', 'rest-crud-persistence', 'rest-api-test', 'jpa-entity-lifecycle', 'jpa-query-cost', 'spring-transaction-boundary',
+               'node-event-loop', 'node-backpressure']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']

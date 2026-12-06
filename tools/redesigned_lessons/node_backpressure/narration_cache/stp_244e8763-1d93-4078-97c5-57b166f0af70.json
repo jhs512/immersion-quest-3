@@ -1,0 +1,57 @@
+{
+  "by": "hand",
+  "source_sha256": "f3ec3b58b4ac3cdd19963d5fc6a6fe253f947ea8ef6f508edcab0293cfbce9e6",
+  "entry": [
+    {
+      "action": "say",
+      "text": "작업 다섯 개가 한꺼번에 시작하려는 프로그램이에요. 자리 2개짜리 세마포어가 있어요.",
+      "target": "text:입력 3 1 2 1 2면 작업 다섯 개예요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "작업 1부터 5까지 바로 시작해서 실행 중이 5까지 올라가요. 최대 동시 실행도 5예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "작업이 자리를 얻지 않고 바로 시작하고 있어요.",
+      "target": "code:running++;"
+    },
+    {
+      "action": "patch_code",
+      "before": "  // 고칠 곳(1): 자리를 얻을 때까지 기다린 뒤에 시작해요.\n",
+      "after": "  // 자리가 날 때까지 기다려요. 자리가 없으면 acquire의 Promise가 줄에 서 있다가 release 때 끝나요.\n  await sem.acquire();\n",
+      "say": "시작하기 전에 자리를 기다려요."
+    },
+    {
+      "action": "patch_code",
+      "before": "  // 고칠 곳(2): 다 쓴 자리를 돌려줘요.\n",
+      "after": "  // 다 쓴 자리를 돌려줘요. 줄에 대기자가 있으면 그 작업이 이어서 시작돼요.\n  sem.release();\n",
+      "say": "끝나면 자리를 돌려줘요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 실행 중이 2를 넘지 않아요. 작업 2가 끝나자 작업 3이 시작돼요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "자리를 돌려주면 줄의 맨 앞 작업이 그 자리를 받아 시작해요.",
+      "target": "code:if (next) next();"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. await 없이 sem.acquire()만 부르기 쉬워요. 그러면 기다리지 않고 바로 시작해서 다섯 개가 다 같이 돌아요.",
+      "target": "code:await sem.acquire();"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
