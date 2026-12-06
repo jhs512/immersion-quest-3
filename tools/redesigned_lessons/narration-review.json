@@ -13721,6 +13721,116 @@
    },
    "findings": []
   },
+  "stp_159487c7-313d-4536-88f4-7bec64db0cb8": {
+   "lesson": "jpa-entity-lifecycle",
+   "state": "reviewed",
+   "context_sha256": "01dfaca4010f65f1a93f990dc8ffc9c9ac753a8f65c181a62e84907ca7786838",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 빈 트랜잭션을 먼저 실행해도 소용없어요. readTwice가 그 람다 안에 있어야 해요.": "트랜잭션을 「먼저 열어 두면 된다」고 생각하는 실수예요. 빈 람다를 먼저 실행하고 readTwice를 밖에 둔 오답이 SELECT 두 번과 false로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_3440cf1a-f8bf-4c30-965e-a39b5274411b": {
+   "lesson": "jpa-entity-lifecycle",
+   "state": "reviewed",
+   "context_sha256": "829bd62534c3b8919a27861e30c87c1f850732cab08f81202a07f57766445ad6",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. save가 돌려준 객체가 관리되는 객체예요. 넘긴 객체를 더 바꿔도 반영되지 않아요.": "merge가 넘긴 객체를 관리 대상으로 바꾼다고 오해하는 실수예요. 이 스텝에서는 말로 짚고, 다음 도전의 시작 코드가 넘긴 객체에 붙인 표시가 DB에 남지 않는 것을 실행으로 보여 줘요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_41386504-96c1-454b-bcc8-f080112d3dc3": {
+   "lesson": "jpa-entity-lifecycle",
+   "state": "reviewed",
+   "context_sha256": "5e109f63c4f6ea2ea2b2f5ba3d79c2399948704c6e62aad620c368c4a3539c87",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. flush만 더하면 확인 표시가 빠져요. 표시를 붙인 객체가 넘긴 객체거든요.": "flush 시점만 고치고 반환 객체를 놓치는 실수예요. 기록된 오답(flush만 더함)이 JDBC와 DB 모두 표시 없는 새 제목을 읽어 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_8b08809c-c912-402f-be15-f911f50119ea": {
+   "lesson": "jpa-entity-lifecycle",
+   "state": "reviewed",
+   "context_sha256": "e117a780381296e8ae4971ab831dcbe1df0780fa030c3d6778411f12b551bdde",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. save를 다시 불러도 DB로 바로 가지 않아요. 보내는 건 flush예요.": "「save를 부르면 바로 DB에 들어간다」는 오해예요. flush 대신 save(memo)를 더한 오답이 시작 코드와 같은 옛 제목을 읽어 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_988cd9a2-3d78-42a4-826f-160c3cc93ef7": {
+   "lesson": "jpa-entity-lifecycle",
+   "state": "reviewed",
+   "context_sha256": "b406f6d933d496962923686511fcd8c8bf99d18acb00c18e8d68b266cc69806c",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 트랜잭션 밖에서 바꾼 객체는 아무도 지켜보지 않아요. 그래서 UPDATE가 없어요.": "변경 감지를 「객체를 바꾸면 언제나 DB가 바뀐다」로 오해하는 실수예요. 시작 코드(트랜잭션 밖)에서 UPDATE가 없고 DB의 제목이 옛 값인 것, 밖에서 save를 더한 오답이 SELECT를 하나 더 보내 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_ac94d367-bd24-4004-a19e-4ef48fb03032": {
+   "lesson": "jpa-entity-lifecycle",
+   "state": "reviewed",
+   "context_sha256": "1d12f091855ad2fc7271c0ba84acf0c462bb11460cd6c9620d86cf21fe4dbd88",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. @Id만 있으면 엔티티라고 생각하기 쉬워요. @Entity가 없으면 JPA가 이 클래스를 몰라요.": "이슈의 「매핑 하나」 단계에서 가장 흔한 실수예요. 시작 코드(@Id만 있음)가 Not a managed type으로 멈추고, @Table만 붙인 오답도 같은 오류로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_03df1b2e-b7ef-41df-b693-569d2a8c6310": {
+   "lesson": "jpa-query-cost",
+   "state": "reviewed",
+   "context_sha256": "81296f8925f3ca5a0bd314b4e8951b32fe95e5895597a286730228d965021127",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 제목만 쓰는데도 작성자 SELECT가 나갔죠? @ManyToOne은 따로 적지 않으면 즉시 읽어요.": "@ManyToOne의 기본 fetch가 EAGER인 것을 모르는 실수예요. 시작 코드가 작성자 수만큼 SELECT를 더 보내고, EAGER를 명시한 오답도 같은 쿼리 수로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_3cb45cda-19f5-4b8c-8f82-a0e8ca28d3f7": {
+   "lesson": "jpa-query-cost",
+   "state": "reviewed",
+   "context_sha256": "5b245fa01a2d1aa43f70e2115fbc3f3760c21b6f907cf9f6438db2d5a5902c88",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. join만 쓰면 작성자 열을 가져오지 않아요. 작성자마다 SELECT가 그대로 나가요.": "SQL의 JOIN을 쓰면 연관이 채워진다고 생각하는 실수예요. 시작 코드(join)가 작성자 수만큼 SELECT를 더 보내는 것과, join 대신 EAGER를 붙인 오답도 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_71f5667e-46a2-42f1-830b-9f20d37448b1": {
+   "lesson": "jpa-query-cost",
+   "state": "reviewed",
+   "context_sha256": "82a1230c018972216c8bffb04236869ccb5537ed58ced3c2ebf79252bb1bc00c",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 한 목록만 고치면 다른 목록은 작성자 수만큼 늘어요. 입력을 바꿔 쿼리 수를 보세요.": "한 방향만 고치고 멈추는 실수예요. 기록된 두 오답(join fetch만, @BatchSize만)이 작성자 수에 따라 늘어나는 다른 목록의 쿼리 수로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_7dfe32e2-37f0-48a7-8732-1f624842dce1": {
+   "lesson": "jpa-query-cost",
+   "state": "reviewed",
+   "context_sha256": "4f3340f25110b468efa10e2f4d347cd46db5c60eede1bff26b5b5879340840c4",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 목록에 EAGER를 붙여도 작성자마다 SELECT가 나가요. 한꺼번에 읽게 하는 건 배치예요.": "목록을 즉시 읽으면 한 번에 온다고 생각하는 실수예요. 목록에 EAGER를 붙인 오답이 작성자마다 메모 SELECT를 보내 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_9ff62683-655f-42b2-bc0a-924eb95675d2": {
+   "lesson": "jpa-query-cost",
+   "state": "reviewed",
+   "context_sha256": "561ae5899ae5e49d5eb538443c97efca65eaf9a498ba5cd3e610e33b2d3e7323",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 예외를 없애려고 EAGER로 돌리기 쉬워요. 그러면 쓰지 않는 작성자까지 미리 다 읽어요.": "지연 로딩 예외를 EAGER로 덮는 흔한 실수예요. EAGER로 바꾼 오답이 예외 없이 끝나지만 작성자 SELECT가 목록 앞에 몰려 나가 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
   "stp_03542e9f-f194-4c13-a57d-cfa352b469f1": {
    "lesson": "network-bytes",
    "state": "reviewed",
@@ -14862,6 +14972,66 @@
    "reviewed": "2026-12-07",
    "checked": {
     "조심하세요. ExceptionHandler만 붙이면 오류 본문인데 상태 코드는 200이에요.": "예외만 받고 상태 코드를 잊는 실수예요. 기록된 오답(@ExceptionHandler만)이 오류 본문을 200으로 보내 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_41f15199-d966-4575-908d-0364e37f2f51": {
+   "lesson": "spring-transaction-boundary",
+   "state": "reviewed",
+   "context_sha256": "37db2319976cb05f222fdd486f3e98bac57c220e1f8fad9c9a10bd1e5281e575",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 버전 열을 두기만 하면 아무 일도 안 해요. @Version이 있어야 조건을 붙여요.": "버전 열이 있으면 저절로 검사된다고 생각하는 실수예요. 시작 코드(@Version 없는 version 필드)가 버전 null로 B의 덮어쓰기를 그대로 저장하는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_4f0ab348-3e6d-46a1-afad-e7f8baf04b9a": {
+   "lesson": "spring-transaction-boundary",
+   "state": "reviewed",
+   "context_sha256": "5391fbfc541c9eee9808a4ec7baaf17e4e5deb036932919daf1ca92a37eb6dbb",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 같은 클래스 안에서 부르면 프록시를 거치지 않아요. 그래서 표시가 있어도 무시돼요.": "이슈의 「같은 클래스 안 호출(프록시 경계) 반례」예요. 시작 코드가 프록시인데도 메모를 남기고, addAll에 rollbackFor만 더한 오답도 메모를 남겨 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_5034d60d-fc1e-44b4-b93d-74f5248dd240": {
+   "lesson": "spring-transaction-boundary",
+   "state": "reviewed",
+   "context_sha256": "18d66d8b74801e985245842084d8057de4746c954ba7cd34ca0db980bf206354",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 충돌한 seenByB를 그대로 다시 저장하면 또 충돌해요. 버전이 낡았거든요.": "충돌한 객체로 그대로 재시도하는 실수예요. catch에서 seenByB를 다시 save한 오답이 두 번째 충돌 예외로 멈춰 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_7cc1115b-0979-4d79-a444-84dd4e85b2bf": {
+   "lesson": "spring-transaction-boundary",
+   "state": "reviewed",
+   "context_sha256": "78113d0ffe2da871f1d66d1c38eebf0ad1d3c93fcb4bdc2e5b892715409880b3",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 아무 메서드에나 붙이면 되는 게 아니에요. 스프링이 건넨 빈의 메서드여야 해요.": "@Transactional을 스프링 빈이 아닌 곳에 붙이는 실수예요. Main의 static main에 붙인 오답이 남은 메모 [장보기, 운동]으로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_dcbd1f8f-94fb-4998-a8f6-b51f71646280": {
+   "lesson": "spring-transaction-boundary",
+   "state": "reviewed",
+   "context_sha256": "d05b16e3eb3784a0a9e53e3266a47f3640e627ac33be7fd759688436b2cac427",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 한 가지만 고치면 메모가 남아요. 들어오는 자리와 예외 종류를 함께 보세요.": "두 조건 중 하나만 고치는 실수예요. 기록된 두 오답(importAll에 @Transactional만, addAll에 rollbackFor만)이 모두 남은 메모로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_f0330fb9-4c19-40e9-b470-a7b4ff5e9010": {
+   "lesson": "spring-transaction-boundary",
+   "state": "reviewed",
+   "context_sha256": "5c2867abeb1aba4a450e79536970882aa73e177a3247eadc040a083a08469466",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. @Transactional은 모든 실패를 되돌리지 않아요. 체크 예외는 기본으로 커밋해요.": "이슈가 가르치지 말라고 한 오개념(「@Transactional이 모든 실패를 되돌린다」)을 바로 반박해요. 시작 코드가 체크 예외 뒤에 메모를 남기는 것과, 예외 대신 return으로 멈춘 오답이 「저장 성공」과 남은 메모로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
    },
    "findings": []
   },

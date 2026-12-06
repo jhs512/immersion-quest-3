@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "e02d65e3f3dc29ef85be131164f6f53d938363affdc2dc67fab031326a598f21",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 메모를 두 번 찾을 때 DB에 몇 번 묻는지 보는 문제예요.",
+      "target": "text:같은 메모를 두 번 찾을 때 SELECT를 한 번만 보내세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "action": "say",
+      "text": "SELECT가 두 번 나갔고, 같은 객체는 false예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "트랜잭션 없이 부르면 조회마다 따로 열리고 닫혀요.",
+      "target": "code:readTwice(memos, id);"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: readTwice가 트랜잭션 없이 실행돼요. 조회마다 트랜잭션이 따로 열려요.\n            readTwice(memos, id);",
+      "after": "            // 두 조회를 트랜잭션 하나로 묶어요. 그 안에서는 읽은 메모를 기억해 두고 다시 써요.\n            tx.executeWithoutResult(status -> readTwice(memos, id));",
+      "say": "readTwice를 트랜잭션 하나 안에서 실행해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 SELECT가 한 번, 같은 객체는 true예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "두 번째는 기억해 둔 객체를 돌려줘서 DB에 묻지 않았어요.",
+      "target": "text:같은 번호를 다시 찾으면 기억한 객체를 돌려줘요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 빈 트랜잭션을 먼저 실행해도 소용없어요. readTwice가 그 람다 안에 있어야 해요.",
+      "target": "code:tx.executeWithoutResult"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

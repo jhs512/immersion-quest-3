@@ -1,0 +1,169 @@
+{
+  "course": "tests/fixtures/player-pilot/영/course.json",
+  "lesson": "courses/redesigned/jpa-entity-lifecycle.json",
+  "expected_outputs": [
+    [
+      "",
+      "  SQL insert into memo (title,id) values (?,default)\n저장: 1번 장보기\n  SQL insert into memo (title,id) values (?,default)\n저장: 2번 운동\n쿼리 2번"
+    ],
+    [
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n같은 객체? false / 장보기\n쿼리 2번",
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n같은 객체? true / 장보기\n쿼리 1번"
+    ],
+    [
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n객체의 제목: 운동\n쿼리 1번\nDB의 제목: 장보기",
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n객체의 제목: 운동\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 운동"
+    ],
+    [
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\nJDBC로 읽은 제목: 장보기\n  SQL update memo set title=? where id=?\n쿼리 2번",
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL update memo set title=? where id=?\nJDBC로 읽은 제목: 운동\n쿼리 2번"
+    ],
+    [
+      "넘길 객체의 제목: 운동\n쿼리 0번\nDB의 제목: 장보기",
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n넘길 객체의 제목: 운동\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 운동"
+    ],
+    [
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\nJDBC로 읽은 제목: 장보기\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 운동",
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\nJDBC로 읽은 제목: 장보기\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 운동 (확인)",
+      "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL update memo set title=? where id=?\nJDBC로 읽은 제목: 운동 (확인)\n쿼리 2번\nDB의 제목: 운동 (확인)"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "@Entity\nclass Memo {",
+          "@jakarta.persistence.Table(name = \"memo\")\nclass Memo {"
+        ]
+      ],
+      "reason": "@Table은 테이블 이름만 정해요. @Entity가 없으면 여전히 관리되는 타입이 아니에요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "tx.executeWithoutResult(status -> readTwice(memos, id));",
+          "tx.executeWithoutResult(status -> {});\n            readTwice(memos, id);"
+        ]
+      ],
+      "reason": "빈 트랜잭션을 먼저 실행하면 readTwice는 여전히 트랜잭션 밖이에요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "            tx.executeWithoutResult(status -> rename(memos, id, newTitle));",
+          "            rename(memos, id, newTitle);"
+        ],
+        [
+          "        System.out.println(\"객체의 제목: \" + memo.title);\n",
+          "        System.out.println(\"객체의 제목: \" + memo.title);\n        memos.save(memo);\n"
+        ]
+      ],
+      "reason": "트랜잭션 밖에서 save를 부르면 DB의 행을 다시 읽어 합쳐요. 변경 감지가 아니라 SELECT가 하나 더 나가요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                memos.flush();\n",
+          "                memos.save(memo);\n"
+        ]
+      ],
+      "reason": "이미 관리되는 객체의 save는 DB로 보내지 않아요. JDBC는 여전히 옛 제목을 읽어요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "                memos.save(edited);\n",
+          "                Memo again = memos.findById(id).orElseThrow();\n"
+        ]
+      ],
+      "reason": "다시 읽기만 하면 DB의 옛 제목을 읽을 뿐이에요. 고친 값은 어디에도 넘어가지 않아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                Memo saved = memos.save(edited);\n                saved.title = saved.title + \" (확인)\";\n",
+          "                memos.save(edited);\n                edited.title = edited.title + \" (확인)\";\n"
+        ]
+      ],
+      "reason": "flush만 더하면 표시는 넘긴 객체에 붙어 DB로 가지 않아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                // JDBC로 읽기 전에 바꾼 내용을 DB로 보내요.\n                memos.flush();\n",
+          ""
+        ]
+      ],
+      "reason": "반환 객체만 고치면 DB에는 남지만, JDBC는 flush 전의 옛 제목을 읽어요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "@Entity\nclass Memo {",
+          "@Entity\n@jakarta.persistence.Table(name = \"memo\")\nclass Memo {"
+        ]
+      ],
+      "reason": "테이블 이름을 @Table로 적어 두어도 같은 memo 테이블이에요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "tx.executeWithoutResult(status -> readTwice(memos, id));",
+          "tx.execute(status -> {\n                readTwice(memos, id);\n                return null;\n            });"
+        ]
+      ],
+      "reason": "값을 돌려주는 execute로 묶어도 같은 트랜잭션 하나예요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "            tx.executeWithoutResult(status -> rename(memos, id, newTitle));",
+          "            tx.executeWithoutResult(status -> {\n                rename(memos, id, newTitle);\n            });"
+        ]
+      ],
+      "reason": "중괄호 블록으로 감싸도 같은 트랜잭션이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                memos.flush();\n",
+          "                memos.saveAndFlush(memo);\n"
+        ]
+      ],
+      "reason": "saveAndFlush도 저장한 뒤 바로 flush해요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "                memos.save(edited);\n",
+          "                Memo managed = memos.save(edited);\n"
+        ]
+      ],
+      "reason": "돌려받은 객체를 변수에 받아 두어도 같은 SQL이 나가요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                // save가 돌려준 객체가 이 트랜잭션이 지켜보는 객체예요. 표시는 그 객체에 붙여요.\n                Memo saved = memos.save(edited);\n                saved.title = saved.title + \" (확인)\";\n",
+          "                // 넘기기 전에 표시를 붙이면 merge가 표시까지 합쳐요.\n                edited.title = edited.title + \" (확인)\";\n                memos.save(edited);\n"
+        ]
+      ],
+      "reason": "save로 넘기기 전에 표시를 붙여도 merge가 그 값을 합쳐요."
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "95cdf0dc1b11dea3b86fed6e7cde2d4c7f1d4b089e16fbfeb807d22061798684",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 목록을 SELECT 한 번으로 읽는 문제예요.",
+      "target": "text:메모 목록을 SELECT 한 번으로 읽으세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "action": "say",
+      "text": "조인은 했는데 작성자 SELECT가 세 번 더 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "첫 SELECT가 가져온 열을 보세요. 메모 열과 writer_id뿐이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 조인은 하지만 작성자 열은 가져오지 않아요.\n    @Query(\"select m from Memo m join m.writer\")",
+      "after": "    // join fetch는 조인한 작성자 열까지 가져와 메모의 writer를 채워요.\n    @Query(\"select m from Memo m join fetch m.writer\")",
+      "say": "join을 join fetch로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        142,
+        142
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 SELECT 하나에 w1_0.name까지 들어 있어요. 쿼리 1번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "작성자가 몇 명이든 이 조인 한 번에 함께 읽어요.",
+      "target": "text:join fetch는 작성자 열까지 가져와서 메모의 writer를 채워요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. join만 쓰면 작성자 열을 가져오지 않아요. 작성자마다 SELECT가 그대로 나가요.",
+      "target": "code:join fetch m.writer"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "course": "tests/fixtures/player-pilot/잠/course.json",
+  "lesson": "courses/redesigned/spring-transaction-boundary.json",
+  "expected_outputs": [
+    [
+      "서비스: MemoService\n실패: 빈 제목이 있어요\n남은 메모: [장보기, 운동]",
+      "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: []"
+    ],
+    [
+      "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 4줄\n실패: 빈 제목이 있어요\n남은 메모: [장보기, 운동]",
+      "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 4줄\n실패: 빈 제목이 있어요\n남은 메모: []"
+    ],
+    [
+      "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: [장보기, 운동]",
+      "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: []"
+    ],
+    [
+      "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 저장\n쿼리 3번\n좋아요 1개, 버전 null",
+      "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 그사이 다른 사람이 먼저 저장했어요\n쿼리 3번\n좋아요 1개, 버전 1"
+    ],
+    [
+      "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 다시 읽어서 해요\n쿼리 3번\n좋아요 1개, 버전 1",
+      "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 다시 읽어서 해요\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\n쿼리 6번\n좋아요 2개, 버전 2"
+    ],
+    [
+      "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 4줄\n실패: 빈 제목이 있어요\n남은 메모: [장보기, 운동]",
+      "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 4줄\n실패: 빈 제목이 있어요\n남은 메모: []"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "    // 이 메서드 전체가 트랜잭션 하나예요. 런타임 예외로 끝나면 앞의 저장까지 되돌려요.\n    @Transactional\n",
+          ""
+        ],
+        [
+          "    public static void main(String[] args) {",
+          "    @Transactional\n    public static void main(String[] args) {"
+        ]
+      ],
+      "reason": "static main은 스프링이 감싸는 빈 메서드가 아니라서 표시가 무시돼요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    // 바깥에서 들어오는 이 메서드에 붙여야 스프링의 대리 객체(프록시)가 트랜잭션을 열어요.\n    @Transactional\n",
+          ""
+        ],
+        [
+          "    @Transactional\n    public void addAll",
+          "    @Transactional(rollbackFor = Exception.class)\n    public void addAll"
+        ]
+      ],
+      "reason": "되돌릴 예외를 늘려도 addAll의 표시는 같은 클래스 안 호출에서 쓰이지 않아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "                throw new InvalidTitleException(\"빈 제목이 있어요\");",
+          "                return;"
+        ]
+      ],
+      "reason": "예외 대신 return으로 멈추면 정상 끝이라 앞의 저장이 커밋돼요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "                Memo fresh = memos.findById(id).orElseThrow();\n                fresh.likes++;\n                memos.save(fresh);\n",
+          "                memos.save(seenByB);\n"
+        ]
+      ],
+      "reason": "낡은 버전의 seenByB를 다시 저장하면 또 충돌해요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    @Transactional(rollbackFor = InvalidTitleException.class)\n    public void importAll",
+          "    @Transactional\n    public void importAll"
+        ]
+      ],
+      "reason": "바깥 메서드에 걸어도 체크 예외는 기본으로 커밋돼요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    // 바깥에서 들어오는 메서드에 붙이고, 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n",
+          ""
+        ],
+        [
+          "    @Transactional\n    public void addAll",
+          "    @Transactional(rollbackFor = InvalidTitleException.class)\n    public void addAll"
+        ]
+      ],
+      "reason": "addAll에 규칙을 적어도 같은 클래스 안 호출이라 쓰이지 않아요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "    // 이 메서드 전체가 트랜잭션 하나예요. 런타임 예외로 끝나면 앞의 저장까지 되돌려요.\n    @Transactional\n",
+          ""
+        ],
+        [
+          "@Service\nclass MemoService {",
+          "@Service\n@Transactional\nclass MemoService {"
+        ]
+      ],
+      "reason": "클래스에 붙이면 그 클래스의 public 메서드 모두에 걸려요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    // 바깥에서 들어오는 이 메서드에 붙여야 스프링의 대리 객체(프록시)가 트랜잭션을 열어요.\n    @Transactional\n",
+          ""
+        ],
+        [
+          "@Service\nclass MemoService {",
+          "@Service\n@Transactional\nclass MemoService {"
+        ]
+      ],
+      "reason": "클래스에 붙이면 바깥에서 들어오는 importAll에도 걸려요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "rollbackFor = InvalidTitleException.class",
+          "rollbackFor = Exception.class"
+        ]
+      ],
+      "reason": "모든 체크 예외를 되돌리게 적어도 이 예외가 포함돼요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    // 기본 규칙은 런타임 예외만 되돌려요. 이 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n",
+          "    @Transactional\n"
+        ],
+        [
+          "class InvalidTitleException extends Exception {",
+          "class InvalidTitleException extends RuntimeException {"
+        ]
+      ],
+      "reason": "예외를 런타임 예외로 바꾸면 기본 규칙으로 되돌려요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "    Long version;",
+          "    Integer version;"
+        ]
+      ],
+      "reason": "버전을 Integer로 두어도 0부터 1씩 올라가요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "                Memo fresh = memos.findById(id).orElseThrow();\n                fresh.likes++;\n                memos.save(fresh);\n",
+          "                memos.findById(id).ifPresent(fresh -> {\n                    fresh.likes++;\n                    memos.save(fresh);\n                });\n"
+        ]
+      ],
+      "reason": "다시 읽은 값이 있을 때만 더하는 ifPresent로 써도 같은 SQL이에요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    @Transactional(rollbackFor = InvalidTitleException.class)\n    public void importAll",
+          "    @Transactional(rollbackFor = Exception.class)\n    public void importAll"
+        ]
+      ],
+      "reason": "모든 체크 예외를 되돌리게 적어도 이 예외가 포함돼요."
+    }
+  ]
+}

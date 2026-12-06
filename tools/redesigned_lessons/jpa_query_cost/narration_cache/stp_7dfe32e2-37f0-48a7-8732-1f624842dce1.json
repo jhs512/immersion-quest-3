@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "df50698a89a85cde08412f7466ffadc59e5261173d8d1971d2ca28c17137d4a4",
+  "entry": [
+    {
+      "action": "say",
+      "text": "작성자의 메모 목록을 한꺼번에 읽는 문제예요.",
+      "target": "text:작성자의 메모 목록을 한꺼번에 읽으세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        148,
+        148
+      ]
+    },
+    {
+      "action": "say",
+      "text": "작성자 SELECT 뒤에 메모 SELECT가 작성자마다 하나씩, 쿼리 4번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "목록의 크기를 물을 때마다 그 작성자의 메모를 읽었어요.",
+      "target": "code:writer.getMemos().size()"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 작성자마다 메모 목록을 따로 읽어요.\n    @OneToMany(mappedBy = \"writer\")",
+      "after": "    // 목록을 처음 쓸 때, 아직 안 읽은 작성자들의 목록을 IN 조건 한 번으로 함께 읽어요.\n    @OneToMany(mappedBy = \"writer\")\n    @BatchSize(size = 100)",
+      "say": "목록에 @BatchSize를 붙여요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        149,
+        149
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 메모 SELECT가 하나예요. where writer_id in 조건이죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "세 작성자의 목록을 한 번에 읽어서 쿼리 2번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 목록에 EAGER를 붙여도 작성자마다 SELECT가 나가요. 한꺼번에 읽게 하는 건 배치예요.",
+      "target": "code:@BatchSize(size = 100)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
