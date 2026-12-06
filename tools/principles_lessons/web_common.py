@@ -26,7 +26,13 @@ DECIDED_BY = '오너 위임: 2026-12-06 이슈 #29 웹서버 수업 제작 지�
 ORIGIN = '2026-12-06 이슈 #29(#10 하위)의 웹서버 W1~W9 계획으로 새로 만든 선택 수업. 공개 수업 Docker 이미지·컨테이너의 nip.io·Nginx 예고를 채워요.'
 
 # The prepared main configuration: never edited by the learner (same_files), shown with cat.
+# The player saves a practice file by writing a new 0600 file and renaming it over the old one
+# (docker_practice.rs). On Linux a single-file bind mount keeps the old inode and the non-root
+# worker cannot read 0600 files, so site.conf comes through the project folder mounted at /lab
+# and the workers run as root. Docker Desktop on Windows hid both (issue #29 CI run 47628709066).
 NGINX_CONF = '''# 준비된 기본 설정이에요. 고치지 않아요.
+# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.
+user root;
 events {}
 http {
     include /etc/nginx/mime.types;
@@ -36,7 +42,8 @@ http {
     access_log /dev/stdout mq;
     # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.
     proxy_connect_timeout 2s;
-    include /etc/nginx/site.conf;
+    # 실습 폴더(/lab)의 site.conf를 읽어요.
+    include /lab/site.conf;
 }
 '''
 
@@ -51,7 +58,7 @@ def compose(ports=('80',), apps=()):
     environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./site.conf:/etc/nginx/site.conf:ro
+      - .:/lab:ro
       - ./www:/www:ro
     healthcheck:
       test: ["CMD", "test", "-s", "/var/run/nginx.pid"]
