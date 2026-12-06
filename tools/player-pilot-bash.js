@@ -37,5 +37,5 @@
   await click('닫기');await wait(()=>!molipAgent.running&&!document.querySelector('.overview-speaking'),'closing info stops speech');
   checked.push('Learning info overview highlights the spoken objective and closing cancels speech');
   dioxus.send({passed:true,checked});
- }catch(error){dioxus.send({passed:false,checked,error:String(error),screen:document.body.innerText.slice(-5000),demo:window.mq3GitDemoTerminal?.text(),student:window.mq3GitTerminal?.text()});}
+ }catch(error){dioxus.send({passed:false,checked,error:String(error),screen:document.body.innerText.slice(-5000),demo:window.mq3GitDemoTerminal?.text(),student:window.mq3GitTerminal?.text(),terminalHistory:window.mq3GitTerminal?.history?.()});}
 })();
