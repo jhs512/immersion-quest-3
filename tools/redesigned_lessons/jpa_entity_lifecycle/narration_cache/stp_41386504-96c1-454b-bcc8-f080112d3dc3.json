@@ -1,0 +1,72 @@
+{
+  "by": "hand",
+  "source_sha256": "a48d308e785396d28cf4bf2e76794d6737406f0ab7c978abb634b37e76180c03",
+  "entry": [
+    {
+      "action": "say",
+      "text": "고친 메모에 확인 표시를 붙여 같은 트랜잭션에서 읽는 도전이에요.",
+      "target": "text:고친 메모에 확인 표시를 붙여 같은 트랜잭션에서 확인하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "action": "say",
+      "text": "JDBC는 옛 제목을 읽었어요. DB에는 표시 없는 새 제목이 남았고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "표시를 붙인 edited는 save에 넘긴 객체예요. 관리되는 건 반환 객체죠.",
+      "target": "code:edited.title = edited.title + \" (확인)\";"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n                memos.save(edited);\n                edited.title = edited.title + \" (확인)\";\n",
+      "after": "                // save가 돌려준 객체가 이 트랜잭션이 지켜보는 객체예요. 표시는 그 객체에 붙여요.\n                Memo saved = memos.save(edited);\n                saved.title = saved.title + \" (확인)\";\n",
+      "say": "반환 객체에 표시를 붙여요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        95,
+        95
+      ]
+    },
+    {
+      "action": "say",
+      "text": "DB의 제목엔 표시가 붙었어요. 그런데 JDBC는 아직 옛 제목이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "                saved.title = saved.title + \" (확인)\";\n",
+      "after": "                saved.title = saved.title + \" (확인)\";\n                // JDBC로 읽기 전에 바꾼 내용을 DB로 보내요.\n                memos.flush();\n",
+      "say": "JDBC로 읽기 전에 flush해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 JDBC로 읽은 제목과 DB의 제목이 모두 확인 표시를 달았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. flush만 더하면 확인 표시가 빠져요. 표시를 붙인 객체가 넘긴 객체거든요.",
+      "target": "code:Memo saved = memos.save(edited);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

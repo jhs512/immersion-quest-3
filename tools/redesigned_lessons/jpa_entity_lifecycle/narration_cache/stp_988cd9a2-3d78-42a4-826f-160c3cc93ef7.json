@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "52f92c348629688e8453ea4fd0e0b1635faed6b34e4ea27bb095aa72d4ed9e03",
+  "entry": [
+    {
+      "action": "say",
+      "text": "save 없이 제목만 바꿔서 DB까지 바꾸는 문제예요.",
+      "target": "text:save 없이 바꾼 제목이 DB에 남게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "action": "say",
+      "text": "객체의 제목은 바뀌었는데, DB의 제목은 그대로예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "SQL도 SELECT 하나뿐이고 UPDATE가 없어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: rename이 트랜잭션 없이 실행돼요.\n            rename(memos, id, newTitle);",
+      "after": "            // 트랜잭션 안에서 읽은 객체는 커밋할 때 처음 읽은 값과 비교돼요. 바뀌었으면 UPDATE가 나가요.\n            tx.executeWithoutResult(status -> rename(memos, id, newTitle));",
+      "say": "rename을 트랜잭션 안에서 실행해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "action": "say",
+      "text": "객체의 제목을 출력한 다음에 UPDATE가 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "바꾼 순간이 아니라 커밋할 때 비교해서 보낸 거예요.",
+      "target": "text:커밋하기 직전에 지금 값과 비교해서, 바뀐 엔티티의 UPDATE를 보내요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 트랜잭션 밖에서 바꾼 객체는 아무도 지켜보지 않아요. 그래서 UPDATE가 없어요.",
+      "target": "code:memo.title = title;"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
