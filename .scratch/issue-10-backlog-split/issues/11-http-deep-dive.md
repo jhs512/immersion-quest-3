@@ -1,6 +1,6 @@
 # 웹 HTTP 심화: 연결 재사용·캐시 검증·CORS 경계
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`
 Blocked by: 없음
 

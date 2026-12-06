@@ -1,6 +1,6 @@
 # Node 심화: 이벤트 루프·역압·제한된 대기
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`
 Blocked by: 없음
 

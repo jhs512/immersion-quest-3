@@ -1,6 +1,6 @@
 # JPA와 트랜잭션 경계·낙관적 락
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`
 Blocked by: 02, 03
 
@@ -10,6 +10,8 @@ Blocked by: 02, 03
 - 수업 C 「@Transactional · 언제 되돌리고 언제 안 되돌리나요」: 정상 롤백 → 같은 클래스 안 호출(프록시 경계) 반례 → 체크 예외 롤백 규칙 반례 → `@Version` 낙관적 락과 충돌 처리.
 - 후보 키: `jpa-entity-lifecycle`, `jpa-query-cost`, `spring-transaction-boundary`, `jpa-optimistic-lock`, `schema-migration`(마이그레이션은 필요성이 확인되면 08 또는 별도).
 - 웹 없음. 「@Transactional이 모든 실패를 되돌린다」고 가르치지 않음.
+
+- 옛 초안 원본이 없으므로 새로 작성한다(오너 결정 2026-12-06).
 
 ## 런타임/앱 지원
 - 02의 `spring-boot-jpa`(H2). 실행 SQL 로그를 출력으로 판정.

@@ -1,6 +1,6 @@
 # 인프라 심화: Nginx 운영 설정·컨테이너 자원 한도·이미지 레이어
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`
 Blocked by: 09
 

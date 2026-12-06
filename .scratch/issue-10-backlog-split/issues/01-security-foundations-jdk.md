@@ -1,6 +1,6 @@
 # 보안 기초: 해시·비밀번호·HMAC·서명 (JDK만)
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`
 Blocked by: 없음
 

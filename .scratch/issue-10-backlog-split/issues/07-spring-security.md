@@ -1,6 +1,6 @@
 # Spring Security: 인증 401·인가 403·소유자·세션·CSRF·CORS
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`
 Blocked by: 01, 02, 04 (05 권장)
 

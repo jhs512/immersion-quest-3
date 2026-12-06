@@ -1,6 +1,6 @@
 # 웹서버: Nginx 정적 파일에서 이름별 앱 분배까지 (W1~W9)
 
-Status: needs-triage
+Status: created as GitHub issue (see spec.md 4절)
 Parent: #10 · 계획: `../spec.md`, 상세 후보 `docs/curriculum/web-server-and-redis-foundations.md` 3절
 Blocked by: 없음
 
