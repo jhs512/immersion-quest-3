@@ -1,0 +1,811 @@
+{
+  "schema_version": 2,
+  "id": "lsn_5a0de866-a476-4a0b-b6a2-07a2251d7f15",
+  "revision": "spring-rest-validation-1",
+  "title": "입력 검증과 오류 응답 · 잘못된 요청을 일관되게 거절해요",
+  "description": "메모를 만드는 POST 요청의 JSON 본문을 객체로 받고 검증해요. 잘못된 요청은 같은 모양의 오류 본문과 알맞은 상태 코드로 거절하고, 필터로 요청이 지나가는 길을 봐요.",
+  "objectives": [
+    "JSON 요청 본문을 레코드(DTO)로 받고, @Valid와 제약으로 잘못된 입력을 500이 아닌 400으로 거절해요.",
+    "@RestControllerAdvice로 404와 400의 오류 본문을 같은 모양으로 맞추고, 어긴 필드와 이유를 알려 줘요.",
+    "필터가 컨트롤러보다 먼저 모든 요청을 받는 것을 출력으로 보고, 요청을 넘기거나 막아요."
+  ],
+  "sources": [
+    "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html",
+    "https://jakarta.ee/specifications/bean-validation/3.1/apidocs/jakarta/validation/constraints/size",
+    "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html",
+    "https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_9cae9ad6-de6f-4d98-825f-6c240da2262a",
+      "title": "잘못된 입력을 거절해요",
+      "objectives": [
+        "JSON 요청 본문을 객체로 받고, 제약을 어긴 요청을 서버 오류(500)가 아닌 요청 오류(400)로 거절해요."
+      ],
+      "units": [
+        {
+          "id": "unt_1fb1dbac-f8a9-4403-9845-77fe98fbc434",
+          "title": "요청 본문을 객체로 받기",
+          "objectives": [
+            "@RequestBody의 매개변수 타입을 레코드로 정하면 JSON이 객체로 바뀐다는 것을 확인해요."
+          ],
+          "premise": "메모 앱 화면은 POST /memos에 {\"title\":\"요가\"} 같은 JSON 본문을 보내 새 메모를 만들어요. 서버는 3번부터 번호를 붙여 메모 JSON으로 답해요. 입력 한 줄이 요청 하나예요.",
+          "steps": [
+            {
+              "id": "stp_673a0358-dca9-415e-b543-9002c1efafd7",
+              "objectives": [
+                "요청 본문을 글자 대신 레코드(DTO)로 받으면 스프링이 JSON의 값을 꺼내 준다는 것을 확인해요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_b7faf0fc-1814-4a8b-a810-639af1c44966",
+          "title": "검증으로 400 돌려주기",
+          "objectives": [
+            "직접 던진 예외는 500이 되고, @Valid와 제약은 같은 거절을 400으로 만든다는 것을 비교해요.",
+            "필드에 제약을 더하면 @Valid가 모두 검사한다는 것을 확인해요."
+          ],
+          "premise": "제목이 비었거나 너무 긴 메모는 만들지 않아요. 이건 서버가 고장 난 게 아니라 요청이 잘못된 경우예요.",
+          "steps": [
+            {
+              "id": "stp_9b246f26-02a5-4504-85b2-4d31d46e389a",
+              "objectives": [
+                "직접 던진 예외가 500이 되는 것을 보고, @Valid로 레코드의 제약을 검사해 400으로 거절해요."
+              ]
+            },
+            {
+              "id": "stp_ea85695e-c6b5-4665-a0ca-02ede4889f06",
+              "objectives": [
+                "필드에 @Size 제약을 더하면 @Valid가 그 제약도 함께 검사한다는 것을 확인해요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_bc4c505a-40f5-4b00-9e72-f4d6e29b6c1b",
+      "title": "오류와 요청 흐름을 한곳에서 다뤄요",
+      "objectives": [
+        "여러 종류의 오류를 같은 모양의 본문과 알맞은 상태 코드로 알리고, 필터로 모든 요청이 지나가는 길을 봐요."
+      ],
+      "units": [
+        {
+          "id": "unt_62c687d4-a6ff-4a15-9ecd-f222ea2e03fd",
+          "title": "오류 본문 맞추기",
+          "objectives": [
+            "@RestControllerAdvice의 @ExceptionHandler로 검증 실패도 404와 같은 오류 본문으로 바꾸고, 상태 코드를 함께 정해요.",
+            "어긴 필드와 제약의 메시지를 오류 본문에 담아요."
+          ],
+          "premise": "메모 앱 화면은 오류가 나면 본문의 code와 message를 읽어요. 없는 번호의 404는 이미 이 모양이에요. GET /memos/번호로 메모를 찾을 수도 있어요.",
+          "steps": [
+            {
+              "id": "stp_f8cdd169-7529-44cf-bbb1-568442f91547",
+              "objectives": [
+                "@ExceptionHandler로 검증 예외를 받아 ErrorBody로 바꾸고, @ResponseStatus로 400을 정해요."
+              ]
+            },
+            {
+              "id": "stp_3dfaed78-eef2-42e8-8aa3-cca175130912",
+              "objectives": [
+                "검증 예외에서 FieldError를 꺼내 필드 이름과 제약에 적은 메시지를 오류 본문에 담아요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_43d8407a-6c52-4f64-9efd-bac0e97f66bf",
+          "title": "필터로 요청 흐름 보기",
+          "objectives": [
+            "필터가 컨트롤러보다 먼저 모든 요청을 받는 것을 출력 줄로 확인하고, chain.doFilter로 요청을 넘겨요.",
+            "필터에서 응답을 정하고 넘기지 않으면 컨트롤러에 닿기 전에 막힌다는 것을 확인해요."
+          ],
+          "premise": "TraceFilter는 요청마다 「필터:」 줄을, 컨트롤러는 불릴 때 「컨트롤러:」 줄을 출력해요. 두 줄 다 응답이 나가기 전에 찍혀서, 출력 순서가 요청이 지나간 순서예요.",
+          "steps": [
+            {
+              "id": "stp_631e5eb8-d004-42aa-82ed-6ab3421dba29",
+              "objectives": [
+                "필터가 chain.doFilter를 불러야 요청이 컨트롤러에 닿는다는 것을 확인하고, 검증에 걸린 요청도 필터는 지나간다는 것을 봐요."
+              ]
+            },
+            {
+              "id": "stp_0c786d0d-296d-4d64-8b03-6d577890367a",
+              "objectives": [
+                "필터가 응답을 직접 정했으면 chain.doFilter를 부르지 않고 돌아가야 컨트롤러에 닿지 않는다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_db970f94-f3b5-4ef8-9647-20191552b660",
+              "objectives": [
+                "필터의 요청 넘기기와 검증 오류의 상태 코드를 함께 고쳐, 요청 흐름과 오류 응답을 모두 맞춰요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_673a0358-dca9-415e-b543-9002c1efafd7",
+      "title": "JSON 본문을 MemoRequest로 받으세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nPOST /memos로 요가 메모를 만들었어요. 그런데 응답의 title에 JSON 글자 전체가 들어갔어요.\n\n**알아두세요**\n\n@RequestBody는 요청 본문을 매개변수로 받아요. 타입이 String이면 본문 글자 그대로예요. 레코드면 스프링이 JSON을 읽어 같은 이름의 구성요소에 값을 넣어요. 이렇게 요청·응답 모양을 담는 객체를 DTO라고 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 응답의 title 값을 확인하세요.\n2. 매개변수를 `@RequestBody MemoRequest request`로 바꾸세요.\n3. `new MemoResponse(nextId++, request.title())`를 돌려주세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 메모를 만들 때 받는 요청 본문이에요. {\"title\":\"요가\"} 같은 JSON을 이 레코드로 받을 수 있어요.\nrecord MemoRequest(String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// POST /memos로 새 메모를 만드는 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 미리 1번 장보기, 2번 운동이 있다고 치고 새 메모는 3번부터 번호를 붙여요.\n    private int nextId = 3;\n\n    // 고칠 곳: 요청 본문을 JSON 글자 그대로 받아요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody String body) {\n        return new MemoResponse(nextId++, body);\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 메모를 만들 때 받는 요청 본문이에요. {\"title\":\"요가\"} 같은 JSON을 이 레코드로 받을 수 있어요.\nrecord MemoRequest(String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// POST /memos로 새 메모를 만드는 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 미리 1번 장보기, 2번 운동이 있다고 치고 새 메모는 3번부터 번호를 붙여요.\n    private int nextId = 3;\n\n    // 매개변수 타입이 레코드면 스프링이 JSON 본문을 읽어 MemoRequest 객체로 바꿔 줘요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody MemoRequest request) {\n        // JSON의 title 값은 request.title()로 꺼내요.\n        return new MemoResponse(nextId++, request.title());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}",
+          "expected": "200 application/json {\"id\":3,\"title\":\"요가\"}"
+        },
+        {
+          "input": "POST /memos { \"title\": \"산책\" }\nPOST /memos {\"title\":\"독서\"}",
+          "expected": "200 application/json {\"id\":3,\"title\":\"산책\"}\n200 application/json {\"id\":4,\"title\":\"독서\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"운동\",\"done\":false}",
+          "expected": "200 application/json {\"id\":3,\"title\":\"운동\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 잘못된 요청을 일관되게 거절하는 법을 배워요."
+        },
+        {
+          "action": "say",
+          "text": "JSON 본문을 객체로 받고, 제약을 어긴 요청을 400으로 거절해요. 그다음 오류 본문의 모양을 맞추고, 마지막엔 필터로 요청이 지나가는 길을 봐요."
+        },
+        {
+          "action": "say",
+          "text": "POST로 보낸 JSON 본문을 객체로 받는 문제예요.",
+          "target": "text:JSON 본문을 MemoRequest로 받으세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            67,
+            67
+          ]
+        },
+        {
+          "action": "say",
+          "text": "200은 왔는데 title에 JSON 글자가 통째로 들어갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "본문을 String으로 받아서 그래요. 글자 그대로예요.",
+          "target": "code:@RequestBody String body"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 요청 본문을 JSON 글자 그대로 받아요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody String body) {\n        return new MemoResponse(nextId++, body);",
+          "after": "    // 매개변수 타입이 레코드면 스프링이 JSON 본문을 읽어 MemoRequest 객체로 바꿔 줘요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody MemoRequest request) {\n        // JSON의 title 값은 request.title()로 꺼내요.\n        return new MemoResponse(nextId++, request.title());",
+          "say": "본문을 MemoRequest 레코드로 받고 title을 꺼내요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            68,
+            68
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 title이 요가예요. 번호는 3번이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "JSON의 title 키가 레코드의 title에 들어갔어요.",
+          "target": "text:같은 이름의 구성요소에 값을 넣어요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 글자를 잘라 제목을 꺼내기 쉬워요. 공백 하나만 달라도 제목이 깨져요.",
+          "target": "code:nextId++, request.title()"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_9b246f26-02a5-4504-85b2-4d31d46e389a",
+      "title": "빈 제목을 500이 아닌 400으로 거절하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nMemoRequest의 title에는 @NotBlank 제약이 적혀 있어요. 그런데 컨트롤러가 빈 제목을 직접 검사해 예외를 던지고, 응답은 500이에요.\n\n**알아두세요**\n\n500 Internal Server Error는 서버 쪽 잘못이에요. 빈 제목은 보낸 쪽 잘못이니 400 Bad Request가 맞아요. 매개변수에 @Valid를 붙이면 메서드가 불리기 전에 제약을 검사하고, 어기면 400으로 거절해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 빈 제목 요청의 상태 코드를 확인하세요.\n2. 매개변수 앞에 `@Valid`를 붙이세요.\n3. 빈 제목을 직접 검사하는 `if` 줄을 지우세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 된다는 제약(@NotBlank)을 적어 두었어요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// POST /memos로 새 메모를 만드는 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 미리 1번 장보기, 2번 운동이 있다고 치고 새 메모는 3번부터 번호를 붙여요.\n    private int nextId = 3;\n\n    // 고칠 곳: 빈 제목을 직접 검사해 예외를 던져요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody MemoRequest request) {\n        if (request.title() == null || request.title().isBlank()) throw new IllegalArgumentException(\"제목이 비었어요\");\n        return new MemoResponse(nextId++, request.title());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 된다는 제약(@NotBlank)을 적어 두었어요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// POST /memos로 새 메모를 만드는 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 미리 1번 장보기, 2번 운동이 있다고 치고 새 메모는 3번부터 번호를 붙여요.\n    private int nextId = 3;\n\n    // @Valid가 붙은 매개변수는 메서드가 불리기 전에 레코드의 제약을 검사해요.\n    // 제약을 어기면 메서드는 불리지 않고 400 Bad Request로 거절돼요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        return new MemoResponse(nextId++, request.title());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\" \"}",
+          "expected": "200 application/json {\"id\":3,\"title\":\"요가\"}\n400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}"
+        },
+        {
+          "input": "POST /memos {}",
+          "expected": "400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"\"}\nPOST /memos {\"title\":\"독서\"}",
+          "expected": "400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}\n200 application/json {\"id\":3,\"title\":\"독서\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "빈 제목을 서버 오류가 아닌 요청 오류로 거절하는 문제예요.",
+          "target": "text:빈 제목을 500이 아닌 400으로 거절하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            71,
+            71
+          ]
+        },
+        {
+          "action": "say",
+          "text": "요가는 200이에요. 공백 제목은 500 Internal Server Error고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "직접 던진 IllegalArgumentException은 서버 오류로 나가요.",
+          "target": "code:throw new IllegalArgumentException"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 빈 제목을 직접 검사해 예외를 던져요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody MemoRequest request) {\n        if (request.title() == null || request.title().isBlank()) throw new IllegalArgumentException(\"제목이 비었어요\");\n",
+          "after": "    // @Valid가 붙은 매개변수는 메서드가 불리기 전에 레코드의 제약을 검사해요.\n    // 제약을 어기면 메서드는 불리지 않고 400 Bad Request로 거절돼요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n",
+          "say": "Valid를 붙이고 직접 검사하던 줄을 지워요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            71,
+            71
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 공백 제목이 400 Bad Request예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "빈 제목은 보낸 쪽 잘못이니 400이 맞아요.",
+          "target": "text:빈 제목은 보낸 쪽 잘못이니 400 Bad Request가 맞아요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 직접 검사만 지우고 Valid를 빼먹으면 빈 제목이 200으로 저장돼요.",
+          "target": "code:@Valid @RequestBody"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_ea85695e-c6b5-4665-a0ca-02ede4889f06",
+      "title": "20자가 넘는 제목도 400으로 거절하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모 화면은 제목을 20자까지만 보여 줘요. 그런데 21자 제목도 200으로 저장돼요.\n\n**알아두세요**\n\n제약은 필드 하나에 여러 개 붙일 수 있고, @Valid가 모두 검사해요. @Size(max = 20)은 글자 수가 20을 넘으면 어긴 것으로 봐요. 20자는 통과예요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 21자 제목의 상태 코드를 확인하세요.\n2. `title`에 `@Size(max = 20, message = \"제목은 20자까지예요\")`를 더하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 메모를 만들 때 받는 요청 본문이에요.\n// 고칠 곳: 비어 있으면 안 된다는 제약만 있고, 길이 제약이 없어요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// POST /memos로 새 메모를 만드는 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 미리 1번 장보기, 2번 운동이 있다고 치고 새 메모는 3번부터 번호를 붙여요.\n    private int nextId = 3;\n\n    // @Valid가 붙은 매개변수는 메서드가 불리기 전에 레코드의 제약을 검사해요. 어기면 400이에요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        return new MemoResponse(nextId++, request.title());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 메모를 만들 때 받는 요청 본문이에요.\n// 제약은 필드마다 여러 개 붙일 수 있어요. @Valid가 모두 검사해요.\n// @Size(max = 20)은 글자 수가 20을 넘으면 어긴 것으로 봐요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// POST /memos로 새 메모를 만드는 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 미리 1번 장보기, 2번 운동이 있다고 치고 새 메모는 3번부터 번호를 붙여요.\n    private int nextId = 3;\n\n    // @Valid가 붙은 매개변수는 메서드가 불리기 전에 레코드의 제약을 검사해요. 어기면 400이에요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        return new MemoResponse(nextId++, request.title());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}",
+          "expected": "200 application/json {\"id\":3,\"title\":\"요가\"}\n400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"일요일에 동생과 공원 산책하고 장보기\"}",
+          "expected": "200 application/json {\"id\":3,\"title\":\"일요일에 동생과 공원 산책하고 장보기\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}\nPOST /memos {\"title\":\" \"}",
+          "expected": "400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}\n400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "20자가 넘는 제목도 거절하는 문제예요.",
+          "target": "text:20자가 넘는 제목도 400으로 거절하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            71,
+            71
+          ]
+        },
+        {
+          "action": "say",
+          "text": "21자 제목이 200으로 저장됐어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "title에는 비었는지 보는 제약 하나뿐이에요.",
+          "target": "code:@NotBlank(message = \"제목을 입력하세요\") String title"
+        },
+        {
+          "action": "patch_code",
+          "before": "// 고칠 곳: 비어 있으면 안 된다는 제약만 있고, 길이 제약이 없어요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") String title) {}",
+          "after": "// 제약은 필드마다 여러 개 붙일 수 있어요. @Valid가 모두 검사해요.\n// @Size(max = 20)은 글자 수가 20을 넘으면 어긴 것으로 봐요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}",
+          "say": "길이 제약 Size를 더해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            72,
+            72
+          ]
+        },
+        {
+          "action": "say",
+          "text": "요가는 200이고, 21자 제목은 400이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "제약을 더하면 Valid가 함께 검사해요.",
+          "target": "text:제약은 필드 하나에 여러 개 붙일 수 있고, @Valid가 모두 검사해요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 숫자용 Max를 쓰기 쉬워요. 글자에 붙이면 짧은 제목까지 400이 돼요.",
+          "target": "code:@Size(max = 20, message"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_f8cdd169-7529-44cf-bbb1-568442f91547",
+      "title": "검증 실패도 같은 오류 본문으로 응답하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n없는 번호는 404와 {\"code\":\"NOT_FOUND\",…}로 답해요. 그런데 빈 제목은 스프링 부트 기본 오류 본문이에요.\n\nApiErrors에 invalid 메서드를 만들어 두었지만 아직 쓰이지 않아요.\n\n**알아두세요**\n\n@RestControllerAdvice 클래스의 @ExceptionHandler 메서드는 컨트롤러에서 나온 예외를 받아 응답 본문을 만들어요. 상태 코드는 @ResponseStatus로 정해요. 정하지 않으면 200이에요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 404와 400의 본문 모양을 비교하세요.\n2. `invalid` 메서드에 `@ExceptionHandler(MethodArgumentNotValidException.class)`를 붙이세요.\n3. 같은 메서드에 `@ResponseStatus(HttpStatus.BAD_REQUEST)`를 붙이세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // 고칠 곳: 검증 실패를 받을 메서드인데, 받을 예외와 상태 코드를 적지 않았어요.\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        return new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 여기서 받아요.\n    // 상태 코드를 적지 않으면 200이 나가요. 검증 실패는 400 Bad Request로 정해요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        return new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "GET /memos/9\nPOST /memos {\"title\":\" \"}",
+          "expected": "404 application/json {\"code\":\"NOT_FOUND\",\"message\":\"9번 메모가 없어요\"}\n400 application/json {\"code\":\"INVALID\",\"message\":\"입력이 잘못됐어요\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"독서\"}\nGET /memos/3",
+          "expected": "200 application/json {\"id\":3,\"title\":\"독서\"}\n200 application/json {\"id\":3,\"title\":\"독서\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}\nGET /memos/1",
+          "expected": "400 application/json {\"code\":\"INVALID\",\"message\":\"입력이 잘못됐어요\"}\n200 application/json {\"id\":1,\"title\":\"장보기\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "검증 실패도 404와 같은 모양의 본문으로 답하는 문제예요.",
+          "target": "text:검증 실패도 같은 오류 본문으로 응답하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            115,
+            115
+          ]
+        },
+        {
+          "action": "say",
+          "text": "9번은 code와 message 본문이에요. 빈 제목은 timestamp가 든 기본 본문이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "invalid 메서드는 있는데 어떤 예외를 받을지 적지 않았어요.",
+          "target": "code:ErrorBody invalid("
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 검증 실패를 받을 메서드인데, 받을 예외와 상태 코드를 적지 않았어요.\n    ErrorBody invalid(",
+          "after": "    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 여기서 받아요.\n    // 상태 코드를 적지 않으면 200이 나가요. 검증 실패는 400 Bad Request로 정해요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(",
+          "say": "받을 예외와 400 상태 코드를 적어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            118,
+            118
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 빈 제목도 400과 INVALID 본문이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "오류 두 종류가 같은 모양이라 화면은 한 방법으로 읽어요.",
+          "target": "text:없는 번호는 404와"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. ExceptionHandler만 붙이면 오류 본문인데 상태 코드는 200이에요.",
+          "target": "code:@ResponseStatus(HttpStatus.BAD_REQUEST)"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_3dfaed78-eef2-42e8-8aa3-cca175130912",
+      "title": "어긴 필드와 이유를 오류 본문에 담으세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n검증 실패는 400과 INVALID로 답해요. 그런데 빈 제목도, 긴 제목도 message가 「입력이 잘못됐어요」뿐이에요.\n\n**알아두세요**\n\nMethodArgumentNotValidException의 getBindingResult()에는 어긴 필드가 들어 있어요. getFieldError()로 하나를 꺼내면 getField()가 필드 이름, getDefaultMessage()가 제약의 message예요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 빈 제목과 긴 제목의 message를 비교하세요.\n2. `e.getBindingResult().getFieldError()`로 `FieldError error`를 꺼내세요.\n3. message를 `error.getField() + \": \" + error.getDefaultMessage()`로 바꾸세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 고칠 곳: 어떤 필드가 왜 잘못됐는지 알려 주지 않아요.\n        return new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나를 꺼내요. 필드 이름과 제약에 적은 message가 들어 있어요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\" \"}\nPOST /memos {\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}",
+          "expected": "400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목은 20자까지예요\"}"
+        },
+        {
+          "input": "POST /memos {}",
+          "expected": "400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}\nPOST /memos {\"title\":\"요가\"}",
+          "expected": "400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목은 20자까지예요\"}\n200 application/json {\"id\":3,\"title\":\"요가\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "무엇이 왜 잘못됐는지 오류 본문에 담는 문제예요.",
+          "target": "text:어긴 필드와 이유를 오류 본문에 담으세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            118,
+            118
+          ]
+        },
+        {
+          "action": "say",
+          "text": "빈 제목도 긴 제목도 message가 같아요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "메시지를 글자로 정해 두었거든요.",
+          "target": "code:\"입력이 잘못됐어요\""
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 어떤 필드가 왜 잘못됐는지 알려 주지 않아요.\n        return new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\");",
+          "after": "        // 검증에 실패한 필드 하나를 꺼내요. 필드 이름과 제약에 적은 message가 들어 있어요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());",
+          "say": "어긴 필드를 꺼내 이름과 메시지를 담아요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            119,
+            119
+          ]
+        },
+        {
+          "action": "say",
+          "text": "빈 제목은 제목을 입력하세요, 긴 제목은 20자까지라고 나와요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "제약에 적은 message가 그대로 본문에 왔어요.",
+          "target": "text:getDefaultMessage()가 제약의 message예요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 메시지를 글자로 적어 두면 긴 제목에도 입력하라는 말이 나가요.",
+          "target": "code:error.getDefaultMessage()"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_631e5eb8-d004-42aa-82ed-6ab3421dba29",
+      "title": "필터가 요청을 컨트롤러로 넘기게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nTraceFilter를 더했더니 모든 요청이 200 빈 본문이에요. 컨트롤러 줄도 나오지 않아요.\n\n**알아두세요**\n\n필터는 DispatcherServlet과 컨트롤러보다 앞에서 요청을 받아요. chain.doFilter(request, response)를 불러야 다음 필터나 컨트롤러로 넘어가요. 부르지 않으면 요청은 필터에서 끝나요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 필터 줄과 컨트롤러 줄을 확인하세요.\n2. 필터의 `고칠 곳` 자리에 `chain.doFilter(request, response);`를 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport org.springframework.stereotype.Component;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.filter.OncePerRequestFilter;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 모든 요청이 컨트롤러에 닿기 전에 먼저 지나가는 필터예요. 들어온 요청을 한 줄 출력해요.\n@Component\nclass TraceFilter extends OncePerRequestFilter {\n    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        System.out.println(\"필터: \" + request.getMethod() + \" \" + request.getRequestURI());\n        // 고칠 곳: 요청을 다음 단계로 넘기지 않아요.\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요. 불릴 때마다 한 줄 출력해요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        System.out.println(\"컨트롤러: 저장 \" + request.title());\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 조회 \" + id);\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나의 이름과 제약에 적은 message를 본문에 담아요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport org.springframework.stereotype.Component;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.filter.OncePerRequestFilter;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 모든 요청이 컨트롤러에 닿기 전에 먼저 지나가는 필터예요. 들어온 요청을 한 줄 출력해요.\n@Component\nclass TraceFilter extends OncePerRequestFilter {\n    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        System.out.println(\"필터: \" + request.getMethod() + \" \" + request.getRequestURI());\n        // 다음 필터나 컨트롤러로 요청을 넘겨요. 이 줄이 없으면 요청은 여기서 끝나요.\n        chain.doFilter(request, response);\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요. 불릴 때마다 한 줄 출력해요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        System.out.println(\"컨트롤러: 저장 \" + request.title());\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 조회 \" + id);\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나의 이름과 제약에 적은 message를 본문에 담아요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\" \"}",
+          "expected": "필터: POST /memos\n컨트롤러: 저장 요가\n200 application/json {\"id\":3,\"title\":\"요가\"}\n필터: POST /memos\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}"
+        },
+        {
+          "input": "GET /memos/1\nGET /memos/9",
+          "expected": "필터: GET /memos/1\n컨트롤러: 조회 1\n200 application/json {\"id\":1,\"title\":\"장보기\"}\n필터: GET /memos/9\n컨트롤러: 조회 9\n404 application/json {\"code\":\"NOT_FOUND\",\"message\":\"9번 메모가 없어요\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "필터를 지난 요청이 컨트롤러까지 가게 하는 문제예요.",
+          "target": "text:필터가 요청을 컨트롤러로 넘기게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            140,
+            140
+          ]
+        },
+        {
+          "action": "say",
+          "text": "필터 줄만 나오고 응답은 200 본문 없음이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "필터가 출력만 하고 요청을 넘기지 않아요.",
+          "target": "code:// 고칠 곳: 요청을 다음 단계로 넘기지 않아요."
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 요청을 다음 단계로 넘기지 않아요.\n",
+          "after": "        // 다음 필터나 컨트롤러로 요청을 넘겨요. 이 줄이 없으면 요청은 여기서 끝나요.\n        chain.doFilter(request, response);\n",
+          "say": "chain.doFilter로 다음 단계에 넘겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            141,
+            141
+          ]
+        },
+        {
+          "action": "say",
+          "text": "요가는 필터, 컨트롤러, 200 순서예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "빈 제목은 필터 다음 바로 400이에요. 컨트롤러 줄이 없죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "필터는 검증보다 앞이라 거절될 요청도 다 봐요.",
+          "target": "text:필터는 DispatcherServlet과 컨트롤러보다 앞에서 요청을 받아요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 필터를 끄려고 Component를 지우면 요청은 가도 흐름은 안 보여요.",
+          "target": "code:@Component"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_0c786d0d-296d-4d64-8b03-6d577890367a",
+      "title": "필터에서 막은 요청은 컨트롤러에 닿지 않게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모 삭제는 아직 열지 않아서 필터가 DELETE 요청에 403을 써요. 그런데 1번 메모가 지워졌어요.\n\n**알아두세요**\n\n필터는 요청을 넘기지 않고 응답을 직접 정해서 막을 수 있어요. 응답을 쓴 뒤 return으로 돌아가야 해요. 그대로 chain.doFilter까지 가면 컨트롤러가 실행돼요. 다음 Security 수업의 로그인 검사도 이렇게 필터에서 막아요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 삭제 뒤 1번 조회 결과를 확인하세요.\n2. 필터의 `고칠 곳` 자리에 `return;`을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport org.springframework.stereotype.Component;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.filter.OncePerRequestFilter;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 모든 요청이 컨트롤러에 닿기 전에 먼저 지나가는 필터예요.\n@Component\nclass TraceFilter extends OncePerRequestFilter {\n    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        System.out.println(\"필터: \" + request.getMethod() + \" \" + request.getRequestURI());\n        // 메모 삭제는 아직 열지 않았어요. DELETE 요청은 403 Forbidden과 ErrorBody 모양 본문으로 막아요.\n        if (request.getMethod().equals(\"DELETE\")) {\n            response.setStatus(HttpServletResponse.SC_FORBIDDEN);\n            response.setContentType(\"application/json\");\n            response.setCharacterEncoding(\"UTF-8\");\n            response.getWriter().write(\"{\\\"code\\\":\\\"FORBIDDEN\\\",\\\"message\\\":\\\"메모 삭제는 아직 막아 두었어요\\\"}\");\n            // 고칠 곳: 막는 응답을 써 놓고도 요청을 계속 넘겨요.\n        }\n        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요. 불릴 때마다 한 줄 출력해요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        System.out.println(\"컨트롤러: 저장 \" + request.title());\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 조회 \" + id);\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n\n    @DeleteMapping(\"/memos/{id}\")\n    void delete(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 삭제 \" + id);\n        memos.remove(id);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나의 이름과 제약에 적은 message를 본문에 담아요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport org.springframework.stereotype.Component;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.filter.OncePerRequestFilter;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 모든 요청이 컨트롤러에 닿기 전에 먼저 지나가는 필터예요.\n@Component\nclass TraceFilter extends OncePerRequestFilter {\n    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        System.out.println(\"필터: \" + request.getMethod() + \" \" + request.getRequestURI());\n        // 메모 삭제는 아직 열지 않았어요. DELETE 요청은 403 Forbidden과 ErrorBody 모양 본문으로 막아요.\n        if (request.getMethod().equals(\"DELETE\")) {\n            response.setStatus(HttpServletResponse.SC_FORBIDDEN);\n            response.setContentType(\"application/json\");\n            response.setCharacterEncoding(\"UTF-8\");\n            response.getWriter().write(\"{\\\"code\\\":\\\"FORBIDDEN\\\",\\\"message\\\":\\\"메모 삭제는 아직 막아 두었어요\\\"}\");\n            // 막았으면 여기서 돌아가요. chain.doFilter를 부르지 않으니 컨트롤러에 닿지 않아요.\n            return;\n        }\n        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요. 불릴 때마다 한 줄 출력해요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        System.out.println(\"컨트롤러: 저장 \" + request.title());\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 조회 \" + id);\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n\n    @DeleteMapping(\"/memos/{id}\")\n    void delete(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 삭제 \" + id);\n        memos.remove(id);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나의 이름과 제약에 적은 message를 본문에 담아요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "DELETE /memos/1\nGET /memos/1",
+          "expected": "필터: DELETE /memos/1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}\n필터: GET /memos/1\n컨트롤러: 조회 1\n200 application/json {\"id\":1,\"title\":\"장보기\"}"
+        },
+        {
+          "input": "DELETE /memos/2\nGET /memos/2",
+          "expected": "필터: DELETE /memos/2\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}\n필터: GET /memos/2\n컨트롤러: 조회 2\n200 application/json {\"id\":2,\"title\":\"운동\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "필터가 막은 요청이 컨트롤러까지 가지 않게 하는 문제예요.",
+          "target": "text:필터에서 막은 요청은 컨트롤러에 닿지 않게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            155,
+            155
+          ]
+        },
+        {
+          "action": "say",
+          "text": "응답은 403인데 컨트롤러가 삭제를 했어요. 1번 조회는 404고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "403을 쓴 뒤에도 아래 chain.doFilter까지 내려가요.",
+          "target": "code:chain.doFilter(request, response);"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: 막는 응답을 써 놓고도 요청을 계속 넘겨요.\n",
+          "after": "            // 막았으면 여기서 돌아가요. chain.doFilter를 부르지 않으니 컨트롤러에 닿지 않아요.\n            return;\n",
+          "say": "막았으면 바로 돌아가요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            156,
+            156
+          ]
+        },
+        {
+          "action": "say",
+          "text": "DELETE는 필터 줄과 403뿐이에요. 1번은 장보기로 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "막는 일도 컨트롤러 앞, 필터에서 끝냈어요.",
+          "target": "text:필터는 요청을 넘기지 않고 응답을 직접 정해서 막을 수 있어요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. return을 if 맨 앞에 두면 403을 쓰기 전에 나가요. 결과는 빈 200이에요.",
+          "target": "code:return;"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    },
+    {
+      "id": "stp_db970f94-f3b5-4ef8-9647-20191552b660",
+      "title": "모든 요청이 필터를 지나고 잘못된 요청은 400으로 거절되게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모 API를 다시 맞춰 보는 문제예요. 지금은 모든 요청이 200 빈 본문이에요.\n\n정상 요청은 200과 메모 JSON, 검증에 걸린 요청은 400과 INVALID 본문이어야 해요. 필터 줄은 모든 요청 앞에 나와야 하고요.\n\n**알아두세요**\n\n고칠 곳은 두 군데예요. 필터 단원과 오류 본문 단원에서 한 것을 함께 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 응답의 상태 코드와 본문을 확인하세요.\n2. 필터의 `고칠 곳` 자리에 `chain.doFilter(request, response);`를 쓰세요.\n3. `invalid` 메서드에 `@ResponseStatus(HttpStatus.BAD_REQUEST)`를 붙이세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport org.springframework.stereotype.Component;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.filter.OncePerRequestFilter;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 모든 요청이 컨트롤러에 닿기 전에 먼저 지나가는 필터예요.\n@Component\nclass TraceFilter extends OncePerRequestFilter {\n    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        System.out.println(\"필터: \" + request.getMethod() + \" \" + request.getRequestURI());\n        // 메모 삭제는 아직 열지 않았어요. DELETE 요청은 403 Forbidden과 ErrorBody 모양 본문으로 막아요.\n        if (request.getMethod().equals(\"DELETE\")) {\n            response.setStatus(HttpServletResponse.SC_FORBIDDEN);\n            response.setContentType(\"application/json\");\n            response.setCharacterEncoding(\"UTF-8\");\n            response.getWriter().write(\"{\\\"code\\\":\\\"FORBIDDEN\\\",\\\"message\\\":\\\"메모 삭제는 아직 막아 두었어요\\\"}\");\n            // 막았으면 여기서 돌아가요. 컨트롤러에 닿지 않아요.\n            return;\n        }\n        // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요. 불릴 때마다 한 줄 출력해요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        System.out.println(\"컨트롤러: 저장 \" + request.title());\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 조회 \" + id);\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n\n    @DeleteMapping(\"/memos/{id}\")\n    void delete(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 삭제 \" + id);\n        memos.remove(id);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나의 이름과 제약에 적은 message를 본문에 담아요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport org.springframework.stereotype.Component;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.filter.OncePerRequestFilter;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.validation.FieldError;\nimport org.springframework.web.bind.MethodArgumentNotValidException;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 메모를 만들 때 받는 요청 본문이에요. 제목은 비어 있으면 안 되고 20자까지예요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}\n\n// 응답 본문으로 보내는 메모예요. {\"id\":3,\"title\":\"요가\"} 모양의 JSON이 돼요.\nrecord MemoResponse(int id, String title) {}\n\n// 오류가 나면 보내는 본문이에요. 모든 오류를 {\"code\":…,\"message\":…} 모양으로 맞춰요.\nrecord ErrorBody(String code, String message) {}\n\n// 없는 번호를 찾을 때 던지는 예외예요.\nclass MemoNotFoundException extends RuntimeException {\n    MemoNotFoundException(int id) {\n        super(id + \"번 메모가 없어요\");\n    }\n}\n\n// 모든 요청이 컨트롤러에 닿기 전에 먼저 지나가는 필터예요.\n@Component\nclass TraceFilter extends OncePerRequestFilter {\n    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        System.out.println(\"필터: \" + request.getMethod() + \" \" + request.getRequestURI());\n        // 메모 삭제는 아직 열지 않았어요. DELETE 요청은 403 Forbidden과 ErrorBody 모양 본문으로 막아요.\n        if (request.getMethod().equals(\"DELETE\")) {\n            response.setStatus(HttpServletResponse.SC_FORBIDDEN);\n            response.setContentType(\"application/json\");\n            response.setCharacterEncoding(\"UTF-8\");\n            response.getWriter().write(\"{\\\"code\\\":\\\"FORBIDDEN\\\",\\\"message\\\":\\\"메모 삭제는 아직 막아 두었어요\\\"}\");\n            // 막았으면 여기서 돌아가요. 컨트롤러에 닿지 않아요.\n            return;\n        }\n        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n    }\n}\n\n// 메모를 만들고(POST) 번호로 찾는(GET) 컨트롤러예요. 불릴 때마다 한 줄 출력해요.\n@RestController\nclass MemoController {\n    // 1번 장보기, 2번 운동이 들어 있어요. 새 메모는 3번부터 번호를 붙여요.\n    private final Map<Integer, String> memos = new HashMap<>(Map.of(1, \"장보기\", 2, \"운동\"));\n    private int nextId = 3;\n\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        System.out.println(\"컨트롤러: 저장 \" + request.title());\n        int id = nextId++;\n        memos.put(id, request.title());\n        return new MemoResponse(id, request.title());\n    }\n\n    @GetMapping(\"/memos/{id}\")\n    MemoResponse find(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 조회 \" + id);\n        String title = memos.get(id);\n        if (title == null) throw new MemoNotFoundException(id);\n        return new MemoResponse(id, title);\n    }\n\n    @DeleteMapping(\"/memos/{id}\")\n    void delete(@PathVariable int id) {\n        System.out.println(\"컨트롤러: 삭제 \" + id);\n        memos.remove(id);\n    }\n}\n\n// 컨트롤러에서 나온 예외를 응답으로 바꾸는 곳이에요.\n@RestControllerAdvice\nclass ApiErrors {\n    // MemoNotFoundException이 나면 이 메서드가 받아 404와 ErrorBody로 응답해요.\n    @ExceptionHandler(MemoNotFoundException.class)\n    @ResponseStatus(HttpStatus.NOT_FOUND)\n    ErrorBody notFound(MemoNotFoundException e) {\n        return new ErrorBody(\"NOT_FOUND\", e.getMessage());\n    }\n\n    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 400과 ErrorBody로 바꿔요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        // 검증에 실패한 필드 하나의 이름과 제약에 적은 message를 본문에 담아요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos/1, POST /memos {\"title\":\"요가\"}).\n// 앱이 연 포트로 실제 HTTP 요청을 보내고 상태 코드, Content-Type 헤더, 본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"-\");\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            System.out.println(response.statusCode() + \" \" + type + \" \" + (body.isEmpty() ? \"(본문 없음)\" : body));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\" \"}\nDELETE /memos/1",
+          "expected": "필터: POST /memos\n컨트롤러: 저장 요가\n200 application/json {\"id\":3,\"title\":\"요가\"}\n필터: POST /memos\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}\n필터: DELETE /memos/1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}"
+        },
+        {
+          "input": "GET /memos/9\nPOST /memos {\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}",
+          "expected": "필터: GET /memos/9\n컨트롤러: 조회 9\n404 application/json {\"code\":\"NOT_FOUND\",\"message\":\"9번 메모가 없어요\"}\n필터: POST /memos\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목은 20자까지예요\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "모든 요청이 필터를 지나고 잘못된 요청은 400으로 거절되게 하는 문제예요.",
+          "target": "text:모든 요청이 필터를 지나고 잘못된 요청은 400으로 거절되게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "요청 흐름과 오류 응답을 함께 맞추는 도전이에요.",
+          "target": "text:모든 요청이 필터를 지나고 잘못된 요청은 400으로 거절되게 하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            154,
+            154
+          ]
+        },
+        {
+          "action": "say",
+          "text": "필터 줄 다음이 모두 200 본문 없음이에요. DELETE만 403이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "필터가 막지 않는 요청도 넘기지 않아요.",
+          "target": "code:// 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요."
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n",
+          "after": "        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n",
+          "say": "막지 않는 요청은 다음 단계로 넘겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            155,
+            155
+          ]
+        },
+        {
+          "action": "say",
+          "text": "요가는 200이에요. 그런데 빈 제목이 INVALID 본문에 200이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "검증 실패 처리기에 상태 코드가 없어요.",
+          "target": "code:ErrorBody invalid("
+        },
+        {
+          "action": "patch_code",
+          "before": "    @ExceptionHandler(MethodArgumentNotValidException.class)\n    ErrorBody invalid(",
+          "after": "    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(",
+          "say": "400 상태 코드를 정해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            156,
+            156
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 빈 제목은 400 INVALID, DELETE는 403이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "흐름과 상태 코드, 본문 모양까지 모두 맞았어요.",
+          "target": "text:정상 요청은 200과 메모 JSON, 검증에 걸린 요청은 400과 INVALID 본문이어야 해요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. chain.doFilter만 고치기 쉬워요. 그러면 빈 제목이 200으로 나가요.",
+          "target": "code:@ResponseStatus(HttpStatus.BAD_REQUEST)"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web"
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}

@@ -1,0 +1,201 @@
+{
+  "course": "tests/fixtures/player-pilot/봄/course.json",
+  "lesson": "courses/redesigned/spring-boot-first.json",
+  "expected_outputs": [
+    [
+      "server.port=0",
+      "server.port=0\n200 text/plain;charset=UTF-8 안녕하세요"
+    ],
+    [
+      "404 application/json {\"timestamp\":\"…\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/bye\"}",
+      "200 text/plain;charset=UTF-8 또 만나요"
+    ],
+    [
+      "200 text/plain;charset=UTF-8 장보기\n404 application/json {\"timestamp\":\"…\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/memos/2\"}",
+      "200 text/plain;charset=UTF-8 장보기\n200 text/plain;charset=UTF-8 운동"
+    ],
+    [
+      "200 text/plain;charset=UTF-8 장보기\n200 - (본문 없음)",
+      "200 text/plain;charset=UTF-8 장보기\n404 - (본문 없음)"
+    ],
+    [
+      "200 text/plain;charset=UTF-8 장보기",
+      "200 application/json {\"title\":\"장보기\"}"
+    ],
+    [
+      "500 application/json {\"timestamp\":\"…\",\"status\":500,\"error\":\"Internal Server Error\",\"path\":\"/memos/1\"}\n500 application/json {\"timestamp\":\"…\",\"status\":500,\"error\":\"Internal Server Error\",\"path\":\"/memos/9\"}",
+      "200 application/json {\"title\":\"장보기\"}\n200 application/json {\"title\":null}",
+      "200 application/json {\"title\":\"장보기\"}\n404 - (본문 없음)"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "SpringApplication.run(Main.class, args)",
+          "SpringApplication.run(Main.class, \"--server.port=8080\")"
+        ],
+        [
+          "            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n",
+          "            int port = 8080;\n"
+        ]
+      ],
+      "reason": "서버까지 8080에 고정하면 포트 자동 배정을 끄는 거예요. server.port가 0이 아니라서 거절돼요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    @GetMapping(\"/bye\")\n",
+          "    @org.springframework.web.bind.annotation.PostMapping(\"/bye\")\n"
+        ]
+      ],
+      "reason": "POST로 연결하면 GET /bye는 405 Method Not Allowed예요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        return memos.get(id);",
+          "        return memos.get(1);"
+        ]
+      ],
+      "reason": "주소만 {id}로 바꾸고 1번을 돌려주면 /memos/2도 장보기예요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "        if (title == null) return ResponseEntity.notFound().build();\n",
+          ""
+        ],
+        [
+          "        return ResponseEntity.ok(title);",
+          "        return ResponseEntity.ok(title == null ? \"없는 메모예요\" : title);"
+        ]
+      ],
+      "reason": "없다는 글자를 200으로 보내면 받는 쪽은 성공으로 읽어요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "ResponseEntity<MemoResponse> memo",
+          "ResponseEntity<String> memo"
+        ],
+        [
+          "        return ResponseEntity.ok(new MemoResponse(title));",
+          "        return ResponseEntity.ok(\"{\\\"title\\\":\\\"\" + title + \"\\\"}\");"
+        ]
+      ],
+      "reason": "글자로 JSON 모양을 만들면 본문은 같아도 Content-Type이 text/plain이에요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "        if (title == null) return ResponseEntity.notFound().build();\n",
+          ""
+        ]
+      ],
+      "reason": "주소 이름만 맞추면 없는 번호가 200 {\"title\":null}로 나가요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    @GetMapping(\"/memos/{id}\")\n",
+          "    @GetMapping(\"/memos/{no}\")\n"
+        ]
+      ],
+      "reason": "404만 더하고 주소 이름을 그대로 두면 모든 요청이 500이에요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n",
+          "            int port = ((org.springframework.boot.web.server.context.WebServerApplicationContext) context).getWebServer().getPort();\n"
+        ]
+      ],
+      "reason": "실행 중인 웹 서버에게 포트를 직접 물어도 같은 포트예요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n",
+          "            int port = context.getEnvironment().getProperty(\"local.server.port\", Integer.class);\n"
+        ]
+      ],
+      "reason": "속성을 정수로 바로 읽어도 같은 포트예요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    @GetMapping(\"/bye\")\n",
+          "    @org.springframework.web.bind.annotation.RequestMapping(\"/bye\")\n"
+        ]
+      ],
+      "reason": "메서드를 정하지 않은 @RequestMapping도 GET 요청을 받아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    String memo(@PathVariable int id) {\n        return memos.get(id);",
+          "    String memo(@PathVariable(\"id\") int number) {\n        return memos.get(number);"
+        ]
+      ],
+      "reason": "@PathVariable(\"id\")로 이름을 적으면 매개변수 이름은 달라도 돼요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "        if (title == null) return ResponseEntity.notFound().build();\n",
+          ""
+        ],
+        [
+          "        return ResponseEntity.ok(title);",
+          "        return ResponseEntity.of(java.util.Optional.ofNullable(title));"
+        ]
+      ],
+      "reason": "ResponseEntity.of는 값이 없으면 404, 있으면 200이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "ResponseEntity.notFound().build()",
+          "ResponseEntity.status(404).build()"
+        ]
+      ],
+      "reason": "상태 코드 404를 숫자로 정해도 같은 응답이에요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        return ResponseEntity.ok(new MemoResponse(title));",
+          "        return ResponseEntity.ok().body(new MemoResponse(title));"
+        ]
+      ],
+      "reason": "ok()로 상태를 정하고 body로 본문을 담아도 같은 응답이에요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<MemoResponse> memo(@PathVariable int id) {",
+          "    @GetMapping(\"/memos/{no}\")\n    ResponseEntity<MemoResponse> memo(@PathVariable(\"no\") int id) {"
+        ]
+      ],
+      "reason": "주소는 {no}로 두고 @PathVariable(\"no\")로 이름을 적어도 같은 값이 들어와요."
+    }
+  ]
+}

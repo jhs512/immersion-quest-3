@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "efb782e92c37750782fd2a30a91246a6e9593db50844a7bfa3b26dc4326c9c0a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "POST로 보낸 JSON 본문을 객체로 받는 문제예요.",
+      "target": "text:JSON 본문을 MemoRequest로 받으세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "action": "say",
+      "text": "200은 왔는데 title에 JSON 글자가 통째로 들어갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "본문을 String으로 받아서 그래요. 글자 그대로예요.",
+      "target": "code:@RequestBody String body"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 요청 본문을 JSON 글자 그대로 받아요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody String body) {\n        return new MemoResponse(nextId++, body);",
+      "after": "    // 매개변수 타입이 레코드면 스프링이 JSON 본문을 읽어 MemoRequest 객체로 바꿔 줘요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody MemoRequest request) {\n        // JSON의 title 값은 request.title()로 꺼내요.\n        return new MemoResponse(nextId++, request.title());",
+      "say": "본문을 MemoRequest 레코드로 받고 title을 꺼내요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        68,
+        68
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 title이 요가예요. 번호는 3번이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "JSON의 title 키가 레코드의 title에 들어갔어요.",
+      "target": "text:같은 이름의 구성요소에 값을 넣어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 글자를 잘라 제목을 꺼내기 쉬워요. 공백 하나만 달라도 제목이 깨져요.",
+      "target": "code:nextId++, request.title()"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
