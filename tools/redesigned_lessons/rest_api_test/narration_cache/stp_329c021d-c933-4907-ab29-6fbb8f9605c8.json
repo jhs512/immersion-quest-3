@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "b10a847a4aceb4ec461d5ad50fef5d707aa444ba4ead40ff61088706cdc9800a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "만들기 테스트가 무엇을 기대해야 하는지 고치는 문제예요.",
+      "target": "text:만들기 테스트의 기대값을 약속에 맞추세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "정상 앱이 실패했어요. 기대 200, 실제 201이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "앱은 약속대로 201을 보냈어요. 틀린 건 테스트의 기대값이죠.",
+      "target": "code:Api.expect(200, created.status());"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 기대한 상태 코드가 약속과 달라요.\n            Api.expect(200, created.status());",
+      "after": "            // 기대값은 API의 약속(만들기는 201 Created)에서 와요. 앱이 지금 돌려주는 값을 베끼지 않아요.\n            Api.expect(201, created.status());",
+      "say": "기대값을 약속의 201로 고쳐요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "정상 앱은 통과예요. 저장-실패 앱은 실제 500으로 실패하고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "좋은 테스트는 정상에선 통과하고, 버그에선 실패해요.",
+      "target": "text:기대값은 API의 약속에서 와요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 실제 값을 기대값에 베끼기 쉬워요. 그러면 버그도 통과해요.",
+      "target": "code:Api.expect(201, created.status());"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

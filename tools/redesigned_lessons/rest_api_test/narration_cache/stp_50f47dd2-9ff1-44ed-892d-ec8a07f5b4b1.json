@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "4b7197e20feb0460068faeae355e8aee71a304b76842f2d82f89b890bf227f43",
+  "entry": [
+    {
+      "action": "say",
+      "text": "버그를 잡지 못하는 테스트를 찾아 고치는 문제예요.",
+      "target": "text:버그 앱에서도 통과하는 테스트를 고치세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "제목-빠짐 앱에서도 두 테스트가 통과예요. 버그가 있는데도요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "상태 코드만 봐요. 제목이 비어도 200이거든요.",
+      "target": "code:Api.expect(200, found.status());"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 상태 코드만 확인하고 제목은 확인하지 않아요.\n            Api.expect(200, found.status());",
+      "after": "            Api.expect(200, found.status());\n            // 본문의 제목까지 확인해요. 제목을 잃는 버그가 있으면 여기서 실패해요.\n            Api.expect(\"요가\", found.field(\"title\"));",
+      "say": "본문의 제목까지 확인해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 제목-빠짐 앱은 기대 요가, 실제 빈 글자로 실패해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "무엇을 확인하느냐가 잡는 버그를 정해요.",
+      "target": "text:응답의 무엇을 확인하느냐가 테스트가 잡는 버그를 정해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 본문에 title이 있는지만 보면, 빈 제목도 통과해요.",
+      "target": "code:found.field(\"title\")"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

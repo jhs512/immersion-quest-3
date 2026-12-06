@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "f360cb419d34a6a718e4a1487a89b0b18e4073bed3cff4f84412d733700ae822",
+  "entry": [
+    {
+      "action": "say",
+      "text": "없는 번호를 읽을 때 알맞게 답하는 문제예요.",
+      "target": "text:없는 번호를 읽으면 404로 응답하세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "1번은 200이에요. 9번은 500 Internal Server Error고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "9번은 행이 없어서 Optional이 비어요. 빈 걸 get으로 꺼냈죠.",
+      "target": "code:found.get()"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 찾은 결과가 비어 있어도 그대로 꺼내요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        Optional<Memo> found = store.findById(id);\n        return ResponseEntity.ok(found.get());\n    }",
+      "after": "    // DB에 그 번호의 행이 없으면 Optional이 비어 있어요. 그때는 본문 없는 404로 응답해요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        Optional<Memo> found = store.findById(id);\n        if (found.isEmpty()) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(found.get());\n    }",
+      "say": "비어 있으면 404로 먼저 돌려보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "9번은 이제 본문 없는 404예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "500은 서버 잘못, 404는 그런 글이 없다는 뜻이에요.",
+      "target": "text:없는 자원은 404 Not Found로 알려요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. orElse(null)로 넘기면 200에 빈 본문이 가요. 없다는 뜻이 안 돼요.",
+      "target": "code:if (found.isEmpty())"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
