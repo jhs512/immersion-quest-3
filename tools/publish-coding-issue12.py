@@ -48,7 +48,7 @@ remaining.CHALLENGE_MOVES = {}
 remaining.PUBLISHED = {}
 remaining.SUMMARY = {
     'aice-associate': '마지막으로 남은 AICE 선택 문제 7개도 직접 코드를 고쳐 실행하는 문제로 바꿨어요.',
-    'engineer-practical': '설계 패턴·서버 모듈·화면·보안·종합 5수업의 판단·용어 문제 75개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
+    'engineer-practical': '설계 패턴·서버 모듈·화면·보안·종합 5수업의 판단·용어 문제 80개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
 }
 remaining.DETAILS = {
     'aice-associate': ['선택·품질·회귀·모델·튜닝·학습 개선 6수업에서 해석을 고르던 7문제를 코드로 바꿨어요. 상관의 방향, 관측값 없는 열의 확인, '
