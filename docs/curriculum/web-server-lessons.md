@@ -30,6 +30,7 @@
 - 멈춘 앱으로의 프록시는 연결 시간 초과 뒤 504다(기본 60초라 고정 설정에서 2초로 줄였다).
 - nginx는 시작할 때 upstream 이름을 해석한다. 「멈춘 앱」을 파일로 준비하면 nginx 시작이 `host not found in upstream`으로 흔들려서, 이 스텝은 학습자가 직접 `docker compose stop app2` → 요청 → `start` → reload를 입력하고 본 상태 코드를 `answer.txt`에 적게 했다.
 - `nginx -s reload`는 사실상 즉시 반영된다.
+- 플레이어는 실습 파일을 새 임시 파일(권한 0600)로 쓰고 원래 이름으로 바꿔 저장한다(`src/docker_practice.rs`). Linux CI(run 47628709066)에서 이 때문에 두 가지가 깨졌다. `site.conf` 한 파일만 연결하면 컨테이너가 옛 파일을 계속 봐서 reload가 수정을 반영하지 못했고, nginx 작업 프로세스(nginx 사용자)가 0600 페이지를 읽지 못해 403이 났다. Windows Docker Desktop에서는 둘 다 드러나지 않았다. 고정 `nginx.conf`가 실습 폴더 전체(`.:/lab:ro`)에서 `/lab/site.conf`를 읽고 `user root;`로 실행하게 고쳤다. 앱은 바꾸지 않는다.
 
 ## 검증 근거
 
@@ -37,14 +38,14 @@
 
 | 수업 | 리비전 | 스텝 | 오답 거절 | 다른 정답 | 터미널 시도 | 시간 | 수업 파일 SHA256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| web-static-sites | web-static-sites-1 | 6 통과 | 7 | 1 | 14 | 386s | `edeeda80fbc0462088941e06cbfa347b4eebea52c71c42af68fe8bfeed6b51cf` |
-| web-reverse-proxy | web-reverse-proxy-1 | 4 통과 | 6 | 1 | 11 | 417s | `f33d6013bd747cb6d4dbe4428ad1441f69d4fc40660871fe0eb116558d4af947` |
-| web-name-routing | web-name-routing-1 | 9 통과 | 12 | 4 | 25 | 865s | `718ef49d15a5a514c1a1837bc013b8909c6b11ee3b0c7b8957058ba174d544bb` |
+| web-static-sites | web-static-sites-1 | 6 통과 | 7 | 1 | 14 | 382s | `0f7588c219c8bb457250d6548f036dffcc816c567e61b0cdea3d2940608cea04` |
+| web-reverse-proxy | web-reverse-proxy-1 | 4 통과 | 6 | 1 | 11 | 368s | `d8433c038105830328626e288e7c7e947ace31b0afeb209ba9a31858b5770743` |
+| web-name-routing | web-name-routing-1 | 9 통과 | 12 | 4 | 25 | 835s | `81350d439dde504f63151135874817b2d2d425468b576cef26249df66df9d6c2` |
 
 검증 중 고친 것:
 
 - `server_name _;`를 `default_server`와 함께 적은 다른 정답이 거절됐다. 로그의 `server=` 값이 `_`가 되기 때문이다. 기본 서버 판정은 이미 http 본문 검사가 하므로 로그 조건을 `host=shop-… server=`로 줄였다. 오답 두 개는 여전히 거절된다.
-- 해설 문장을 실제 출력에 맞췄다. 열리지 않은 포트는 `curl: (52) Empty reply from server`(연결 실패가 아니라 빈 응답), 멈춘 앱은 `504 Gateway Time-out`, 앱 포트 80은 기록에 `to=app1`로만 남고 오류 줄 끝에 `:80`이 보인다.
+- 해설 문장을 실제 출력에 맞췄다. PC에 연결됐지만 nginx가 받지 않는 포트는 연결 실패가 아니라 응답 없이 끊긴다(Windows `curl: (52) Empty reply from server`, Linux `curl: (56) Recv failure: Connection reset by peer`). 해설은 특정 메시지를 읽지 않고 패턴은 둘 다 받는다, 멈춘 앱은 `504 Gateway Time-out`, 앱 포트 80은 기록에 `to=app1`로만 남고 오류 줄 끝에 `:80`이 보인다.
 - 출력 패턴은 처음 재생의 실제 출력에서 만들고(`.scratch/issue-29-web-server/patterns_from_evidence.py`), 매번 달라지는 포트·컨테이너 IP·프로젝트 이름·시각·pid만 일반화했다. 오류 줄과 요청 줄의 순서는 바뀔 수 있어 마지막 요청 줄로 비교한다.
 - 세 검증기를 동시에 돌렸을 때 A의 마지막 문제에서 `docker compose up -d --wait`가 빈 출력으로 실패한 적이 한 번 있다. 혼자 다시 돌리면 통과했다. 부하 때문으로 보지만 원인을 확정하지는 않았다.
 

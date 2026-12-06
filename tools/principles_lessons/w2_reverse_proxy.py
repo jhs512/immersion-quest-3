@@ -257,7 +257,7 @@ S4 = web_step(
         bash(curl(head=True), '80번에 요청해요.'),
         ('say', '502예요. 80번 사이트가 app1의 엉뚱한 포트로 보내요.', TERMINAL),
         bash(P81, '81번에도 요청해요.', fails=True),
-        ('say', '81번은 빈 응답(Empty reply)이에요. 81번에서 받는 사이트가 없어요.', TERMINAL),
+        ('say', '81번은 응답 없이 끊겨요. 81번에서 받는 사이트가 없어요.', TERMINAL),
         patch('site.conf', *FIX4A, 'app1이 기다리는 8080으로 바꿔요.'),
         ('say', '두 번째 사이트는 app2로 보내지만 80번에서 받아요.', 'code:listen 80;#2'),
         patch('site.conf', *FIX4B, '두 번째 사이트가 81번에서 받게 해요.'),
