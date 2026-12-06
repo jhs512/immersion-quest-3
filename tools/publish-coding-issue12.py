@@ -66,6 +66,12 @@ remaining.DETAILS = {
 }
 remaining.REASON = ('사용자 결정(이슈 #12, 2026-10-26): 「전체적으로 객관식 다 빼」. 남은 해석 선택 문제도 학생이 직접 코드를 '
                     '고쳐 실행하는 문제로 바꾸고, 해석의 요점은 문제와 해설에 남겨요.')
+# The change-history reason per course (the AICE entry above is already published with the default).
+REASONS = {'engineer-practical': ('사용자 결정(이슈 #12, 2026-10-26·2026-12-06): 「전체적으로 객관식 다 빼」. 손 계산·용어·판단 문제도 '
+                                  '학생이 직접 코드를 고쳐 실행하는 문제로 바꾸고, 시험 용어는 문제·출력·해설에 그대로 남겨요.')}
+import sys  # noqa: E402
+if len(sys.argv) > 1 and sys.argv[1] in REASONS:
+    remaining.REASON = REASONS[sys.argv[1]]
 
 if __name__ == '__main__':
     remaining.main()
