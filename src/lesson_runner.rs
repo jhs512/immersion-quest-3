@@ -455,7 +455,7 @@ async fn install_web_runtime(root:&Path)->Result<Execution,String> {
 
 async fn run_web(task:&Task,source:&str,grade:bool)->Result<Execution,String> {
     let dir=prepare(task,source)?;
-    let request=serde_json::json!({"entry":if task.entry_file.is_empty(){"index.html"}else{&task.entry_file},"checks":if grade{task.web_checks.clone()}else{vec![]}});
+    let request=serde_json::json!({"entry":if task.entry_file.is_empty(){"index.html"}else{&task.entry_file},"api":task.web_api,"checks":if grade{task.web_checks.clone()}else{vec![]}});
     write_file(dir.path(),"request.json",&serde_json::to_string(&request).map_err(|e|e.to_string())?)?;
     write_file(dir.path(),"web-runner.cjs",include_str!("../assets/web-runner.cjs"))?;
     let local=Path::new(env!("CARGO_MANIFEST_DIR")).join("target/ui-tests/node_modules/playwright-core");
@@ -480,6 +480,9 @@ async fn run_web(task:&Task,source:&str,grade:bool)->Result<Execution,String> {
     write_file(dir.path(),".mq3-browser.json",&prepared.stdout)?;
     let mut cmd=crate::node_tools::command(Path::new(&node()));cmd.arg("web-runner.cjs").env("MQ3_PLAYWRIGHT",runtime);
     let mut result=process(cmd,dir.path(),"",35).await?;
+    // A page with its own API servers cannot run inside the srcdoc preview (no servers there); the
+    // run output lists what the servers received and the page's final text instead.
+    if !task.web_api.is_empty() {return Ok(result)}
     if let Ok(html)=std::fs::read_to_string(dir.path().join("preview.html")) {if html.len()<2_000_000 {
         // srcdoc has an opaque sandbox origin. Give its preview isolated in-memory storage;
         // grading still exercises the real browser localStorage, including page reloads.
@@ -612,6 +615,67 @@ fn web_install_worker() {
         let preview=super::run(&task,source,"").await.unwrap();
         assert!(preview.success,"{}",preview.stderr);
         assert!(preview.artifacts.iter().any(|item|matches!(item,crate::runner::Artifact::Html{srcdoc,..} if srcdoc.contains("<button"))));
+    }
+}
+
+#[cfg(test)]
+mod web_api_origin_tests {
+    const PAGE:&str=r#"<!doctype html><html><head><meta charset="utf-8"></head><body>
+<output id="same"></output> <output id="cross"></output> <output id="put"></output>
+<script>
+const show=(id,text)=>{document.getElementById(id).textContent=text;};
+fetch('/api/notes').then(r=>r.json()).then(d=>show('same','같은 출처: '+d[0])).catch(()=>show('same','같은 출처 실패'));
+fetch(API_ORIGIN+'/api/notes').then(r=>r.json()).then(d=>show('cross','다른 출처: '+d[0])).catch(()=>show('cross','다른 출처 실패'));
+fetch(API_ORIGIN+'/api/notes',{method:'PUT',headers:{'Content-Type':'application/json'},body:'["새 메모"]'}).then(r=>show('put','저장: '+r.status)).catch(()=>show('put','저장 실패'));
+</script></body></html>"#;
+    const STARTER:&str="module.exports=(request,response)=>{\n  if(request.url==='/api/notes'){\n    response.setHeader('Content-Type','application/json');\n    response.end('[\"첫 메모\"]');\n    return;\n  }\n  response.statusCode=404;\n  response.end();\n};\n";
+
+    fn task(checks:serde_json::Value)->crate::repository_course::Task {
+        serde_json::from_value(serde_json::json!({
+            "id":"cors-probe","title":"다른 출처","goal":"다른 출처의 응답을 읽어요.","language":"web",
+            "starter_code":STARTER,"solution":"","entry_file":"server.cjs","web_api":"server.cjs",
+            "files":{"index.html":PAGE},"web_checks":checks
+        })).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_real_browser_blocks_the_other_origin_until_the_server_allows_it() {
+        let task=task(serde_json::json!([
+            {"kind":"text","selector":"#same","pattern":"^같은 출처: 첫 메모$"},
+            {"kind":"text","selector":"#cross","pattern":"^다른 출처: 첫 메모$"},
+            {"kind":"log","pattern":"\\[API 출처 서버\\] GET /api/notes · Origin: 페이지 출처"},
+            {"kind":"direct","path":"/api/notes","status":200,"pattern":"첫 메모"}
+        ]));
+        task.validate_web_api().unwrap();
+        // Same origin works; the other origin is refused by the browser although its server answered.
+        let starter=super::run(&task,STARTER,"").await.unwrap();
+        assert!(starter.stdout.contains("[API 출처 서버] GET /api/notes · Origin: 페이지 출처"),"{}",starter.stdout);
+        assert!(starter.stdout.contains("CORS policy")&&starter.stdout.contains("(페이지 출처)"),"{}",starter.stdout);
+        assert!(starter.stdout.contains("[화면] 같은 출처: 첫 메모 다른 출처 실패"),"{}",starter.stdout);
+        assert!(!starter.stdout.contains("127.0.0.1"),"ports are relabelled: {}",starter.stdout);
+        assert!(starter.artifacts.is_empty());
+        assert!(!super::check(&task,STARTER).await.unwrap().passed);
+        // One response header lets the page read it; the JSON PUT still needs a preflight answer.
+        let allowed=STARTER.replace("    response.setHeader('Content-Type','application/json');\n","    response.setHeader('Access-Control-Allow-Origin',process.env.PAGE_ORIGIN);\n    response.setHeader('Content-Type','application/json');\n");
+        let report=super::check(&task,&allowed).await.unwrap();
+        assert!(report.passed,"{}",serde_json::to_string(&report).unwrap());
+        let run=super::run(&task,&allowed,"").await.unwrap();
+        assert!(run.stdout.contains("[API 출처 서버] OPTIONS /api/notes · Origin: 페이지 출처")&&run.stdout.contains("저장 실패"),"{}",run.stdout);
+        assert!(run.stdout.contains("[브라우저 밖 요청]")==false,"direct requests only run while grading: {}",run.stdout);
+    }
+
+    #[test]
+    fn an_api_file_must_be_a_web_practice_cjs_file() {
+        let mut bad=task(serde_json::json!([{"kind":"log","pattern":"GET"}]));
+        bad.web_api="index.html".into();
+        assert!(bad.validate_web_api().is_err());
+        let mut missing=task(serde_json::json!([{"kind":"log","pattern":"GET"}]));
+        missing.web_api="other.cjs".into();
+        assert!(missing.validate_web_api().is_err());
+        let mut java=task(serde_json::json!([]));
+        java.language=crate::repository_course::TaskLanguage::Java;
+        assert!(java.validate_web_api().is_err());
+        assert_eq!(task(serde_json::json!([])).editor_language(),"javascript");
     }
 }
 

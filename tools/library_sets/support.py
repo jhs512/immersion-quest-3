@@ -59,11 +59,33 @@ def require_latest_release_supports(names,api=gh):
     return tag
 
 
+# Lesson schema versions every public release since build 184 accepts. A newer version marks a new
+# runtime (5: a web page with its own API origin) that older players reject.
+SCHEMA_BASELINE=4
+SCHEMAS=re.compile(r'matches!\(self\.schema_version,([0-9|]+)\)')
+
+
+def release_schemas(tag,api=gh):
+    """Lesson schema versions the player at `tag` accepts (src/repository_course.rs)."""
+    file=api(f'repos/{APP}/contents/src/repository_course.rs?ref={tag}')
+    found=SCHEMAS.search(base64.b64decode(file['content']).decode('utf-8'))
+    if not found:raise ValueError(f'{tag}: cannot read the accepted lesson schema versions')
+    return sorted(int(v) for v in found.group(1).split('|'))
+
+
 def require_publishable(filename,raw,api=gh):
-    """Gate for the shared lesson publishers: a lesson.json naming library sets is published
-    only when the latest public app release pins every one of them."""
+    """Gate for the shared lesson publishers: a lesson.json naming library sets, or using a lesson
+    schema newer than SCHEMA_BASELINE, is published only when the latest public app release pins
+    every set and accepts that schema version."""
     if filename!='lesson.json':return None
-    return require_latest_release_supports(lesson_sets([json.loads(raw)]),api)
+    lesson=json.loads(raw)
+    tag=require_latest_release_supports(lesson_sets([lesson]),api)
+    schema=lesson.get('schema_version',1)
+    if schema>SCHEMA_BASELINE:
+        tag=tag or api(f'repos/{APP}/releases/latest')['tag_name']
+        if schema not in release_schemas(tag,api):
+            raise ValueError(f'{tag} does not accept lesson schema {schema}')
+    return tag
 
 
 def main():

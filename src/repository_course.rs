@@ -154,6 +154,10 @@ pub struct Task {
     #[serde(default)] pub checker: Option<String>,
     #[serde(default)] pub git_checks: Option<GitChecks>,
     #[serde(default)] pub web_checks: Vec<serde_json::Value>,
+    /// `web`: the learner's request handler (`module.exports = (request, response) => ...`, a `.cjs`
+    /// file). When set, the page is served from one loopback origin and the handler also answers on
+    /// a second origin (another port), so a real browser enforces CORS between them (assets/web-runner.cjs).
+    #[serde(default, skip_serializing_if="String::is_empty")] pub web_api: String,
     #[serde(default)] pub narration: Vec<serde_json::Value>,
     #[serde(default)] pub hints: Vec<String>,
     #[serde(default)] pub mutations: Vec<BTreeMap<String,String>>,
@@ -166,6 +170,15 @@ pub struct Task {
     #[serde(default = "yes")] pub required: bool,
 }
 impl Task {
+    /// `web_api` names a `.cjs` practice file (the entry or a provided file) of a `web` task.
+    pub fn validate_web_api(&self)->Result<(),String> {
+        if self.web_api.is_empty() {return Ok(())}
+        if self.language!=TaskLanguage::Web||!self.web_api.ends_with(".cjs")||!safe_file(&self.web_api)
+            ||(self.entry_file!=self.web_api&&!self.files.contains_key(&self.web_api)) {
+            return Err("웹 API 서버 파일은 웹 문제의 .cjs 실습 파일이어야 해요.".into())
+        }
+        Ok(())
+    }
     pub fn code_flow_availability(&self)->CodeFlowAvailability {
         if !self.code_flow || self.git_terminal.is_some() || (self.interaction.is_some()&&!self.has_runnable_example()) {
             return CodeFlowAvailability::Hidden;
@@ -185,7 +198,7 @@ impl Task {
 
     /// Execution inside Docker does not change the language the learner edits.
     pub fn editor_language(&self)->&'static str {
-        if self.entry_file.ends_with(".jsx"){return "javascript"}
+        if self.entry_file.ends_with(".jsx")||self.language==TaskLanguage::Web&&self.entry_file.ends_with(".cjs"){return "javascript"}
         if self.language==TaskLanguage::Docker {
             if self.entry_file.ends_with(".java"){return "java"}
             if self.entry_file.ends_with(".sql"){return "sql"}
@@ -345,7 +358,7 @@ impl Lesson {
     pub fn validate(&self)->Result<(),String> {
         crate::change_history::validate(&self.change_history)?;
         let mut ids=HashSet::new();
-        if !matches!(self.schema_version,1|2|3|4) || self.id.is_empty() || self.title.is_empty() || self.tasks.is_empty() || !self.tasks.iter().any(|t| t.required) || self.tasks.len()>200 { return Err("수업 구성과 필수 문제를 확인하세요.".into()); }
+        if !matches!(self.schema_version,1|2|3|4|5) || self.id.is_empty() || self.title.is_empty() || self.tasks.is_empty() || !self.tasks.iter().any(|t| t.required) || self.tasks.len()>200 { return Err("수업 구성과 필수 문제를 확인하세요.".into()); }
         let gitlab=self.tasks.iter().any(|t|t.git_terminal.as_ref().is_some_and(|e|e.gitlab.is_some()));
         if (self.schema_version==3)!=gitlab {return Err("GitLab 실습은 새 실행 형식이 필요해요. 앱 업데이트와 수업 형식을 확인하세요.".into())}
         // Schema 4 marks local cloud practice: a player without the cloud runtime (build 181 and older)
@@ -354,6 +367,11 @@ impl Lesson {
         // course snapshots; rejecting it made the whole course unreadable in build 184.
         let cloud=self.tasks.iter().any(|t|t.git_terminal.as_ref().is_some_and(|e|e.cloud.is_some()));
         if self.schema_version==4&&!cloud {return Err("수업 형식 4는 클라우드 실습에만 써요. 수업 형식을 확인하세요.".into())}
+        // Schema 5 marks a web page served with its own API origin (Task::web_api): a player whose web
+        // runner has no loopback servers (build 203 and older) rejects the version instead of opening the
+        // page from file://, where the API never answers. Both directions: web_api needs 5, 5 needs web_api.
+        let web_api=self.tasks.iter().any(|t|!t.web_api.is_empty());
+        if (self.schema_version==5)!=web_api {return Err("웹 API 서버 실습은 수업 형식 5에만 써요. 앱 업데이트와 수업 형식을 확인하세요.".into())}
         if self.schema_version>=2 {self.validate_hierarchy()?;}
         for t in &self.tasks {
             crate::supporting_materials::validate(&t.supporting_materials)?;
@@ -376,6 +394,7 @@ impl Lesson {
             else if matches!(t.language,TaskLanguage::Web)&&t.web_checks.is_empty() || matches!(t.language,TaskLanguage::Git)&&t.git_checks.is_none()&&!t.git_terminal.as_ref().is_some_and(|exercise|exercise.has_goal()) || matches!(t.language,TaskLanguage::JavaProject|TaskLanguage::Javascript|TaskLanguage::C|TaskLanguage::Cpp|TaskLanguage::Rust|TaskLanguage::Sql|TaskLanguage::JavaLibraries)&&t.tests.is_empty() || t.language==TaskLanguage::Docker&&t.tests.is_empty()&&!t.git_terminal.as_ref().is_some_and(|exercise|exercise.docker.is_some()) {return Err("필수 문제의 실행 검사 기준을 확인하세요.".into())}
             if matches!(t.language,TaskLanguage::Cpp|TaskLanguage::Rust)&&(!t.files.is_empty()||!t.expected_files.is_empty()||t.variations.iter().any(|v|!v.files.is_empty()||!v.expected_files.is_empty())) {return Err("C++·Rust는 한 소스 파일로 실행하는 문제만 지원해요.".into())}
             if !t.libraries.is_empty()&&!matches!(t.language,TaskLanguage::JavaLibraries|TaskLanguage::Docker) {return Err("라이브러리 묶음은 라이브러리 실행 문제에만 써요.".into())}
+            t.validate_web_api()?;
             if t.language==TaskLanguage::JavaLibraries {
                 if t.libraries.is_empty()||t.interaction.is_some()||t.git_terminal.is_some()||t.checker.is_some() {return Err("라이브러리 실행 문제의 구성을 확인하세요.".into())}
                 crate::library_sets::validate(&t.libraries)?;
