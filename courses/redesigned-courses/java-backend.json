@@ -1018,6 +1018,37 @@
       "challenge_task": "stp_5733d476-cb9e-496a-83fa-cfb52e7a021b"
     },
     {
+      "id": "lsn_4ac63185-7d65-4f6b-85e5-866f5836da04",
+      "title": "REST와 저장 · 다시 켜도 남는 글",
+      "repository": "jhs512/mq3-lesson-redesigned-rest-crud-persistence",
+      "revision": "rest-crud-persistence-1",
+      "sha256": "564c3f4cfabafd3192d6720dcb6d01f8cfe3b853deb0a0f8190653263f7e3852",
+      "prerequisites": [
+        "lsn_5a0de866-a476-4a0b-b6a2-07a2251d7f15",
+        "lsn_1aedc033-4998-4854-9565-389de69b8cdf",
+        "lsn_bfda9fed-08f1-40dd-b619-789901cc2dbe"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "spring",
+      "challenge_task": "stp_02322e6b-bb3a-47aa-928c-3edd918d3da5"
+    },
+    {
+      "id": "lsn_a9985656-5787-4c1b-80ba-0b5f13b12c3e",
+      "title": "API 테스트 · 일부러 깨 보면 보이는 것",
+      "repository": "jhs512/mq3-lesson-redesigned-rest-api-test",
+      "revision": "rest-api-test-1",
+      "sha256": "6d212ea5752f5d6bf5aa877b355e37276794ce91a9b9ccdf207b1be6ce942f00",
+      "prerequisites": [
+        "lsn_4ac63185-7d65-4f6b-85e5-866f5836da04",
+        "lsn_4084edc3-e4ef-4157-b29a-4d553973a12e"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "spring",
+      "challenge_task": "stp_aa37157b-18da-4a6e-b072-f4395cf237ce"
+    },
+    {
       "id": "lsn_63926ff1-d94a-4ebb-b99b-a56a8b4c6e99",
       "title": "JPA · 객체를 바꿨는데 UPDATE가 나가요",
       "repository": "jhs512/mq3-lesson-redesigned-jpa-entity-lifecycle",
@@ -1128,6 +1159,17 @@
     }
   ],
   "change_history": [
+    {
+      "at": "2026-12-07T15:00:00Z",
+      "summary": "REST 저장과 API 테스트 수업 두 개를 추가했어요.",
+      "reason": "이슈 #25(#10 분할)로 메모 API를 H2 파일 DB에 저장하고 생성·수정·삭제의 상태 코드를 맞추는 수업과, 그 동작을 실제 요청 테스트로 고정하는 수업을 만들었어요.",
+      "details": [
+        "「REST와 저장 · 다시 켜도 남는 글」은 저장소 바꿔 끼우기, 201과 Location, 없는 글의 404, 수정·삭제의 행 수를 5단계로 다뤄요.",
+        "「API 테스트 · 일부러 깨 보면 보이는 것」은 기대값 적기, 실패할 수 있는 테스트, 재시작 테스트, 삭제 테스트를 4단계로 다뤄요. 버그를 심은 앱에서 테스트가 실패하는지도 채점해요.",
+        "모든 단계를 spring-boot-web 4.2.0과 H2 2.4.240 묶음으로 실행하고, 실제 HTTP 응답과 테스트 결과 줄로 채점해요. Spring 묶음을 지원하는 플레이어(v0.1.0-build.203 이상)가 필요해요.",
+        "기존 수업의 순서·문제·학습 기록은 그대로예요. 새 수업은 DB 마무리 수업(버전 열과 재시도) 다음, JPA 수업 앞에 연결해요."
+      ]
+    },
     {
       "at": "2026-12-07T12:00:00Z",
       "summary": "JPA와 트랜잭션 경계 수업 세 개를 추가했어요.",
@@ -2583,6 +2625,36 @@
         "실제 PostgreSQL 18과 JDBC 연결 두세 개를 써요. 실행 순서는 준비 코드가 고정해요. PC에는 자동 배정한 루프백 포트만 열어요."
       ],
       "question": "두 사람이 같은 메모를 고치면, 왜 먼저 저장한 사람의 내용이 사라질까요?"
+    },
+    "lsn_4ac63185-7d65-4f6b-85e5-866f5836da04": {
+      "learn": [
+        "저장소 바꿔 끼우기, H2 파일 DB 저장, 201과 Location, 없는 글 404, 바뀐 행 수로 고르는 수정·삭제 응답을 다뤄요."
+      ],
+      "challenge": "메모 API가 하나만 지우고, 없는 글을 지우면 404로 응답하게 고쳐요.",
+      "scenario": [
+        "앱을 다시 켜도 남으려면 디스크에 저장해요.",
+        "만들면 201과 새 주소(Location)로 알려요.",
+        "없는 글은 404예요. 판단은 DB가 돌려준 결과로 해요."
+      ],
+      "constraints": [
+        "모든 스텝을 spring-boot-web 4.2.0과 H2 2.4.240 묶음으로 실행해요. 검사 코드가 127.0.0.1의 자동 배정 포트로 실제 요청을 보내고, 앱을 껐다 켜기도 해요."
+      ],
+      "question": "앱을 껐다 켰는데 글이 사라지면 무엇이 곤란할까요?"
+    },
+    "lsn_a9985656-5787-4c1b-80ba-0b5f13b12c3e": {
+      "learn": [
+        "기대값 적기, 실패 메시지 읽기, 버그 심은 앱에서 실패하는 테스트, 테스트 안에서 재시작, 삭제의 남은 글과 404 확인을 다뤄요."
+      ],
+      "challenge": "지우기 테스트가 「모두 지우는 버그」와 「없는 글도 204인 버그」를 둘 다 잡게 고쳐요.",
+      "scenario": [
+        "기대값은 지금 출력이 아니라 약속에서 가져와요.",
+        "버그를 심어 봐야 테스트가 실패할 수 있는지 알아요.",
+        "확인하려는 상황은 테스트가 직접 만들어요."
+      ],
+      "constraints": [
+        "모든 스텝을 spring-boot-web 4.2.0과 H2 2.4.240 묶음으로 실행해요. 검사 코드가 정상 앱과 버그를 심은 앱을 차례로 켜고, 같은 테스트를 실제 요청으로 돌려요."
+      ],
+      "question": "모든 앱에서 통과하는 테스트는 무엇을 지켜 줄까요?"
     },
     "lsn_63926ff1-d94a-4ebb-b99b-a56a8b4c6e99": {
       "learn": [

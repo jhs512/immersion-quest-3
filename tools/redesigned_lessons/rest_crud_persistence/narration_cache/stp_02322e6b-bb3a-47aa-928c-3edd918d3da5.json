@@ -1,0 +1,65 @@
+{
+  "by": "hand",
+  "source_sha256": "b729704dd8485bdc3d88966d44de4584b98ea8b43dc2dce322c8d78e7050350d",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 하나만 지우고, 없는 글엔 404로 답하는 도전이에요.",
+      "target": "text:하나만 지우고, 없는 글을 지우면 404로 응답하세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "1번을 지웠는데 목록이 빈 대괄호예요. 9번도 204고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "DELETE 문에 WHERE가 없어요. 표의 모든 행을 지운 거죠.",
+      "target": "code:\"DELETE FROM memo\""
+    },
+    {
+      "action": "patch_code",
+      "before": "             // 고칠 곳: 어느 행을 지울지 정하지 않았어요.\n             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo\")) {",
+      "after": "             // WHERE로 그 번호의 행만 지워요. WHERE가 없으면 표의 모든 행이 지워져요.\n             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);",
+      "say": "WHERE로 그 번호의 행만 지워요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 운동이 남았어요. 그런데 9번은 아직 204예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 지운 행 수를 보지 않아요.\n    @DeleteMapping(\"/memos/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) throws SQLException {\n        store.delete(id);",
+      "after": "    // 지운 행 수가 0이면 그 번호의 메모가 없었다는 뜻이라 404로 응답해요.\n    @DeleteMapping(\"/memos/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) throws SQLException {\n        if (store.delete(id) == 0) return ResponseEntity.notFound().build();",
+      "say": "지운 행이 없으면 404로 답해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "1번만 지워지고 9번은 404예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "SQL은 지울 행을, 행 수는 응답을 정해요.",
+      "target": "text:지운 글은 하나만, 없는 글은 404여야 해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 404만 고치면 하나를 지울 때 다른 글도 다 사라져요. WHERE가 없어서요.",
+      "target": "code:DELETE FROM memo WHERE id = ?"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

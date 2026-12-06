@@ -1,0 +1,57 @@
+{
+  "by": "hand",
+  "source_sha256": "ba34d3e35e2f7403422eeb59cdceaec583b8b6ab47060d5ac0a7efdbd42b6220",
+  "entry": [
+    {
+      "action": "say",
+      "text": "앱을 껐다 켜도 글이 남게 하는 문제예요.",
+      "target": "text:앱을 다시 켜도 글이 남게 저장소를 바꾸세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "요가를 만들고 목록에서 봤어요. 그런데 재시작 뒤 목록은 빈 대괄호예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "글이 자바 리스트에 있었거든요. 앱을 끄면 리스트도 사라져요.",
+      "target": "code:class MemoryMemoStore"
+    },
+    {
+      "action": "patch_code",
+      "before": "// 자바 메모리(리스트)에 보관해요. 앱을 끄면 리스트도 같이 사라져요.\n@Repository\nclass MemoryMemoStore",
+      "after": "// 자바 메모리(리스트)에 보관해요. 앱을 끄면 리스트도 같이 사라져요.\n// 이제 쓰지 않으니 스프링에 등록하지 않아요.\nclass MemoryMemoStore",
+      "say": "메모리 저장소의 등록을 빼요."
+    },
+    {
+      "action": "patch_code",
+      "before": "// 고칠 곳: 준비해 둔 JDBC 저장소예요. 아직 스프링에 등록하지 않았어요.\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\nclass JdbcMemoStore",
+      "after": "// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n// @Repository를 붙여 이 저장소를 스프링에 등록해요. 컨트롤러에는 이제 이 객체가 들어가요.\n@Repository\nclass JdbcMemoStore",
+      "say": "JDBC 저장소를 스프링에 등록해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이번엔 재시작 뒤에도 요가가 목록에 있어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "컨트롤러는 그대로예요. 들어가는 저장소만 바뀌었죠.",
+      "target": "code:MemoController(MemoStore store)"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 두 저장소에 다 붙이면 앱이 아예 안 켜져요. 넣을 빈이 둘이거든요.",
+      "target": "code:@Repository#2"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

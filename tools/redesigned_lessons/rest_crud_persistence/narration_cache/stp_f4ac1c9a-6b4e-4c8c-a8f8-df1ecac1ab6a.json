@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "78c6c0c79ab6e8a955f6601a58ea7a91cc499c9dbfbefc04b5497b1fe27d4e58",
+  "entry": [
+    {
+      "action": "say",
+      "text": "없는 글을 고치라는 요청에 정직하게 답하는 문제예요.",
+      "target": "text:고친 행이 없으면 404로 응답하세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "9번을 고쳤더니 200과 독서가 왔어요. 그런데 목록에는 수영 하나뿐이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "update가 돌려준 행 수를 버리고 있어요.",
+      "target": "code:store.update(id, request.title());"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 바뀐 행 수를 보지 않고 늘 200으로 응답해요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        store.update(id, request.title());",
+      "after": "    // UPDATE가 바꾼 행 수를 받아요. 0이면 그 번호의 메모가 없다는 뜻이라 404로 응답해요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        int changed = store.update(id, request.title());\n        if (changed == 0) return ResponseEntity.notFound().build();",
+      "say": "바뀐 행 수가 0이면 404로 답해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 9번은 404예요. 1번은 그대로 200이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "행 수 0이 곧 그런 글이 없다는 뜻이에요. 조회를 한 번 아꼈죠.",
+      "target": "text:따로 조회하지 않아도 0이면"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 없다고 400을 보내기 쉬워요. 요청 모양은 맞으니 404예요.",
+      "target": "code:if (changed == 0)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

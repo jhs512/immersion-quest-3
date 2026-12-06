@@ -1,0 +1,65 @@
+{
+  "by": "hand",
+  "source_sha256": "1532a6292b24528ffb2ac05c1e36ace6bd853fc0aaf886136b8636764dec7618",
+  "entry": [
+    {
+      "action": "say",
+      "text": "지우기 테스트가 두 가지 버그를 다 잡게 하는 도전이에요.",
+      "target": "text:지우기 테스트가 두 버그를 모두 잡게 하세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "두 버그 앱 모두 네 테스트가 통과예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "지우기 테스트가 204만 보고 끝나요.",
+      "target": "code:Api.expect(204, api.delete(first.location()).status());"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 약속의 나머지 두 가지를 확인하지 않아요.\n",
+      "after": "            // 다른 글(운동)은 그대로 남아 있어야 해요.\n            Api.expect(200, api.get(second.location()).status());\n            // 고칠 곳: 약속의 나머지 두 가지를 확인하지 않아요.\n",
+      "say": "먼저 다른 글이 남았는지 확인해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "WHERE-빠짐 앱은 실패해요. 없는-글-204 앱은 아직 통과고요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 약속의 나머지 두 가지를 확인하지 않아요.\n",
+      "after": "            // 없는 글을 지우면 404여야 해요.\n            Api.expect(404, api.delete(\"/memos/999\").status());\n",
+      "say": "없는 글을 지우면 404인지도 확인해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 두 버그 앱 모두 지우기 테스트에서 실패해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "약속의 부분마다 확인이 하나씩 필요해요.",
+      "target": "text:확인할 약속은 두 가지예요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 하나만 더하면 다른 버그 앱이 통과해요. 둘 다 확인해요.",
+      "target": "code:Api.expect(404, api.delete(\"/memos/999\").status());"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
