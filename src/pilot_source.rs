@@ -6,6 +6,20 @@ use std::sync::{Mutex, OnceLock};
 pub const REPOSITORY: &str = "mq3-validation/course";
 pub fn enabled() -> bool { cfg!(debug_assertions) && std::env::var_os("MOLIP_PILOT").is_some() }
 
+/// Milliseconds since the process first asked (main asks at startup). Native checks put it on their
+/// stage marks so the order of startup work and lesson work can be read from one process log.
+pub fn uptime_ms() -> u128 {
+    static STARTED: OnceLock<std::time::Instant> = OnceLock::new();
+    STARTED.get_or_init(std::time::Instant::now).elapsed().as_millis()
+}
+/// How long a native check holds back App's page runtime effect (MOLIP_PILOT_HOLD_PAGE_RUNTIME_MS).
+pub fn page_runtime_hold() -> std::time::Duration {
+    if !enabled() { return std::time::Duration::ZERO; }
+    std::time::Duration::from_millis(std::env::var("MOLIP_PILOT_HOLD_PAGE_RUNTIME_MS").ok().and_then(|value|value.parse().ok()).unwrap_or(0))
+}
+/// A pilot-only stage mark on stderr, with the process uptime.
+pub fn mark(stage: &str) { if enabled() { eprintln!("app {stage} at {} ms uptime", uptime_ms()); } }
+
 pub fn data_dir() -> Result<std::path::PathBuf, String> {
     if let Some(directory)=crate::pilot_session::shared_directory()? {return Ok(directory)}
     static DIRECTORY: OnceLock<Result<tempfile::TempDir, String>> = OnceLock::new();
