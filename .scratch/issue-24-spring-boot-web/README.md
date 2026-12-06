@@ -47,3 +47,47 @@
 
 - `cargo test --test lesson_registry --test backend_journeys --test bundled_courses --test content_updates --test code_flow_policy`, `--lib course_authoring_tests`, `--lib library_sets`: 모두 통과. 개수(자바 과정 65→67, 등록 수업 119→121, 스텝 1171→1185)를 갱신했다.
 - `python tools/test_lesson_registry.py`, `test_narration_openings.py`, `test_narration_review.py`, `python tools/build-kpc-course.py`: 통과.
+
+## CI (PR #47, 헤드 `64394022`)
+
+- Principles runtime 47676791664: success. ubuntu 실제 엔진에서 `spring-boot-first`·`spring-rest-validation` PASS.
+- Library sets 47676794523: success(windows·macos-15·ubuntu).
+- Player pilot 47676797765(core, `spring-*`): failure. 원인은 이 PR과 무관한 기존 문제로 #23(PR #44)과 같다. windows는 WebView 구동 단계가 실패했지만 「Check authored file-backed lesson cases」는 통과했고, macos-15는 `engineer_c_arrays` 가드 테스트가 실패했고, macos-intel은 취소됐다. 그래서 이 CI로는 macOS에서 수업 케이스가 실행되지 않았다.
+- 로컬 `tools/test_*.py` 전체에서 실패 4개(test_lesson_classification, test_pandas_head_checker, test_plot_bar_checker, test_publish_principles_expansion)는 이 브랜치와 베이스가 같다(기존 실패).
+
+## 게시 (`python tools/publish-spring-boot-web-lessons.py --publish`)
+
+- 게시 직전에 공개 course.json을 다시 받았다. #31 작업자가 먼저 CORS 수업(`cors-origins`)을 게시해 7ed3ff31·69수업이었고, 그 위에 더했다. dry-run 차이는 대상 두 수업, scope_note, 변경 이력뿐이었다. 기존 태그·ID·순서는 그대로였다.
+- `library_sets.require_publishable`: 최신 공개 릴리스 build.206 기준 통과.
+- 레슨 태그 `spring-boot-first-1`, `spring-rest-validation-1`을 새로 만들었다. course.json 커밋은 `080e45ea`(71수업, sha256 `07cacf9e37e651f6…`)이다.
+- 공개본을 따로 다시 받아 확인했다.
+  - 새 수업은 55·56번째이고, ref와 sha는 로컬 파일과 같다. 태그의 lesson.json 바이트도 로컬과 같다.
+  - 기존 69개 ref는 내용과 순서가 같다. 미리보기·분류·변경 이력은 보존됐다.
+  - 기존 69개 레슨 태그는 모두 남아 있다(존재만 확인했고, 태그 커밋 SHA를 게시 전후로 비교하지는 않았다).
+  - scope_note에는 CORS 문구가 남아 있고, Spring Boot 웹 문구가 더해졌다.
+
+## 앱 확인
+
+### build.203: 자바 과정이 열리지 않음
+
+이슈에 적힌 build.203(`v0.1.0-build.203` = `bd33e067`)에서는 자바 백엔드 과정이 열리지 않는다. 과정 목록에는 「redesigned java backend」로만 보이고, 누르면 「수업 구성과 필수 문제를 확인하세요.」가 나온다. 정보처리기사 과정은 같은 앱에서 정상으로 열린다.
+
+build.203 소스로 `validate_course_snapshot`을 빌드해, 각 커밋의 공개 course.json과 태그의 lesson.json(sha 대조)으로 판정했다.
+
+| 공개 course 커밋 | build.203 결과 |
+| --- | --- |
+| `4f685c19`(spring-di 게시, 68수업) | 통과 |
+| `7ed3ff31`(#31 CORS 게시, 69수업) | 거절: 「수업 구성과 필수 문제를 확인하세요.」 |
+| `080e45ea`(이 게시, 71수업) | 같은 거절 |
+| `080e45ea`에서 `cors-origins` 하나만 뺀 것(70수업) | 통과 |
+
+정리하면 build.203이 과정을 거절하는 원인은 #31의 CORS 수업이다. CORS 수업은 build.206에 들어간 두 출처 웹 런타임(#46)이 필요하다. 이 게시의 두 수업은 build.203에서도 검증을 통과한다. build.203 사용자는 앱이 띄우는 build.206 업데이트 알림으로 업데이트하면 된다.
+
+### build.206: 두 수업이 열리고 1스텝이 기록대로 실행됨
+
+최신 공개 릴리스 build.206을 설치해 확인했다. 설치 파일 sha256 `d312a5ee…`는 `SHA256SUMS`와 같고, 텔레메트리의 `app.build`는 206이다.
+
+- 자바 과정의 Spring 분류에 다음이 보인다: 38 DI(`spring-di-1`), 55 「Spring Boot · 요청 하나에 응답 하나」(`spring-boot-first-1`, 필수 문제 0/6, 선수 DI·네트워크 두 수업), 56 「입력 검증과 오류 응답 · 잘못된 요청을 일관되게 거절해요」(`spring-rest-validation-1`, 필수 문제 0/8, 선수 spring-boot-first). 같은 과정에 CORS 수업도 보인다.
+- A 수업을 열면 문제 1~6의 제목, 「배우는 것」, 「가정과 제약」이 보인다.
+- 1스텝 시작 코드를 「코드 실행」으로 돌렸다. 결과는 「코드 실행에 실패했어요」, `server.port=0`, 스프링 부트 시작 로그(`Started Main in 1.036 seconds`), `ConnectException` 순이었다. 기록된 실제 출력과 해설의 `expect_error`와 같다.
+- 정답 제출과 자동 풀이는 앱에서 하지 않았다. 계정 진도에 남기 때문이다. 정답 통과는 위의 실제 채점기 검증과 CI 실제 엔진으로 확인했다.
