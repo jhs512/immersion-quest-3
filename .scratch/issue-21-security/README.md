@@ -43,3 +43,14 @@
 
 - 채점은 출력만 본다. 그래서 `toLowerCase()`로 맞춘 뒤 `equals`로 비교하는 답(시간 차가 새는 비교)도 출력 테스트는 통과한다. 해설에서 말로 짚고, 검토 기록(narration-review)에 남겼다.
 - `make.py`를 `--only` 없이 돌리면 기존 수업이 문서 변경을 따라 다시 생성된다. 이것은 기존 동작이다. 이 PR은 `--only hash-and-equality password-and-signatures`로만 생성했다.
+
+## 게시 (2026-12-06, 오너 위임 승인)
+
+- 게시 전 라이브 `jhs512/mq3-course-redesigned-java-backend` course.json: 커밋 `77ad034f`, 64수업(#29 웹서버 세 수업 포함), 파일 sha256 `fbbf2d55…`.
+- 드라이런 차이: 수업 두 개 추가(java-crud 뒤 36·37번째), `security` 분류, 새 수업 예고 두 개, 변경 이력 한 줄, scope_note에 보안 문구 추가. 기존 64수업의 참조·순서·예고·변경 이력은 같다. course.json 안의 예고 재서명은 없다(재서명은 저장소의 lesson-preview.json 파일에만 있다).
+- scope_note는 카탈로그가 아니라 #29 게시가 남긴 라이브 문장에 보안 문구만 더한다. 다른 문장이면 게시 스크립트가 멈춘다.
+- `python tools/publish-jdk-security-lessons.py --publish` 결과: 라이브 커밋 `b4c6a601`, 66수업, course.json sha256 `c31725c0…`.
+- 공개 수업 바이트가 로컬과 같다: `hash-and-equality-1` sha256 `f8e4544a…`(태그 커밋 `27f64764`), `password-and-signatures-1` sha256 `67710407…`(태그 커밋 `b0b5ecee`).
+- 기존 64수업의 태그가 가리키는 커밋은 게시 전후가 같다.
+- 공개 앱 v0.1.0-build.197(설치 파일 sha256 `ee2c32fd…`, SHA256SUMS와 일치)에서 확인했다. 수업 목록의 보안 분류에 수업 36 「해시 · …」이 선수 학습과 함께 보인다. 두 수업을 링크로 열었다. 해시 수업은 8문제, 비밀번호 수업은 6문제다. 문제 1의 시작 코드를 「코드 실행」하면 기록된 출력이 그대로 나온다(`BB 이미 있어요`, `두 저장값이 같나요? true`).
+- #38과의 재생성 호환: #38 브랜치 위에 이 수업들을 놓고 `make.py --only`를 돌렸다. 조건은 `register()`의 조기 반환을 `key not in NEW_ORDER and not lesson.get('after')`로 합친 것이다. 결과는 64수업이고, 웹 세 수업은 docker-network-ports 뒤에 그대로 있다. 다른 수업의 순서도 같고, 수업 바이트도 같다. 두 PR을 합칠 때 이 한 줄과 MODULES 목록을 함께 맞추면 된다.
