@@ -26,6 +26,7 @@ use ui::Learning;
 #[cfg(feature = "desktop")]
 fn main() {
     let args:Vec<String>=std::env::args().collect();
+    molip_quest::pilot_source::uptime_ms();
     if let Some(result)=molip_quest::docker_lab::watchdog_cli(&args) {
         if let Err(error)=result {eprintln!("{error}");std::process::exit(1);}
         return;
@@ -219,50 +220,20 @@ fn App() -> Element {
     };
     #[cfg(not(feature = "desktop"))]
     let fullscreen_toggle = rsx! {};
-    use_effect(|| {
-        // The theme mirror first: the head already applied the stored choice before paint.
-        document::eval(include_str!("../assets/layout/theme.js"));
-        document::eval(include_str!("../assets/layout/station.js"));
-        // First, so every input created later inherits the IME-safe value setter.
-        document::eval(include_str!("../assets/layout/ime.js"));
-        document::eval(include_str!("../assets/editor/editor.bundle.js"));
+    use_hook(||{
+        molip_quest::pilot_source::mark("first render");
+        // The practice terminal bridges (student, explanation and gh setup) and the commit graphs, in
+        // the first render: before any descendant exists, so no terminal's mount script can run first.
+        // Dioxus runs effects only once no task or render is pending, so the page runtime effect below
+        // can come after a lesson has opened and its terminal tried to mount (issue #13).
         document::eval(include_str!("../assets/terminal/terminal.bundle.js"));
-        // The comic SDK is an ES module, so the loader imports it from a Blob URL built from this string.
-        document::eval(&format!(
-            "window.__molipComicGenSource={};window.__molipMermaidSource={};{}",
-            serde_json::to_string(include_str!("../assets/comics/comic-gen.js"))
-                .expect("comic sdk"),
-            serde_json::to_string(include_str!("../assets/comics/mermaid.min.js"))
-                .expect("mermaid"),
-            include_str!("../assets/comics/comics.js")
-        ));
-        document::eval(include_str!("../assets/speech/pronunciation.js"));
-        // The neural voice first, then the readers that use it; the chosen voice comes from the
-        // assistant settings so 읽어주기 speaks with it before the AI panel is ever opened.
-        document::eval(&format!(
-            "{}
-window.molipVoice && molipVoice.setName({});",
-            include_str!("../assets/layout/voice.js"),
-            serde_json::to_string(&molip_quest::assistant::Settings::load().narration_voice_name)
-                .expect("voice name")
-        ));
-        document::eval(include_str!("../assets/speech/speech.js"));
-        document::eval(include_str!("../assets/layout/split.js"));
-        document::eval(include_str!("../assets/layout/shortcuts.js"));
-        document::eval(include_str!("../assets/layout/toast.js"));
-        document::eval(include_str!("../assets/layout/focus.js"));
-        // 코드 흐름 보기: the java-memory-visualizer TraceView and its MQ dialog (src/java_trace.rs).
-        document::eval(&molip_quest::java_trace::viewer_script());
-        document::eval(include_str!("../assets/layout/victory.js"));
-        // Reward effects on or off, as saved from the home screen.
-        document::eval(&molip_quest::prefs::Prefs::load().script());
-        document::eval(include_str!("../assets/layout/diagrams.js"));
-        document::eval(include_str!("../assets/layout/interactive.js"));
-        document::eval(include_str!("../assets/layout/quiz-pick.js"));
-        document::eval(include_str!("../assets/layout/agent.js"));
-        // 관리자 자동 풀이: keys and terminal typing only; it acts through admin-only buttons.
-        document::eval(include_str!("../assets/layout/auto-run.js"));
-        document::eval(include_str!("../assets/slides/slides.bundle.js"));
+    });
+    use_effect(|| {
+        molip_quest::pilot_source::mark("page runtime effect");
+        // Native checks can hold these back: an effect runs only once no task or render is pending,
+        // so on a busy startup it can come after the learner (or a pilot) has already opened a lesson.
+        let hold=molip_quest::pilot_source::page_runtime_hold();
+        if hold.is_zero() {install_page_runtimes();} else {spawn(async move {tokio::time::sleep(hold).await;install_page_runtimes();});}
     });
     #[cfg(all(debug_assertions,target_os="macos"))]
     let login_verification=std::env::var_os("MOLIP_MACOS_LOGIN_VERIFY").is_some();
@@ -297,6 +268,55 @@ window.molipVoice && molipVoice.setName({});",
         else if cfg!(debug_assertions) && std::env::var_os("MOLIP_LEGACY").is_some() { div {class:"app-window-controls",AppReportButton {}{fullscreen_toggle}UpdateGate {}} Workspace {} } else if !login_verification { player_ui::RepositoryPlayer {window_controls:rsx!{div {class:"app-window-controls",AppReportButton {}{fullscreen_toggle}UpdateGate {}}}} }
     }
 }
+
+/// The page's shared scripts (editor, comics, voice, shortcuts, agent, slides). Installed by App's effect;
+/// the terminal bundle is installed earlier, in App's first render.
+fn install_page_runtimes() {
+    // The theme mirror first: the head already applied the stored choice before paint.
+    document::eval(include_str!("../assets/layout/theme.js"));
+    document::eval(include_str!("../assets/layout/station.js"));
+    // First, so every input created later inherits the IME-safe value setter.
+    document::eval(include_str!("../assets/layout/ime.js"));
+    document::eval(include_str!("../assets/editor/editor.bundle.js"));
+    // The comic SDK is an ES module, so the loader imports it from a Blob URL built from this string.
+    document::eval(&format!(
+        "window.__molipComicGenSource={};window.__molipMermaidSource={};{}",
+        serde_json::to_string(include_str!("../assets/comics/comic-gen.js"))
+            .expect("comic sdk"),
+        serde_json::to_string(include_str!("../assets/comics/mermaid.min.js"))
+            .expect("mermaid"),
+        include_str!("../assets/comics/comics.js")
+    ));
+    document::eval(include_str!("../assets/speech/pronunciation.js"));
+    // The neural voice first, then the readers that use it; the chosen voice comes from the
+    // assistant settings so 읽어주기 speaks with it before the AI panel is ever opened.
+    document::eval(&format!(
+        "{}
+window.molipVoice && molipVoice.setName({});",
+        include_str!("../assets/layout/voice.js"),
+        serde_json::to_string(&molip_quest::assistant::Settings::load().narration_voice_name)
+            .expect("voice name")
+    ));
+    document::eval(include_str!("../assets/speech/speech.js"));
+    document::eval(include_str!("../assets/layout/split.js"));
+    document::eval(include_str!("../assets/layout/shortcuts.js"));
+    document::eval(include_str!("../assets/layout/toast.js"));
+    document::eval(include_str!("../assets/layout/focus.js"));
+    // 코드 흐름 보기: the java-memory-visualizer TraceView and its MQ dialog (src/java_trace.rs).
+    document::eval(&molip_quest::java_trace::viewer_script());
+    document::eval(include_str!("../assets/layout/victory.js"));
+    // Reward effects on or off, as saved from the home screen.
+    document::eval(&molip_quest::prefs::Prefs::load().script());
+    document::eval(include_str!("../assets/layout/diagrams.js"));
+    document::eval(include_str!("../assets/layout/interactive.js"));
+    document::eval(include_str!("../assets/layout/quiz-pick.js"));
+    document::eval(include_str!("../assets/layout/agent.js"));
+    // 관리자 자동 풀이: keys and terminal typing only; it acts through admin-only buttons.
+    document::eval(include_str!("../assets/layout/auto-run.js"));
+    document::eval(include_str!("../assets/slides/slides.bundle.js"));
+    molip_quest::pilot_source::mark("page runtimes installed");
+}
+
 #[component]
 fn AppReportButton() -> Element {
     rsx! {button {

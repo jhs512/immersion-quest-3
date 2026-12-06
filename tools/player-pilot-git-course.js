@@ -127,5 +127,5 @@
    await click('← 코스 수업 목록');
   }
   dioxus.send({passed:true,checked,userAgent:navigator.userAgent});
- }catch(error){dioxus.send({passed:false,checked,error:String(error),screen:document.body.innerText.slice(-5000),terminal:window.mq3GitTerminal?.text(),state:{task:document.querySelector('.repository-task')?.dataset.taskId,busy:document.querySelector('.repository-task')?.dataset.busy,narrating:document.querySelector('.repository-task')?.dataset.narrating,buttons:[...document.querySelectorAll('button')].filter(b=>['새 회차 시작','멈춤'].includes(b.textContent.trim())).map(b=>({text:b.textContent.trim(),disabled:b.disabled}))}});}
+ }catch(error){dioxus.send({passed:false,checked,error:String(error),screen:document.body.innerText.slice(-5000),terminal:window.mq3GitTerminal?.text(),terminalHistory:window.mq3GitTerminal?.history?.(),state:{task:document.querySelector('.repository-task')?.dataset.taskId,busy:document.querySelector('.repository-task')?.dataset.busy,narrating:document.querySelector('.repository-task')?.dataset.narrating,buttons:[...document.querySelectorAll('button')].filter(b=>['새 회차 시작','멈춤'].includes(b.textContent.trim())).map(b=>({text:b.textContent.trim(),disabled:b.disabled}))}});}
 })();
