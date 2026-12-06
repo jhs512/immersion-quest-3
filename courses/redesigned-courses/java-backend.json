@@ -898,6 +898,38 @@
       "challenge_task": "stp_72bd6932-460d-47a4-823c-15bc21b83b98"
     },
     {
+      "id": "lsn_672c82f5-f87b-443d-943a-27381434bba0",
+      "title": "같은 SQL, 다른 엔진 · MySQL과 PostgreSQL이 다르게 답해요",
+      "repository": "jhs512/mq3-lesson-redesigned-sql-engine-differences",
+      "revision": "sql-engine-differences-1",
+      "sha256": "b2e7ed7ebf3aae69c162911e2316665d4735ff49420f51e15757fa2234316fac",
+      "prerequisites": [
+        "lsn_69a26a28-2c1c-4e78-93ce-45efd0de7e21",
+        "lsn_1aedc033-4998-4854-9565-389de69b8cdf",
+        "lsn_791d3618-af05-4728-8826-c46685d6d352",
+        "lsn_bdbee054-9470-4e9f-bcea-155ea94edc3d"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "db",
+      "challenge_task": "stp_070a6ca8-598a-4d66-a4bb-cace0b8e5724"
+    },
+    {
+      "id": "lsn_dcb05e77-aa8f-4ed8-8203-6a84b7eed6bc",
+      "title": "버전 열과 재시도 · 덮어쓰기를 들키게 해요",
+      "repository": "jhs512/mq3-lesson-redesigned-sql-version-retry",
+      "revision": "sql-version-retry-1",
+      "sha256": "ad9578be86633c548a2a5989f16ddf71aaa029975ce9880b4c3c8128044e9c5e",
+      "prerequisites": [
+        "lsn_1aedc033-4998-4854-9565-389de69b8cdf",
+        "lsn_791d3618-af05-4728-8826-c46685d6d352"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "db",
+      "challenge_task": "stp_5733d476-cb9e-496a-83fa-cfb52e7a021b"
+    },
+    {
       "id": "lsn_9684d378-1491-4707-8911-20a7753501f9",
       "title": "클라우드 · 주소 공간 안에 서버 한 대를 배치해요",
       "repository": "jhs512/mq3-lesson-redesigned-cloud-vpc-subnet-ec2",
@@ -961,6 +993,26 @@
     }
   ],
   "change_history": [
+    {
+      "at": "2026-12-07T09:00:00Z",
+      "summary": "버전 열과 재시도 수업을 추가했어요.",
+      "reason": "이슈 #28(#10 분할)로 SQL·JDBC만으로 덮어쓰기를 버전 열로 드러내고 재시도하는 DB 마무리 선택 수업을 만들었어요. JPA @Version의 선행 원리예요.",
+      "details": [
+        "버전 조건 UPDATE, 영향 행 수, 다시 읽고 재시도, PostgreSQL 직렬화 실패(40001) 재시도를 5단계로 다뤄요.",
+        "실제 PostgreSQL 18과 postgresql-jdbc 묶음으로 채점해요.",
+        "기존 수업의 순서·문제·학습 기록은 그대로예요. 새 수업은 엔진 차이 수업 다음에 연결해요."
+      ]
+    },
+    {
+      "at": "2026-12-07T09:00:00Z",
+      "summary": "엔진 차이 수업을 추가했어요.",
+      "reason": "이슈 #28(#10 분할)로 같은 SQL·JDBC 코드가 MySQL과 PostgreSQL에서 다르게 답하는 지점을 다루는 DB 마무리 선택 수업을 만들었어요.",
+      "details": [
+        "문자열 비교, 생성 키, SQLSTATE, MySQL 경고, 격리 기본값을 6단계로 다뤄요.",
+        "실제 MySQL 8.4·PostgreSQL 18과 mysql-connector-j·postgresql-jdbc 묶음으로 채점해요. MySQL Connector/J 묶음을 지원하는 플레이어(v0.1.0-build.203 이상)가 필요해요.",
+        "기존 수업의 순서·문제·학습 기록은 그대로예요. 새 수업은 Compose·DB 수업 다음에 연결해요."
+      ]
+    },
     {
       "at": "2026-12-06T15:00:00Z",
       "summary": "Spring DI 수업을 추가했어요.",
@@ -2222,6 +2274,36 @@
         "실제 Docker Desktop을 사용해요. 명령은 터미널에서 직접 입력해요. 호스트 포트는 필요할 때 127.0.0.1의 빈 포트만 자동 배정해요."
       ],
       "question": "내 컴퓨터에서 연결된다고 다른 컨테이너에서도 같은 주소를 쓸 수 있을까요?"
+    },
+    "lsn_672c82f5-f87b-443d-943a-27381434bba0": {
+      "learn": [
+        "문자열 비교, 생성 키, 오류 코드(SQLSTATE), 경고, 격리 기본값이 엔진마다 어떻게 다른지 실제 두 엔진으로 비교해요."
+      ],
+      "challenge": "가입 번호와 중복 거절을 두 엔진에서 같은 결과로 처리하세요.",
+      "scenario": [
+        "같은 SQL도 엔진의 기본 규칙이 달라요.",
+        "드라이버마다 오류·경고를 다르게 알려 줘요.",
+        "기본값에 기대지 말고 코드에서 정해요."
+      ],
+      "constraints": [
+        "실제 MySQL 8.4와 PostgreSQL 18을 함께 띄우고, JDBC 드라이버 두 개(mysql-connector-j, postgresql-jdbc)로 접속해요. PC에는 자동 배정한 루프백 포트만 열어요."
+      ],
+      "question": "MySQL에서 잘 돌던 코드가 PostgreSQL에서는 왜 다른 답을 낼까요?"
+    },
+    "lsn_dcb05e77-aa8f-4ed8-8203-6a84b7eed6bc": {
+      "learn": [
+        "버전 열 조건부 UPDATE, 영향 행 수, 다시 읽고 재시도, PostgreSQL 직렬화 실패(40001) 재시도를 다뤄요."
+      ],
+      "challenge": "세 사람이 동시에 연 메모에 붙인 항목이 하나도 사라지지 않게 하세요.",
+      "scenario": [
+        "버전 조건은 덮어쓰기를 0행으로 드러내요.",
+        "재시도는 최신 행을 다시 읽은 뒤에 해요.",
+        "40001만 트랜잭션 전체를 다시 해요."
+      ],
+      "constraints": [
+        "실제 PostgreSQL 18과 JDBC 연결 두세 개를 써요. 실행 순서는 준비 코드가 고정해요. PC에는 자동 배정한 루프백 포트만 열어요."
+      ],
+      "question": "두 사람이 같은 메모를 고치면, 왜 먼저 저장한 사람의 내용이 사라질까요?"
     },
     "lsn_9684d378-1491-4707-8911-20a7753501f9": {
       "learn": [

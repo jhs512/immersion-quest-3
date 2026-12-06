@@ -1,0 +1,430 @@
+{
+  "description": "같은 메모를 연 두 사람이 차례로 저장해요. 버전 열로 덮어쓰기를 0행으로 드러내고, 다시 읽어 재시도해요. 마지막엔 PostgreSQL의 직렬화 실패를 다시 시도해요.",
+  "tasks": [
+    {
+      "id": "stp_e99c025e-8041-4ffb-9246-9636fbf633ad",
+      "title": "읽은 버전일 때만 메모를 바꾸게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 연결 두 개가 정해진 순서로 같은 행을 다뤄요.\n\nA와 B가 같은 장보기 메모(달걀)를 열어 뒀어요. A가 먼저 항목을 붙여 저장하고, 이어서 B가 저장해요.\n\nB가 A의 항목을 지우고 덮어쓰면 안 돼요. 메모에는 버전 열이 있고, 저장할 때마다 1씩 올라가요.\n\n**알아두세요**\n\n버전 열(version)은 행이 몇 번 바뀌었는지 세요. 저장할 때 `WHERE ... AND version = ?`에 내가 읽은 버전을 넣으면, 그사이 다른 사람이 저장해 버전이 올라간 행은 조건에 맞지 않아 0행이 바뀌어요. `executeUpdate`가 그 행 수를 돌려줘요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. A와 B의 저장 행 수와 메모를 확인하세요.\n2. UPDATE의 WHERE 끝에 `AND version = ?`를 붙이세요.\n3. `p.setInt(2, seen.version());`로 읽어 둔 버전을 넘기세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            return p.executeUpdate();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: A가 붙일 항목, B가 붙일 항목, 메모의 처음 버전.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[2]));\n            // A와 B가 같은 메모를 열어 둬요.\n            Memo seenByA = read(a);\n            Memo seenByB = read(b);\n            System.out.println(\"A 저장 \" + save(a, seenByA, in[0]) + \"행\");\n            System.out.println(\"B 저장 \" + save(b, seenByB, in[1]) + \"행\");\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: A가 붙일 항목, B가 붙일 항목, 메모의 처음 버전.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[2]));\n            // A와 B가 같은 메모를 열어 둬요.\n            Memo seenByA = read(a);\n            Memo seenByB = read(b);\n            System.out.println(\"A 저장 \" + save(a, seenByA, in[0]) + \"행\");\n            System.out.println(\"B 저장 \" + save(b, seenByB, in[1]) + \"행\");\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "우유 빵 1",
+          "expected": "A 저장 1행\nB 저장 0행\n메모 달걀,우유 (버전 2)"
+        },
+        {
+          "input": "사과 배 7",
+          "expected": "A 저장 1행\nB 저장 0행\n메모 달걀,사과 (버전 8)"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "같은 메모를 연 두 사람이 차례로 저장하는 문제예요.",
+          "target": "text:A와 B가 같은 장보기 메모(달걀)를 열어 뒀어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "둘 다 1행을 바꿨고, 메모에서 우유가 사라졌어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "B가 옛 내용에 빵을 붙여 A의 우유를 덮었거든요.",
+          "target": "code:version = version + 1 WHERE id = 1\")) {"
+        },
+        {
+          "action": "patch_code",
+          "before": "                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1\")) {",
+          "after": "                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {",
+          "say": "읽어 둔 버전일 때만 바꾸도록 조건을 붙여요."
+        },
+        {
+          "action": "patch_code",
+          "before": "            p.setString(1, seen.body() + \",\" + item);\n            return p.executeUpdate();",
+          "after": "            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();",
+          "say": "읽어 둔 버전을 두 번째 물음표에 넘겨요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "B는 0행이고, 메모에 우유가 남았어요. 버전은 2예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 저장 직전에 버전을 다시 읽으면 충돌을 놓쳐요.",
+          "target": "code:p.setInt(2, seen.version());"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  db:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment:\n      POSTGRES_PASSWORD: lab\n      POSTGRES_DB: lab\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: PostgreSQL을 띄우고 Main.java가 연결 두 개로 접속해요.\nset -e\ndocker compose up -d --wait db >/dev/null 2>&1\nexport MQ3_DB_URL=\"jdbc:postgresql://$(docker compose port db 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_e3ca9c1c-8163-49fe-89ea-4881390a601a",
+      "title": "B의 저장이 0행이면 충돌을 알리세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 연결 두 개가 정해진 순서로 같은 행을 다뤄요.\n\n이제 저장은 버전 조건을 써요. 그런데 화면에는 B도 「저장했어요」라고 나와요.\n\n입력의 첫 항목이 -이면 A는 저장하지 않아요. B의 저장이 실제로 바뀌었을 때만 「저장했어요」를 보여야 해요.\n\n**알아두세요**\n\n`executeUpdate`는 바뀐 행 수를 돌려줘요. 버전 조건에 맞지 않은 UPDATE는 오류가 아니라 0행이에요. 그래서 예외를 기다리지 말고 돌려받은 수를 확인해야 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. B의 줄과 최종 메모를 비교하세요.\n2. `System.out.println(\"B 저장했어요\");`를 `rows`가 1이면 「B 저장했어요」, 아니면 「B 충돌: 다시 읽어야 해요」를 출력하게 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: A가 붙일 항목(-이면 A는 저장하지 않아요), B가 붙일 항목, 메모의 처음 버전.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[2]));\n            // A와 B가 같은 메모를 열어 둬요.\n            Memo seenByA = read(a);\n            Memo seenByB = read(b);\n            if (!in[0].equals(\"-\")) {\n                save(a, seenByA, in[0]);\n                System.out.println(\"A 저장했어요\");\n            }\n            int rows = save(b, seenByB, in[1]);\n            System.out.println(\"B 저장했어요\");\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: A가 붙일 항목(-이면 A는 저장하지 않아요), B가 붙일 항목, 메모의 처음 버전.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[2]));\n            // A와 B가 같은 메모를 열어 둬요.\n            Memo seenByA = read(a);\n            Memo seenByB = read(b);\n            if (!in[0].equals(\"-\")) {\n                save(a, seenByA, in[0]);\n                System.out.println(\"A 저장했어요\");\n            }\n            int rows = save(b, seenByB, in[1]);\n            // 충돌이어도 예외는 나지 않아요. 바뀐 행 수로 판단해요.\n            System.out.println(rows == 1 ? \"B 저장했어요\" : \"B 충돌: 다시 읽어야 해요\");\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "우유 빵 1",
+          "expected": "A 저장했어요\nB 충돌: 다시 읽어야 해요\n메모 달걀,우유 (버전 2)"
+        },
+        {
+          "input": "- 빵 3",
+          "expected": "B 저장했어요\n메모 달걀,빵 (버전 4)"
+        },
+        {
+          "input": "사과 배 5",
+          "expected": "A 저장했어요\nB 충돌: 다시 읽어야 해요\n메모 달걀,사과 (버전 6)"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "B의 저장이 실제로 됐는지 알려 주는 문제예요.",
+          "target": "text:B의 저장이 실제로 바뀌었을 때만 「저장했어요」를 보여야 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "B는 저장했다는데, 메모에 빵이 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "돌려받은 rows를 쓰지 않고 있거든요.",
+          "target": "code:int rows = save(b, seenByB, in[1]);"
+        },
+        {
+          "action": "patch_code",
+          "before": "            System.out.println(\"B 저장했어요\");",
+          "after": "            // 충돌이어도 예외는 나지 않아요. 바뀐 행 수로 판단해요.\n            System.out.println(rows == 1 ? \"B 저장했어요\" : \"B 충돌: 다시 읽어야 해요\");",
+          "say": "바뀐 행 수가 1일 때만 저장했다고 말해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 B 충돌이 보이고, 메모는 달걀, 우유예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 충돌은 예외가 아니에요. catch로는 못 잡아요.",
+          "target": "text:버전 조건에 맞지 않은 UPDATE는 오류가 아니라 0행이에요."
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  db:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment:\n      POSTGRES_PASSWORD: lab\n      POSTGRES_DB: lab\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: PostgreSQL을 띄우고 Main.java가 연결 두 개로 접속해요.\nset -e\ndocker compose up -d --wait db >/dev/null 2>&1\nexport MQ3_DB_URL=\"jdbc:postgresql://$(docker compose port db 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_dd371310-898f-4959-9a1c-eb96e040032a",
+      "title": "충돌한 B가 최신 메모를 다시 읽고 저장하게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 연결 두 개가 정해진 순서로 같은 행을 다뤄요.\n\nB는 충돌하면 세 번까지 다시 저장해요. 그런데 매번 처음 읽은 옛 메모를 그대로 보내요.\n\nB의 항목도 A의 항목 뒤에 남아야 해요. 몇 번째 시도에 저장했는지도 출력해요.\n\n**알아두세요**\n\n충돌했다는 것은 내가 읽은 버전이 낡았다는 뜻이에요. 같은 옛 버전으로 다시 보내면 계속 0행이에요. 최신 내용과 버전을 다시 읽고, 그 위에 내 변경을 다시 적용해서 저장해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. B의 시도 횟수와 최종 메모를 확인하세요.\n2. 반복문 안의 `rows = save(b, seenByB, in[1]);` 다음 줄에 `if (rows == 0) seenByB = read(b);`를 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: A가 붙일 항목(-이면 A는 저장하지 않아요), B가 붙일 항목, 메모의 처음 버전.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[2]));\n            // A와 B가 같은 메모를 열어 둬요.\n            Memo seenByA = read(a);\n            Memo seenByB = read(b);\n            if (!in[0].equals(\"-\")) {\n                save(a, seenByA, in[0]);\n                System.out.println(\"A 저장했어요\");\n            }\n            // B는 충돌하면 세 번까지 다시 저장해요.\n            int attempts = 0;\n            int rows = 0;\n            while (rows == 0 && attempts < 3) {\n                attempts++;\n                rows = save(b, seenByB, in[1]);\n            }\n            System.out.println((rows == 1 ? \"B 저장했어요\" : \"B 포기\") + \" (시도 \" + attempts + \"번)\");\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: A가 붙일 항목(-이면 A는 저장하지 않아요), B가 붙일 항목, 메모의 처음 버전.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[2]));\n            // A와 B가 같은 메모를 열어 둬요.\n            Memo seenByA = read(a);\n            Memo seenByB = read(b);\n            if (!in[0].equals(\"-\")) {\n                save(a, seenByA, in[0]);\n                System.out.println(\"A 저장했어요\");\n            }\n            // B는 충돌하면 세 번까지 다시 저장해요.\n            int attempts = 0;\n            int rows = 0;\n            while (rows == 0 && attempts < 3) {\n                attempts++;\n                rows = save(b, seenByB, in[1]);\n                // 충돌했으면 최신 메모와 버전을 다시 읽어, 그 위에 다시 붙여요.\n                if (rows == 0) seenByB = read(b);\n            }\n            System.out.println((rows == 1 ? \"B 저장했어요\" : \"B 포기\") + \" (시도 \" + attempts + \"번)\");\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "우유 빵 1",
+          "expected": "A 저장했어요\nB 저장했어요 (시도 2번)\n메모 달걀,우유,빵 (버전 3)"
+        },
+        {
+          "input": "- 빵 3",
+          "expected": "B 저장했어요 (시도 1번)\n메모 달걀,빵 (버전 4)"
+        },
+        {
+          "input": "사과 배 5",
+          "expected": "A 저장했어요\nB 저장했어요 (시도 2번)\n메모 달걀,사과,배 (버전 7)"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "충돌한 B가 다시 시도해서 성공하게 하는 문제예요.",
+          "target": "text:B의 항목도 A의 항목 뒤에 남아야 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "B는 세 번 시도하고 포기했어요. 메모엔 빵이 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "세 번 모두 처음 읽은 옛 버전을 보냈거든요.",
+          "target": "code:rows = save(b, seenByB, in[1]);"
+        },
+        {
+          "action": "patch_code",
+          "before": "                rows = save(b, seenByB, in[1]);\n",
+          "after": "                rows = save(b, seenByB, in[1]);\n                // 충돌했으면 최신 메모와 버전을 다시 읽어, 그 위에 다시 붙여요.\n                if (rows == 0) seenByB = read(b);\n",
+          "say": "충돌했으면 최신 메모를 다시 읽어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "두 번째 시도에 저장됐고, 우유 뒤에 빵이 붙었어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 처음부터 다시 읽으면 충돌 자체가 안 보여요.",
+          "target": "code:if (rows == 0) seenByB = read(b);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  db:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment:\n      POSTGRES_PASSWORD: lab\n      POSTGRES_DB: lab\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: PostgreSQL을 띄우고 Main.java가 연결 두 개로 접속해요.\nset -e\ndocker compose up -d --wait db >/dev/null 2>&1\nexport MQ3_DB_URL=\"jdbc:postgresql://$(docker compose port db 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_fac23fbb-5632-4b18-8b41-13b767a9a3cd",
+      "title": "직렬화 실패(40001)만 다시 시도하게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 연결 두 개가 정해진 순서로 같은 행을 다뤄요.\n\n재고를 다루는 새 상황이에요. B는 REPEATABLE READ 트랜잭션에서 재고를 읽고 차감해요. 첫 시도에서만 그 사이 A가 1개를 사요.\n\nB의 구매는 다시 시도해서 성공해야 해요. 재고가 모자란 실패는 다시 시도하지 않고 바로 알려요.\n\n**알아두세요**\n\nREPEATABLE READ의 B가 읽은 뒤, 다른 트랜잭션이 같은 행을 고쳐 확정했어요. 이때 B가 그 행을 바꾸면 PostgreSQL은 40001(직렬화 실패)로 거절해요. 이 오류는 되돌린 뒤 트랜잭션을 처음부터 다시 하면 돼요. CHECK 위반(23514) 같은 오류는 다시 해도 같아요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. B의 실패 코드와 남은 재고를 확인하세요.\n2. `b.rollback();` 다음 줄에 `if (\"40001\".equals(e.getSQLState())) continue;`를 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 실험용 stock 표만 지우고 재고 한 줄로 다시 만들어요. 재고는 0보다 작아질 수 없어요.\n    static void prepare(Connection c, int qty) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS stock\");\n            s.execute(\"CREATE TABLE stock(id INT PRIMARY KEY, qty INT CHECK (qty >= 0))\");\n            s.execute(\"INSERT INTO stock VALUES (1, \" + qty + \")\");\n        }\n    }\n\n    static int stock(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT qty FROM stock WHERE id = 1\")) {\n            r.next();\n            return r.getInt(1);\n        }\n    }\n\n    // B의 구매를 REPEATABLE READ 트랜잭션으로 해요. 실패하면 세 번까지 다시 시도해요.\n    // 첫 시도에서만, B가 재고를 읽은 바로 뒤에 A가 1개를 사서 확정해요.\n    static String buy(Connection a, Connection b, int amount) throws SQLException {\n        b.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n        b.setAutoCommit(false);\n        for (int attempt = 1; attempt <= 3; attempt++) {\n            try {\n                int seen = stock(b);\n                if (attempt == 1) {\n                    a.createStatement().executeUpdate(\"UPDATE stock SET qty = qty - 1 WHERE id = 1\");\n                }\n                b.createStatement().executeUpdate(\"UPDATE stock SET qty = qty - \" + amount + \" WHERE id = 1\");\n                b.commit();\n                return \"B 성공 (본 재고 \" + seen + \", 시도 \" + attempt + \"번)\";\n            } catch (SQLException e) {\n                // 실패한 트랜잭션은 먼저 되돌려야 다음 문장을 보낼 수 있어요.\n                b.rollback();\n                return \"B 실패 \" + e.getSQLState() + \" (시도 \" + attempt + \"번)\";\n            }\n        }\n        return \"B 포기\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: 처음 재고와 B가 살 수량.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[0]));\n            System.out.println(buy(a, b, Integer.parseInt(in[1])));\n            System.out.println(\"남은 재고 \" + stock(a));\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 실험용 stock 표만 지우고 재고 한 줄로 다시 만들어요. 재고는 0보다 작아질 수 없어요.\n    static void prepare(Connection c, int qty) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS stock\");\n            s.execute(\"CREATE TABLE stock(id INT PRIMARY KEY, qty INT CHECK (qty >= 0))\");\n            s.execute(\"INSERT INTO stock VALUES (1, \" + qty + \")\");\n        }\n    }\n\n    static int stock(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT qty FROM stock WHERE id = 1\")) {\n            r.next();\n            return r.getInt(1);\n        }\n    }\n\n    // B의 구매를 REPEATABLE READ 트랜잭션으로 해요. 실패하면 세 번까지 다시 시도해요.\n    // 첫 시도에서만, B가 재고를 읽은 바로 뒤에 A가 1개를 사서 확정해요.\n    static String buy(Connection a, Connection b, int amount) throws SQLException {\n        b.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n        b.setAutoCommit(false);\n        for (int attempt = 1; attempt <= 3; attempt++) {\n            try {\n                int seen = stock(b);\n                if (attempt == 1) {\n                    a.createStatement().executeUpdate(\"UPDATE stock SET qty = qty - 1 WHERE id = 1\");\n                }\n                b.createStatement().executeUpdate(\"UPDATE stock SET qty = qty - \" + amount + \" WHERE id = 1\");\n                b.commit();\n                return \"B 성공 (본 재고 \" + seen + \", 시도 \" + attempt + \"번)\";\n            } catch (SQLException e) {\n                // 실패한 트랜잭션은 먼저 되돌려야 다음 문장을 보낼 수 있어요.\n                b.rollback();\n                // 40001(직렬화 실패)만 다시 시도해요. 다른 오류는 다시 해도 같아요.\n                if (\"40001\".equals(e.getSQLState())) continue;\n                return \"B 실패 \" + e.getSQLState() + \" (시도 \" + attempt + \"번)\";\n            }\n        }\n        return \"B 포기\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: 처음 재고와 B가 살 수량.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open()) {\n            prepare(a, Integer.parseInt(in[0]));\n            System.out.println(buy(a, b, Integer.parseInt(in[1])));\n            System.out.println(\"남은 재고 \" + stock(a));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "5 2",
+          "expected": "B 성공 (본 재고 4, 시도 2번)\n남은 재고 2"
+        },
+        {
+          "input": "3 3",
+          "expected": "B 실패 23514 (시도 2번)\n남은 재고 2"
+        },
+        {
+          "input": "9 4",
+          "expected": "B 성공 (본 재고 8, 시도 2번)\n남은 재고 4"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "직렬화 실패한 구매를 다시 시도하게 하는 문제예요.",
+          "target": "text:B의 구매는 다시 시도해서 성공해야 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "B는 첫 시도에서 40001로 실패했고, 재고는 4예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "B가 읽은 뒤 A가 같은 행을 고쳐 확정했거든요.",
+          "target": "text:이때 B가 그 행을 바꾸면 PostgreSQL은 40001(직렬화 실패)로 거절해요."
+        },
+        {
+          "action": "patch_code",
+          "before": "                b.rollback();\n",
+          "after": "                b.rollback();\n                // 40001(직렬화 실패)만 다시 시도해요. 다른 오류는 다시 해도 같아요.\n                if (\"40001\".equals(e.getSQLState())) continue;\n",
+          "say": "되돌린 뒤 40001이면 다음 시도로 넘어가요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "두 번째 시도에서 재고 4를 보고 성공했어요. 남은 재고는 2예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 모든 오류를 다시 시도하면 재고 부족도 세 번 반복해요.",
+          "target": "code:if (\"40001\".equals(e.getSQLState())) continue;"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  db:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment:\n      POSTGRES_PASSWORD: lab\n      POSTGRES_DB: lab\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: PostgreSQL을 띄우고 Main.java가 연결 두 개로 접속해요.\nset -e\ndocker compose up -d --wait db >/dev/null 2>&1\nexport MQ3_DB_URL=\"jdbc:postgresql://$(docker compose port db 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_5733d476-cb9e-496a-83fa-cfb52e7a021b",
+      "title": "세 사람이 붙인 항목이 모두 메모에 남게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 연결 두 개가 정해진 순서로 같은 행을 다뤄요.\n\n도전 문제예요. 세 사람이 같은 메모(달걀, 버전 1)를 열어 두고 차례로 항목을 붙여요.\n\n세 항목이 모두 메모에 남아야 해요. 준비 코드의 저장에는 버전 조건이 없고, 재시도는 옛 메모를 다시 보내요.\n\n**알아두세요**\n\n버전 조건은 덮어쓰기를 0행으로 드러내요. 재시도는 최신 메모와 버전을 다시 읽은 뒤에 해야 성공해요. `saveWithRetry` 안의 `seen`은 매개변수라 다시 읽은 값으로 바꿀 수 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 세 사람의 결과와 최종 메모를 확인하세요.\n2. UPDATE에 `AND version = ?`를 붙이고, `p.setInt(2, seen.version());`로 읽은 버전을 넘기세요.\n3. `saveWithRetry`에서 저장이 0행이면 `seen = read(c);`로 최신 메모를 다시 읽게 하세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            return p.executeUpdate();\n        }\n    }\n\n    // 충돌하면 최신 메모를 다시 읽어 세 번까지 저장해요. 몇 번째 시도에 저장했는지 돌려줘요.\n    static String saveWithRetry(Connection c, Memo seen, String item) throws SQLException {\n        for (int attempt = 1; attempt <= 3; attempt++) {\n            if (save(c, seen, item) == 1) {\n                return item + \" 저장 (시도 \" + attempt + \"번)\";\n            }\n        }\n        return item + \" 포기\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: 세 사람이 붙일 항목.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open(); Connection c = open()) {\n            prepare(a, 1);\n            // 세 사람이 같은 메모를 열어 두고, 차례로 저장해요.\n            Memo seenByA = read(a), seenByB = read(b), seenByC = read(c);\n            System.out.println(saveWithRetry(a, seenByA, in[0]));\n            System.out.println(saveWithRetry(b, seenByB, in[1]));\n            System.out.println(saveWithRetry(c, seenByC, in[2]));\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    static Connection open() throws SQLException {\n        return DriverManager.getConnection(System.getenv(\"MQ3_DB_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 메모 내용과 그때의 버전을 함께 읽어 둬요.\n    record Memo(String body, int version) {}\n\n    static Memo read(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT body, version FROM memo WHERE id = 1\")) {\n            r.next();\n            return new Memo(r.getString(1), r.getInt(2));\n        }\n    }\n\n    // 실험용 memo 표만 지우고, 입력한 버전의 메모 한 줄로 다시 만들어요.\n    static void prepare(Connection c, int version) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS memo\");\n            s.execute(\"CREATE TABLE memo(id INT PRIMARY KEY, body VARCHAR(200), version INT)\");\n            s.execute(\"INSERT INTO memo VALUES (1, '달걀', \" + version + \")\");\n        }\n    }\n\n    // 읽어 둔 메모 뒤에 항목을 붙여 저장하고, 바뀐 행 수를 돌려줘요.\n    static int save(Connection c, Memo seen, String item) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {\n            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();\n        }\n    }\n\n    // 충돌하면 최신 메모를 다시 읽어 세 번까지 저장해요. 몇 번째 시도에 저장했는지 돌려줘요.\n    static String saveWithRetry(Connection c, Memo seen, String item) throws SQLException {\n        for (int attempt = 1; attempt <= 3; attempt++) {\n            if (save(c, seen, item) == 1) {\n                return item + \" 저장 (시도 \" + attempt + \"번)\";\n            }\n            // 충돌했으니 최신 메모와 버전을 다시 읽어요.\n            seen = read(c);\n        }\n        return item + \" 포기\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        // 입력: 세 사람이 붙일 항목.\n        String[] in = new Scanner(System.in).nextLine().trim().split(\" \");\n        try (Connection a = open(); Connection b = open(); Connection c = open()) {\n            prepare(a, 1);\n            // 세 사람이 같은 메모를 열어 두고, 차례로 저장해요.\n            Memo seenByA = read(a), seenByB = read(b), seenByC = read(c);\n            System.out.println(saveWithRetry(a, seenByA, in[0]));\n            System.out.println(saveWithRetry(b, seenByB, in[1]));\n            System.out.println(saveWithRetry(c, seenByC, in[2]));\n            Memo now = read(a);\n            System.out.println(\"메모 \" + now.body() + \" (버전 \" + now.version() + \")\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "우유 빵 사과",
+          "expected": "우유 저장 (시도 1번)\n빵 저장 (시도 2번)\n사과 저장 (시도 2번)\n메모 달걀,우유,빵,사과 (버전 4)"
+        },
+        {
+          "input": "김 밥 국",
+          "expected": "김 저장 (시도 1번)\n밥 저장 (시도 2번)\n국 저장 (시도 2번)\n메모 달걀,김,밥,국 (버전 4)"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "세 사람이 연 메모에 세 항목을 모두 남기는 도전이에요.",
+          "target": "text:세 항목이 모두 메모에 남아야 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "셋 다 첫 시도에 저장했는데, 메모엔 사과만 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "저장에 버전 조건이 없어 서로 덮어썼거든요.",
+          "target": "code:version = version + 1 WHERE id = 1\")) {"
+        },
+        {
+          "action": "patch_code",
+          "before": "                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1\")) {",
+          "after": "                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {",
+          "say": "읽은 버전일 때만 바꾸도록 조건을 붙여요."
+        },
+        {
+          "action": "patch_code",
+          "before": "            p.setString(1, seen.body() + \",\" + item);\n            return p.executeUpdate();",
+          "after": "            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();",
+          "say": "읽은 버전을 넘겨요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 버전 조건만 붙이면 B와 C는 포기해요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "            if (save(c, seen, item) == 1) {\n                return item + \" 저장 (시도 \" + attempt + \"번)\";\n            }\n",
+          "after": "            if (save(c, seen, item) == 1) {\n                return item + \" 저장 (시도 \" + attempt + \"번)\";\n            }\n            // 충돌했으니 최신 메모와 버전을 다시 읽어요.\n            seen = read(c);\n",
+          "say": "충돌했으면 최신 메모를 다시 읽어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "빵과 사과가 두 번째 시도에 저장됐어요. 메모에 넷 다 있어요.",
+          "target": "output"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  db:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment:\n      POSTGRES_PASSWORD: lab\n      POSTGRES_DB: lab\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: PostgreSQL을 띄우고 Main.java가 연결 두 개로 접속해요.\nset -e\ndocker compose up -d --wait db >/dev/null 2>&1\nexport MQ3_DB_URL=\"jdbc:postgresql://$(docker compose port db 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    }
+  ],
+  "presentation": {
+    "objectives": [
+      "버전 열을 조건으로 붙인 UPDATE와 영향 행 수로, 다른 사람이 먼저 고친 행을 덮어쓰지 않고 충돌로 드러내요.",
+      "충돌 뒤에는 최신 행을 다시 읽어 재시도하고, PostgreSQL의 직렬화 실패(40001)만 트랜잭션 전체를 다시 시도해요."
+    ],
+    "chapters": {
+      "chp_83f56303-c1e9-4259-99d9-9e65667915c7": [
+        "버전 열로 덮어쓰기를 충돌로 드러내고, 충돌한 쪽이 다시 시도해 성공하게 해요."
+      ]
+    },
+    "units": {
+      "unt_8fd2fe09-3bbd-4b36-a926-f93d67a5f8a1": {
+        "objectives": [
+          "버전 조건 UPDATE와 영향 행 수로 다른 사람의 먼저 저장을 알아채요."
+        ],
+        "premise": "A와 B가 같은 장보기 메모를 열어 두고 차례로 항목을 붙여요. 실행 순서는 준비 코드가 정해요."
+      },
+      "unt_247fe28e-2772-4bf5-99e1-6ef9f7f4c8d7": {
+        "objectives": [
+          "충돌 뒤 최신 행을 다시 읽어 재시도하고, PostgreSQL의 직렬화 실패만 트랜잭션째 다시 해요."
+        ],
+        "premise": "충돌은 끝이 아니에요. 최신 상태를 다시 읽고 다시 시도해요."
+      },
+      "unt_fdb42236-afe3-4f95-ac9e-b270bb488ea3": {
+        "objectives": [
+          "버전 조건과 다시 읽기를 함께 적용해 세 사람의 변경을 모두 남겨요."
+        ],
+        "premise": "세 사람이 같은 메모를 열어 둔 채 차례로 저장해요."
+      }
+    },
+    "learning_strategy": "각 스텝은 먼저 실행해 사라진 항목이나 실패 코드를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요."
+  }
+}

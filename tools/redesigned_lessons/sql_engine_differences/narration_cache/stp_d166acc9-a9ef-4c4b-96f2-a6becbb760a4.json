@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "788af21600bf2c122e9071b6c2d5eb87b473894efd53620fa97ee9837c661bd5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 SQL을 두 엔진에 보내 회원 수를 세는 문제예요.",
+      "target": "text:입력한 아이디와 같은 회원을 세요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "kim을 넣었는데 MySQL은 3명, PostgreSQL은 1명이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "MySQL의 기본 비교는 대소문자를 가리지 않거든요.",
+      "target": "text:MySQL 8.4의 기본 비교 규칙"
+    },
+    {
+      "action": "say",
+      "text": "그럼 PostgreSQL의 ILIKE를 써 볼까요?",
+      "target": "code:WHERE name = ?"
+    },
+    {
+      "action": "patch_code",
+      "before": "\"SELECT COUNT(*) FROM member WHERE name = ?\")) {",
+      "after": "\"SELECT COUNT(*) FROM member WHERE name ILIKE ?\")) {",
+      "say": "PostgreSQL에서 대소문자를 무시하는 ILIKE로 바꿔요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. ILIKE는 PostgreSQL에만 있어요. MySQL은 문법 오류예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "\"SELECT COUNT(*) FROM member WHERE name ILIKE ?\")) {",
+      "after": "// 두 엔진 모두 소문자로 바꿔 비교해요. 엔진의 기본 비교 규칙에 기대지 않아요.\n                \"SELECT COUNT(*) FROM member WHERE LOWER(name) = LOWER(?)\")) {",
+      "say": "양쪽을 LOWER로 바꿔 두 엔진이 같은 규칙으로 비교하게 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 두 엔진 모두 같은 아이디 3명이에요.",
+      "target": "output"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
