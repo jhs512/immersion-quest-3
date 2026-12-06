@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "097f46122d49935848cedbd3f61f02371ffa49461cc3ed386db8d715dc5d3d7c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "없는 번호를 물었을 때 404로 답하는 문제예요.",
+      "target": "text:없는 번호에는 404로 응답하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "action": "say",
+      "text": "9번은 없는데 200이에요. 본문만 비어 있죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "Map에 없으면 title이 null이에요. 그걸 그대로 돌려줘요.",
+      "target": "code:return title;"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 없는 번호여도 상태 코드는 200이에요.\n    @GetMapping(\"/memos/{id}\")\n    String memo(@PathVariable int id) {\n        String title = memos.get(id);\n        return title;\n    }",
+      "after": "    // ResponseEntity는 상태 코드와 본문을 함께 담는 응답이에요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<String> memo(@PathVariable int id) {\n        String title = memos.get(id);\n        // 없는 번호면 본문 없이 404 Not Found로 응답해요.\n        if (title == null) return ResponseEntity.notFound().build();\n        // 있으면 200 OK와 함께 제목을 본문에 담아요.\n        return ResponseEntity.ok(title);\n    }",
+      "say": "상태 코드를 직접 정하는 ResponseEntity로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        62,
+        62
+      ]
+    },
+    {
+      "action": "say",
+      "text": "9번은 404, 1번은 여전히 200 장보기예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "받는 쪽은 상태 코드부터 보고 성공인지 가려요.",
+      "target": "text:상태 코드는 요청한 쪽이 성공과 실패를 가르는 기준이에요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 본문에 없다고 적어도 상태 코드가 200이면 받는 쪽은 성공으로 읽어요.",
+      "target": "code:ResponseEntity.notFound().build()"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

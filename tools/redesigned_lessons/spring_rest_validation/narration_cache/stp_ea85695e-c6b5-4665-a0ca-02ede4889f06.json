@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "4ff1b5081a62e0aa1f4668b0d70d4634d78736b4deb1c88c5976015b4fe0f13d",
+  "entry": [
+    {
+      "action": "say",
+      "text": "20자가 넘는 제목도 거절하는 문제예요.",
+      "target": "text:20자가 넘는 제목도 400으로 거절하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "action": "say",
+      "text": "21자 제목이 200으로 저장됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "title에는 비었는지 보는 제약 하나뿐이에요.",
+      "target": "code:@NotBlank(message = \"제목을 입력하세요\") String title"
+    },
+    {
+      "action": "patch_code",
+      "before": "// 고칠 곳: 비어 있으면 안 된다는 제약만 있고, 길이 제약이 없어요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") String title) {}",
+      "after": "// 제약은 필드마다 여러 개 붙일 수 있어요. @Valid가 모두 검사해요.\n// @Size(max = 20)은 글자 수가 20을 넘으면 어긴 것으로 봐요.\nrecord MemoRequest(@NotBlank(message = \"제목을 입력하세요\") @Size(max = 20, message = \"제목은 20자까지예요\") String title) {}",
+      "say": "길이 제약 Size를 더해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    {
+      "action": "say",
+      "text": "요가는 200이고, 21자 제목은 400이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "제약을 더하면 Valid가 함께 검사해요.",
+      "target": "text:제약은 필드 하나에 여러 개 붙일 수 있고, @Valid가 모두 검사해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 숫자용 Max를 쓰기 쉬워요. 글자에 붙이면 짧은 제목까지 400이 돼요.",
+      "target": "code:@Size(max = 20, message"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

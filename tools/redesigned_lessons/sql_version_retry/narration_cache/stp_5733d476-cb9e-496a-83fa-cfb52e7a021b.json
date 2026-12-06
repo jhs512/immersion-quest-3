@@ -1,0 +1,61 @@
+{
+  "by": "hand",
+  "source_sha256": "8cfa6a67882aa725c7fe5a2dc183b81296ea7681557bce56086c2823d5075540",
+  "entry": [
+    {
+      "action": "say",
+      "text": "세 사람이 연 메모에 세 항목을 모두 남기는 도전이에요.",
+      "target": "text:세 항목이 모두 메모에 남아야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "셋 다 첫 시도에 저장했는데, 메모엔 사과만 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "저장에 버전 조건이 없어 서로 덮어썼거든요.",
+      "target": "code:version = version + 1 WHERE id = 1\")) {"
+    },
+    {
+      "action": "patch_code",
+      "before": "                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1\")) {",
+      "after": "                // 내가 읽은 버전일 때만 바꿔요. 그사이 누가 고쳤으면 0행이 바뀌어요.\n                \"UPDATE memo SET body = ?, version = version + 1 WHERE id = 1 AND version = ?\")) {",
+      "say": "읽은 버전일 때만 바꾸도록 조건을 붙여요."
+    },
+    {
+      "action": "patch_code",
+      "before": "            p.setString(1, seen.body() + \",\" + item);\n            return p.executeUpdate();",
+      "after": "            p.setString(1, seen.body() + \",\" + item);\n            p.setInt(2, seen.version());\n            return p.executeUpdate();",
+      "say": "읽은 버전을 넘겨요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 버전 조건만 붙이면 B와 C는 포기해요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "            if (save(c, seen, item) == 1) {\n                return item + \" 저장 (시도 \" + attempt + \"번)\";\n            }\n",
+      "after": "            if (save(c, seen, item) == 1) {\n                return item + \" 저장 (시도 \" + attempt + \"번)\";\n            }\n            // 충돌했으니 최신 메모와 버전을 다시 읽어요.\n            seen = read(c);\n",
+      "say": "충돌했으면 최신 메모를 다시 읽어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "빵과 사과가 두 번째 시도에 저장됐어요. 메모에 넷 다 있어요.",
+      "target": "output"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

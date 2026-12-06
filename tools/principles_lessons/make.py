@@ -42,6 +42,10 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            'k1_hash_equality', 'k2_password_signatures',
            # 2026-12-06 issue #23: Spring DI, registered after password-and-signatures (spring-context set).
            'p1_spring_di',
+           # 2026-12-07 issue #24: Spring Boot web lessons, registered after web-name-routing (spring-boot-web set).
+           'p2_spring_boot_first', 'p3_spring_rest_validation',
+           # 2026-12-07 issue #28: DB finals (engine differences, version column and retry), after docker-compose-db.
+           'q1_engine_differences', 'q2_version_retry',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
            'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing',
            # 2026-12-07 issue #31 lesson A: HTTP connection reuse and cache validation, after network-http.
@@ -59,7 +63,7 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
              'docker-compose-db', 'sql-isolation-locks']
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
-LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'http-reuse-cache',
+LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'http-reuse-cache', 'spring-boot-first', 'spring-rest-validation', 'sql-engine-differences', 'sql-version-retry',
                'web-proxy-operations', 'docker-resource-limits']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.

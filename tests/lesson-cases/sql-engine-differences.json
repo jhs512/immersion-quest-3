@@ -1,0 +1,220 @@
+{
+  "course": "tests/fixtures/player-pilot/엔/course.json",
+  "lesson": "courses/redesigned/sql-engine-differences.json",
+  "expected_outputs": [
+    [
+      "MySQL 같은 아이디 3명\nPostgreSQL 같은 아이디 1명",
+      "MySQL 오류 42000\nPostgreSQL 같은 아이디 3명",
+      "MySQL 같은 아이디 3명\nPostgreSQL 같은 아이디 3명"
+    ],
+    [
+      "MySQL 오류 S1009\nPostgreSQL 받은 번호 없음",
+      "MySQL park 번호 4\nPostgreSQL park 번호 4"
+    ],
+    [
+      "MySQL 오류 23000\nPostgreSQL 저장 park, 저장 lee, 거절 park",
+      "MySQL 저장 park, 저장 lee, 거절 park\nPostgreSQL 저장 park, 저장 lee, 거절 park"
+    ],
+    [
+      "MySQL 단가 0\nPostgreSQL 오류 22012",
+      "MySQL 오류 22012\nPostgreSQL 오류 22012"
+    ],
+    [
+      "MySQL 첫 조회 100, 다시 조회 100\nPostgreSQL 첫 조회 100, 다시 조회 150",
+      "MySQL 첫 조회 100, 다시 조회 100\nPostgreSQL 첫 조회 100, 다시 조회 100"
+    ],
+    [
+      "MySQL 오류 S1009\nPostgreSQL 오류 24000",
+      "MySQL 오류 23000\nPostgreSQL park 1번, lee 2번, 거절 park, kim 4번",
+      "MySQL park 1번, lee 2번, 거절 park, kim 4번\nPostgreSQL park 1번, lee 2번, 거절 park, kim 4번"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "// 두 엔진 모두 소문자로 바꿔 비교해요. 엔진의 기본 비교 규칙에 기대지 않아요.\n                \"SELECT COUNT(*) FROM member WHERE LOWER(name) = LOWER(?)\")) {",
+          "\"SELECT COUNT(*) FROM member WHERE name ILIKE ?\")) {"
+        ]
+      ],
+      "reason": "ILIKE는 MySQL에서 문법 오류(42000)예요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "// 두 엔진 모두 소문자로 바꿔 비교해요. 엔진의 기본 비교 규칙에 기대지 않아요.\n                \"SELECT COUNT(*) FROM member WHERE LOWER(name) = LOWER(?)\")) {",
+          "\"SELECT COUNT(*) FROM member WHERE LOWER(name) = ?\")) {"
+        ]
+      ],
+      "reason": "열만 소문자로 바꾸면 LEE처럼 대문자로 넣은 입력에서 PostgreSQL이 0명을 세요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "keys.getLong(1)",
+          "keys.getLong(\"id\")"
+        ]
+      ],
+      "reason": "MySQL 드라이버의 생성 키 열 이름은 id가 아니라서 열 이름으로 읽으면 실패해요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "            try (ResultSet keys = p.getGeneratedKeys()) {\n                if (!keys.next()) {\n                    return \"받은 번호 없음\";\n                }\n                return parts[1] + \" 번호 \" + keys.getLong(1);\n            }",
+          "            try (ResultSet keys = c.createStatement().executeQuery(\"SELECT MAX(id) FROM member\")) {\n                keys.next();\n                return parts[1] + \" 번호 \" + keys.getLong(1);\n            }"
+        ]
+      ],
+      "reason": "MAX(id)는 바로 뒤에 가입한 다른 회원의 번호를 읽어요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "// SQLSTATE의 앞 두 글자 23은 「제약 위반」 분류예요. 두 엔진이 같이 써요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "if (e instanceof SQLIntegrityConstraintViolationException) {"
+        ]
+      ],
+      "reason": "PostgreSQL 드라이버는 이 예외 클래스를 쓰지 않아 중복이 오류로 남아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "// SQLSTATE의 앞 두 글자 23은 「제약 위반」 분류예요. 두 엔진이 같이 써요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "if (true) {"
+        ]
+      ],
+      "reason": "모든 오류를 거절로 바꾸면 너무 긴 이름(22001)도 거절로 숨겨요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                int price = r.getInt(1);\n                // MySQL은 0으로 나누면 오류 대신 경고를 남기고 NULL을 돌려줘요.\n                // 경고(SQLWarning)는 문장에 붙어요. 있으면 오류처럼 던져요.\n                if (p.getWarnings() != null) throw p.getWarnings();\n",
+          "                int price = r.getInt(1);\n                if (r.getWarnings() != null) throw r.getWarnings();\n"
+        ]
+      ],
+      "reason": "MySQL 드라이버는 이 경고를 ResultSet에 붙이지 않아 단가 0이 그대로 나와요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "            // 기본값에 맡기지 않고, 트랜잭션을 시작하기 전에 격리 수준을 정해요.\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n            c.setAutoCommit(false);\n",
+          "            c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);\n            c.setAutoCommit(false);\n"
+        ]
+      ],
+      "reason": "READ COMMITTED로 맞추면 MySQL도 바뀐 잔액을 다시 읽어요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "            // 기본값에 맡기지 않고, 트랜잭션을 시작하기 전에 격리 수준을 정해요.\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n            c.setAutoCommit(false);\n",
+          "            c.setAutoCommit(false);\n"
+        ],
+        [
+          "            int first = balance(c);\n",
+          "            int first = balance(c);\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n"
+        ]
+      ],
+      "reason": "트랜잭션 중간에 격리 수준을 바꾸면 PostgreSQL은 오류 25001을 내요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                // 23은 두 엔진이 함께 쓰는 「제약 위반」 분류예요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "                if (\"23505\".equals(e.getSQLState())) {"
+        ]
+      ],
+      "reason": "MySQL은 중복 이름이 23000이라 오류로 남아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                    // 생성 키를 돌려 달라고 미리 말해 둬요.\n                    \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {",
+          "                    \"INSERT INTO member(name) VALUES (?)\")) {"
+        ]
+      ],
+      "reason": "생성 키를 요청하지 않으면 MySQL은 오류, PostgreSQL은 빈 결과예요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                // 23은 두 엔진이 함께 쓰는 「제약 위반」 분류예요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "                if (true) {"
+        ]
+      ],
+      "reason": "모든 오류를 거절로 바꾸면 너무 긴 이름(22001)도 숨겨요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "// 두 엔진 모두 소문자로 바꿔 비교해요. 엔진의 기본 비교 규칙에 기대지 않아요.\n                \"SELECT COUNT(*) FROM member WHERE LOWER(name) = LOWER(?)\")) {",
+          "\"SELECT COUNT(*) FROM member WHERE UPPER(name) = UPPER(?)\")) {"
+        ]
+      ],
+      "reason": "양쪽을 대문자로 바꿔 비교해도 두 엔진의 규칙이 같아져요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "// 생성 키를 돌려 달라고 미리 말해 둬요.\n                \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {",
+          "\"INSERT INTO member(name) VALUES (?)\", new String[] {\"id\"})) {"
+        ]
+      ],
+      "reason": "돌려받을 열 이름을 배열로 넘겨도 두 드라이버가 생성 키를 돌려줘요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "// SQLSTATE의 앞 두 글자 23은 「제약 위반」 분류예요. 두 엔진이 같이 써요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "if (Set.of(\"23000\", \"23505\").contains(e.getSQLState())) {"
+        ]
+      ],
+      "reason": "두 엔진의 코드를 모두 적어도 같은 이름만 거절해요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                int price = r.getInt(1);\n                // MySQL은 0으로 나누면 오류 대신 경고를 남기고 NULL을 돌려줘요.\n                // 경고(SQLWarning)는 문장에 붙어요. 있으면 오류처럼 던져요.\n                if (p.getWarnings() != null) throw p.getWarnings();\n",
+          "                int price = r.getInt(1);\n                SQLWarning warning = p.getWarnings();\n                if (warning != null) throw new SQLException(warning.getMessage(), warning.getSQLState());\n"
+        ]
+      ],
+      "reason": "경고의 메시지와 코드로 새 SQLException을 만들어 던져도 같아요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "            // 기본값에 맡기지 않고, 트랜잭션을 시작하기 전에 격리 수준을 정해요.\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n            c.setAutoCommit(false);\n",
+          "            c.setAutoCommit(false);\n            c.createStatement().execute(\"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ\");\n"
+        ]
+      ],
+      "reason": "트랜잭션의 첫 문장으로 SET TRANSACTION을 보내도 두 엔진이 같은 격리 수준을 써요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                // 23은 두 엔진이 함께 쓰는 「제약 위반」 분류예요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "                if (Set.of(\"23000\", \"23505\").contains(e.getSQLState())) {"
+        ]
+      ],
+      "reason": "두 엔진의 제약 위반 코드를 모두 적어도 같아요."
+    }
+  ]
+}
