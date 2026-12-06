@@ -1,0 +1,105 @@
+{
+  "by": "hand",
+  "source_sha256": "afbf209e96cd37460971c86c6a0c2e5c729b6978266ddfa78f97b32698340f22",
+  "entry": [
+    {
+      "action": "say",
+      "text": "진행 줄이 한꺼번에 늦게 도착하는 문제예요.",
+      "target": "text:세 줄을 한꺼번에 받아요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "web과 progress를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web과 progress가 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -N -w \"first=%{time_starttransfer}s total=%{time_total}s\\n\" \"http://$(docker compose port web 80)/\"",
+      "say": "첫 바이트와 끝의 시간을 재며 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "세 줄이 한꺼번에 나왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "first=와 total=이 둘 다 4초쯤이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "nginx가 버퍼에 다 모은 뒤 보냈어요.",
+      "target": "code:proxy_pass http://progress:8080;"
+    },
+    {
+      "action": "patch_code",
+      "before": "        proxy_pass http://progress:8080;\n",
+      "after": "        proxy_pass http://progress:8080;\n        proxy_buffering off;\n",
+      "say": "이 location의 버퍼링을 꺼요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "버퍼링을 끈 설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "새 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -N -w \"first=%{time_starttransfer}s total=%{time_total}s\\n\" \"http://$(docker compose port web 80)/\"",
+      "say": "같은 요청을 다시 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이번에는 줄이 2초 간격으로 하나씩 나왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "first=는 0초대, total=은 여전히 4초쯤이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 4 web",
+      "say": "기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "두 요청 모두 status=200, time=4초예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 버퍼링을 끈다고 앱이 빨라지지 않아요. 도착하는 때만 달라져요.",
+      "target": "text:모든 줄이 오는 데 걸리는 시간은 그대로여도 돼요."
+    }
+  ]
+}

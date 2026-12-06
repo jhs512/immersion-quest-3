@@ -1,0 +1,123 @@
+{
+  "by": "hand",
+  "source_sha256": "ad5862a7ea34076163ca43c864a5b0f679d1b7a16fac6ab84503e6d80210ccbe",
+  "entry": [
+    {
+      "action": "say",
+      "text": "사진 작업의 두 고장을 함께 고치는 문제예요.",
+      "target": "text:resize는 137로 끝나고"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build report",
+      "say": "report 이미지를 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "report가 만들어졌어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build resize",
+      "say": "resize를 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "resize는 FROM 바로 다음이 COPY resize.sh예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up resize",
+      "say": "resize를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "작업 시작 뒤 Killed, code 137이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "먼저 메모리 한도를 256MB로 고쳐요.",
+      "target": "code:mem_limit: 16m"
+    },
+    {
+      "action": "patch_code",
+      "before": "    mem_limit: 16m\n",
+      "after": "    mem_limit: 256m\n",
+      "say": "한도를 256MB로 늘려요.",
+      "file": "compose.yaml"
+    },
+    {
+      "action": "say",
+      "text": "다음은 tools.sh를 먼저 넣게 순서를 바꿔요.",
+      "target": "text:빌드할 때마다 tools.sh 레이어를 report와 따로 만들어요."
+    },
+    {
+      "action": "patch_code",
+      "before": "COPY resize.sh /app/resize.sh\nCOPY tools.sh /app/tools.sh\n",
+      "after": "COPY tools.sh /app/tools.sh\nCOPY resize.sh /app/resize.sh\n",
+      "say": "COPY 두 줄의 순서를 바꿔요.",
+      "file": "resize/Dockerfile"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build report",
+      "say": "report를 다시 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "report는 모두 CACHED예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build resize",
+      "say": "resize를 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "COPY tools.sh 단계에 CACHED가 붙었어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up resize",
+      "say": "resize를 다시 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "작업 완료가 찍혔고 code 0이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker history \"$MQ3_PROJECT-resize\"",
+      "say": "resize의 레이어를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "아래부터 BusyBox, tools.sh, resize.sh 순서예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 한도를 고쳐 137이 사라져도 레이어 문제는 그대로예요. 빌드 출력도 확인해요.",
+      "target": "text:tools.sh 레이어를 report와 함께 쓰게 하세요."
+    }
+  ]
+}
