@@ -1,0 +1,998 @@
+{
+  "schema_version": 2,
+  "id": "lsn_5affa8ce-20ee-4fc6-95f3-1683d0a9e3b7",
+  "revision": "web-reverse-proxy-1",
+  "title": "리버스 프록시 · 앞 서버가 뒤 앱에 다시 요청해요",
+  "description": "앞 서버 nginx가 받은 요청을 뒤의 작은 앱 두 개에 다시 보내는 과정을, 양쪽 기록과 실제 응답으로 확인해요.",
+  "objectives": [
+    "앞 서버가 받은 요청을 뒤 앱에 다시 보내는 과정을 양쪽 기록으로 확인해요.",
+    "앞 서버의 포트와 앱의 포트를 구별해요.",
+    "앞 포트마다 다른 앱으로 요청을 나눠요."
+  ],
+  "sources": [
+    "https://nginx.org/en/docs/beginners_guide.html",
+    "https://nginx.org/en/docs/http/request_processing.html",
+    "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass",
+    "https://nip.io/"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_1f6a9314-ed6a-4909-a0e3-9c7d02d12e56",
+      "title": "리버스 프록시 · 앞 서버가 뒤 앱에 다시 요청해요",
+      "objectives": [
+        "앞 서버가 받은 요청을 뒤 앱에 다시 보내는 과정을 양쪽 기록으로 확인해요.",
+        "앞 서버의 포트와 앱의 포트를 구별해요.",
+        "앞 포트마다 다른 앱으로 요청을 나눠요."
+      ],
+      "units": [
+        {
+          "id": "unt_31957d2a-c981-46ce-9157-96e8ac000de8",
+          "title": "한 앱 앞에 서기",
+          "objectives": [
+            "앞 서버와 뒤 앱의 요청을 구별해요."
+          ],
+          "premise": "주문 앱 app1은 PC에 공개되지 않고, 앞 서버 web만 PC의 빈 포트에 연결돼요. web의 site.conf를 한 줄씩 고치고 양쪽 기록을 읽어요.",
+          "steps": [
+            {
+              "id": "stp_127e2afd-c9fb-4d76-9fdf-708309eedd2e",
+              "objectives": [
+                "리버스 프록시는 받은 요청을 뒤의 앱에 다시 보내고, 앱의 응답을 대신 돌려줘요."
+              ]
+            },
+            {
+              "id": "stp_3af97e39-d381-4592-86f6-c3daca8fcfe5",
+              "objectives": [
+                "앞 서버가 받는 포트와 뒤 앱이 기다리는 포트는 서로 다른 값이에요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_1db47d03-5de6-46df-8c43-78ed08bf22e0",
+          "title": "포트별로 앱 나누기",
+          "objectives": [
+            "앞 포트와 뒤 앱의 짝을 맞춰요."
+          ],
+          "premise": "web이 80과 81 두 포트로 받고, 뒤에는 주문 앱 app1과 예약 앱 app2가 있어요. 두 앱 모두 8080번에서 기다려요.",
+          "steps": [
+            {
+              "id": "stp_fce18427-4b7c-4f50-889b-55f6f8766c50",
+              "objectives": [
+                "앞 서버는 받은 포트에 따라 요청을 서로 다른 앱으로 보낼 수 있어요."
+              ]
+            },
+            {
+              "id": "stp_ab70d6e3-56c9-4ded-abea-c752c8d260e0",
+              "objectives": [
+                "앞 서버의 받는 포트와 뒤 앱의 포트를 각각 확인해 두 경로를 함께 맞춰요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_127e2afd-c9fb-4d76-9fdf-708309eedd2e",
+      "title": "앞 서버가 받은 요청을 앱1에 보내게 하세요",
+      "goal": "새 파일로 시작해요. compose.yaml에는 앞 서버 web(nginx)과 주문 앱 app1이 있어요. PC에 공개된 것은 web의 80번뿐이에요. app1은 컨테이너 안의 8080번에서 기다려요. 이 문제의 컨테이너는 아직 없어요.\n\n지금 web은 www 폴더의 안내 데스크 파일만 보내요. 주문 목록은 app1이 알고 있어요.\n\nPC에서는 app1에 바로 요청할 수 없어요. web이 대신 app1에 요청하게 해야 해요.\n\n**알아두세요**\n\n`proxy_pass http://app1:8080;`은 이 location으로 온 요청을 app1 서비스의 8080번에 다시 보내라는 뜻이에요. app1은 Compose 서비스 이름이라 같은 네트워크의 web에서 찾을 수 있어요. `docker compose exec app1 wget …`은 app1 컨테이너 안에서 자기 자신에게 요청해요. app1의 로그 한 줄은 요청한 쪽의 주소와 응답 상태예요.\n\n**할 일**\n\n1. 터미널에 `docker compose up -d --wait` 명령을 입력하고 Enter를 누르세요. 세 서비스가 아니라 web과 app1 두 서비스가 준비되는지 읽으세요.\n2. 터미널에 `docker compose exec app1 wget -qO- http://127.0.0.1:8080/` 명령을 입력하고 Enter를 누르세요. app1이 자기 안에서 보낸 응답을 읽으세요.\n3. 터미널에 `curl -sS \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. PC에서 web이 보낸 응답을 읽으세요.\n4. 편집기의 site.conf에서 location 안의 root 줄을 app1:8080으로 보내는 proxy_pass 줄로 바꾸세요.\n5. 터미널에 `docker compose exec web nginx -t` 명령을 입력하고 Enter를 누르세요. 문법 검사 결과를 읽으세요.\n6. 터미널에 `docker compose exec web nginx -s reload` 명령을 입력하고 Enter를 누르세요. 설정을 다시 읽게 하세요.\n7. 터미널에 `curl -sS \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. PC에서 받은 응답을 읽으세요.\n8. 터미널에 `docker compose logs --no-log-prefix --tail 3 web` 명령을 입력하고 Enter를 누르세요. web의 기록에서 to= 뒤의 값을 읽으세요.\n9. 터미널에 `docker compose logs --no-log-prefix --tail 3 app1` 명령을 입력하고 Enter를 누르세요. app1의 기록에서 요청한 쪽의 주소를 읽으세요.\n10. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+      "language": "docker",
+      "starter_code": "",
+      "solution": "docker compose up -d --wait\ndocker compose exec app1 wget -qO- http://127.0.0.1:8080/\ndocker compose exec web nginx -t\ndocker compose exec web nginx -s reload\ncurl -sS \"http://$(docker compose port web 80)/\"\ndocker compose logs --no-log-prefix --tail 3 web\ndocker compose logs --no-log-prefix --tail 3 app1",
+      "tests": [],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 앞 서버가 받은 요청을 뒤 앱에 다시 보내는 리버스 프록시를 다뤄요."
+        },
+        {
+          "action": "say",
+          "text": "앞 서버와 앱의 기록을 함께 읽어요. 그다음 앞 포트마다 다른 앱으로 보내요."
+        },
+        {
+          "action": "say",
+          "text": "앞 서버 web이 받은 요청을 뒤의 app1에 다시 보내게 하는 문제예요.",
+          "target": "text:앞 서버가 받은 요청을 앱1에 보내게 하세요#1"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose up -d --wait",
+          "say": "web과 app1을 실행하고 준비를 기다려요.",
+          "target": "#git-demo-terminal",
+          "wait_seconds": 300
+        },
+        {
+          "action": "say",
+          "text": "web과 app1이 준비됐어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec app1 wget -qO- http://127.0.0.1:8080/",
+          "say": "app1 안에서 app1에게 직접 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "앱1: 주문 목록 3건이 와요. 앱은 자기 8080번에서 답해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+          "say": "이번에는 PC에서 web에 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "안내 데스크 파일이 와요. web은 아직 파일만 보내요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "이 root 줄 때문에 web이 파일로 답해요.",
+          "target": "code:root /www;"
+        },
+        {
+          "action": "patch_code",
+          "before": "root /www;",
+          "after": "proxy_pass http://app1:8080;",
+          "say": "root 줄을 app1:8080으로 보내는 proxy_pass로 바꿔요.",
+          "file": "site.conf"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -t",
+          "say": "바꾼 설정을 검사해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "문법이 맞아요. app1이라는 이름도 찾았어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -s reload",
+          "say": "web이 프록시 설정을 읽게 해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "신호를 보냈어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+          "say": "PC에서 같은 주소로 다시 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "앱1: 주문 목록 3건이 왔어요. PC는 여전히 web에만 요청했어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose logs --no-log-prefix --tail 3 web",
+          "say": "앞 서버 web의 기록을 읽어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "마지막 줄의 to=app1:8080이 web이 다시 보낸 곳이에요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose logs --no-log-prefix --tail 3 app1",
+          "say": "app1의 기록도 읽어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "앞 줄은 127.0.0.1, 마지막 줄은 web 컨테이너의 주소예요. 앱1은 web을 손님으로 봤어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. proxy_pass에 localhost를 쓰면 web 자기 자신을 가리켜요. 앱은 서비스 이름으로 찾아요.",
+          "target": "text:같은 네트워크의 web에서 찾을 수 있어요."
+        }
+      ],
+      "docker_images": [
+        "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+      ],
+      "git_terminal": {
+        "initial_history": "uninitialized",
+        "shell": {
+          "step_id": "stp_127e2afd-c9fb-4d76-9fdf-708309eedd2e",
+          "start": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        root /www;\n    }\n}\n",
+              "www/index.html": "안내 데스크: 주문은 앱1이 받아요\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n"
+            },
+            "directories": [
+              "app1",
+              "www"
+            ],
+            "cwd": ""
+          },
+          "demo": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        root /www;\n    }\n}\n",
+              "www/index.html": "안내 데스크: 주문은 앱1이 받아요\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n"
+            },
+            "directories": [
+              "app1",
+              "www"
+            ],
+            "cwd": ""
+          },
+          "goal": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\n",
+              "www/index.html": "안내 데스크: 주문은 앱1이 받아요\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n"
+            },
+            "directories": [
+              "app1",
+              "www"
+            ],
+            "cwd": ""
+          },
+          "commands": [
+            "docker compose exec web nginx -t",
+            "docker compose exec web nginx -s reload",
+            "curl -sS \"http://$(docker compose port web 80)/\"",
+            "docker compose logs --no-log-prefix --tail 3 web",
+            "docker compose logs --no-log-prefix --tail 3 app1"
+          ],
+          "requires_vim": false
+        },
+        "docker": {
+          "compose": {
+            "images": [
+              "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+              "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+            ],
+            "editable": [
+              "site.conf"
+            ],
+            "same_files": [
+              "site.conf",
+              "nginx.conf",
+              "compose.yaml"
+            ],
+            "checks": [
+              {
+                "kind": "running",
+                "service": "web"
+              },
+              {
+                "kind": "running",
+                "service": "app1"
+              },
+              {
+                "kind": "http",
+                "service": "web",
+                "port": 80,
+                "has": "앱1: 주문 목록 3건"
+              },
+              {
+                "kind": "logs",
+                "service": "web",
+                "has": [
+                  "host=127.0.0.1 server= port=80 \"GET / HTTP/1.1\" status=200 to=app1:8080"
+                ]
+              },
+              {
+                "kind": "logs",
+                "service": "app1",
+                "has": [
+                  "response:200"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "stp_3af97e39-d381-4592-86f6-c3daca8fcfe5",
+      "title": "앞 서버가 앱1이 기다리는 포트로 보내게 하세요",
+      "goal": "새 파일로 시작해요. web과 app1은 앞 문제와 같아요. site.conf의 proxy_pass는 app1의 80번으로 보내요. 이 문제의 컨테이너는 아직 없어요.\n\nweb은 80번에서 받아요. 그래서 app1도 80번이라고 생각하고 설정했어요.\n\n**알아두세요**\n\n502 Bad Gateway는 앞 서버가 요청은 받았지만 뒤 앱에게서 올바른 응답을 받지 못했다는 뜻이에요. nginx의 error 기록은 그 이유를 한 줄로 남겨요. app1은 컨테이너 안의 8080번에서 기다려요.\n\n**할 일**\n\n1. 터미널에 `docker compose up -d --wait` 명령을 입력하고 Enter를 누르세요. 서비스가 준비될 때까지 기다리세요.\n2. 터미널에 `curl -sSi \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. 첫 줄의 상태 코드를 읽으세요.\n3. 터미널에 `docker compose logs --no-log-prefix --tail 3 web` 명령을 입력하고 Enter를 누르세요. error 줄에서 연결하려던 주소를 읽으세요.\n4. 편집기의 site.conf에서 proxy_pass가 app1이 기다리는 포트로 보내게 고치세요.\n5. 터미널에 `docker compose exec web nginx -t` 명령을 입력하고 Enter를 누르세요. 문법 검사 결과를 읽으세요.\n6. 터미널에 `docker compose exec web nginx -s reload` 명령을 입력하고 Enter를 누르세요. 설정을 다시 읽게 하세요.\n7. 터미널에 `curl -sSi \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. 상태 코드와 본문을 읽으세요.\n8. 터미널에 `docker compose logs --no-log-prefix --tail 3 web` 명령을 입력하고 Enter를 누르세요. web의 기록에서 to= 뒤의 값을 읽으세요.\n9. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+      "language": "docker",
+      "starter_code": "",
+      "solution": "docker compose up -d --wait\ndocker compose exec web nginx -t\ndocker compose exec web nginx -s reload\ncurl -sSi \"http://$(docker compose port web 80)/\"\ndocker compose logs --no-log-prefix --tail 3 web",
+      "tests": [],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "앞 서버의 포트와 앱의 포트를 같은 값으로 착각한 문제예요.",
+          "target": "text:앞 서버가 앱1이 기다리는 포트로 보내게 하세요#1"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose up -d --wait",
+          "say": "이 설정으로 web과 app1을 실행해요.",
+          "target": "#git-demo-terminal",
+          "wait_seconds": 300
+        },
+        {
+          "action": "say",
+          "text": "두 서비스가 준비됐어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sSi \"http://$(docker compose port web 80)/\"",
+          "say": "PC에서 web에 요청하고 상태 코드를 봐요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "502 Bad Gateway예요. web은 받았지만 app1에게서 답을 못 받았어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose logs --no-log-prefix --tail 3 web",
+          "say": "실패한 요청의 web 기록을 읽어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "Connection refused와 app1의 80번 주소가 보여요. 그 포트에서 기다리는 앱이 없어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "여기 적힌 80은 web의 포트를 옮겨 적은 값이에요.",
+          "target": "code:proxy_pass http://app1:80;"
+        },
+        {
+          "action": "patch_code",
+          "before": "proxy_pass http://app1:80;",
+          "after": "proxy_pass http://app1:8080;",
+          "say": "app1이 실제로 기다리는 8080으로 바꿔요.",
+          "file": "site.conf"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -t",
+          "say": "설정을 검사해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "문법이 맞아요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -s reload",
+          "say": "고친 포트를 web이 읽게 해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "신호를 보냈어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sSi \"http://$(docker compose port web 80)/\"",
+          "say": "같은 요청을 보내요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "200 OK와 앱1의 주문 목록이 왔어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose logs --no-log-prefix --tail 3 web",
+          "say": "web의 기록을 다시 읽어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "마지막 줄이 status=200, to=app1:8080이에요. PC 쪽 주소와 web의 80번은 그대로예요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 앱에 맞춘다고 web의 listen까지 8080으로 바꾸면 PC에 연결된 80번이 비어요.",
+          "target": "text:web은 80번에서 받아요."
+        }
+      ],
+      "docker_images": [
+        "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+      ],
+      "git_terminal": {
+        "initial_history": "uninitialized",
+        "shell": {
+          "step_id": "stp_3af97e39-d381-4592-86f6-c3daca8fcfe5",
+          "start": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:80;\n    }\n}\n",
+              "www/index.html": "안내 데스크: 주문은 앱1이 받아요\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n"
+            },
+            "directories": [
+              "app1",
+              "www"
+            ],
+            "cwd": ""
+          },
+          "demo": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:80;\n    }\n}\n",
+              "www/index.html": "안내 데스크: 주문은 앱1이 받아요\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n"
+            },
+            "directories": [
+              "app1",
+              "www"
+            ],
+            "cwd": ""
+          },
+          "goal": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\n",
+              "www/index.html": "안내 데스크: 주문은 앱1이 받아요\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n"
+            },
+            "directories": [
+              "app1",
+              "www"
+            ],
+            "cwd": ""
+          },
+          "commands": [
+            "docker compose exec web nginx -t",
+            "docker compose exec web nginx -s reload",
+            "curl -sSi \"http://$(docker compose port web 80)/\"",
+            "docker compose logs --no-log-prefix --tail 3 web"
+          ],
+          "requires_vim": false
+        },
+        "docker": {
+          "compose": {
+            "images": [
+              "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+              "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+            ],
+            "editable": [
+              "site.conf"
+            ],
+            "same_files": [
+              "site.conf",
+              "nginx.conf",
+              "compose.yaml"
+            ],
+            "checks": [
+              {
+                "kind": "running",
+                "service": "web"
+              },
+              {
+                "kind": "running",
+                "service": "app1"
+              },
+              {
+                "kind": "http",
+                "service": "web",
+                "port": 80,
+                "has": "앱1: 주문 목록 3건"
+              },
+              {
+                "kind": "logs",
+                "service": "web",
+                "has": [
+                  "host=127.0.0.1 server= port=80 \"GET / HTTP/1.1\" status=200 to=app1:8080"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "stp_fce18427-4b7c-4f50-889b-55f6f8766c50",
+      "title": "81번으로 온 요청을 앱2에 보내세요",
+      "goal": "새 파일로 시작해요. web은 80과 81 두 포트를 PC의 빈 포트에 연결하고, 뒤에는 app1(주문)과 app2(예약)가 있어요. 두 앱 모두 컨테이너 안의 8080번에서 기다려요. 이 문제의 컨테이너는 아직 없어요.\n\n81번 사이트를 복사해 만들면서 보낼 앱을 바꾸지 않았어요. 81번으로 온 예약 요청이 주문 앱으로 가요.\n\n**알아두세요**\n\nserver 블록마다 받는 포트(listen)와 보낼 앱(proxy_pass)이 있어요. 두 앱의 포트가 둘 다 8080이어도 서비스 이름이 다르면 서로 다른 컨테이너예요.\n\n**할 일**\n\n1. 터미널에 `docker compose up -d --wait` 명령을 입력하고 Enter를 누르세요. 서비스가 준비될 때까지 기다리세요.\n2. 터미널에 `curl -sS \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. 80번의 응답을 읽으세요.\n3. 터미널에 `curl -sS \"http://$(docker compose port web 81)/\"` 명령을 입력하고 Enter를 누르세요. 81번의 응답을 읽으세요.\n4. 편집기의 site.conf에서 81번 사이트의 proxy_pass가 app2로 보내게 고치세요.\n5. 터미널에 `docker compose exec web nginx -t` 명령을 입력하고 Enter를 누르세요. 문법 검사 결과를 읽으세요.\n6. 터미널에 `docker compose exec web nginx -s reload` 명령을 입력하고 Enter를 누르세요. 설정을 다시 읽게 하세요.\n7. 터미널에 `curl -sS \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. 80번의 응답이 그대로인지 읽으세요.\n8. 터미널에 `curl -sS \"http://$(docker compose port web 81)/\"` 명령을 입력하고 Enter를 누르세요. 81번의 응답을 읽으세요.\n9. 터미널에 `docker compose logs --no-log-prefix --tail 3 app2` 명령을 입력하고 Enter를 누르세요. app2가 받은 요청의 기록을 읽으세요.\n10. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+      "language": "docker",
+      "starter_code": "",
+      "solution": "docker compose up -d --wait\ndocker compose exec web nginx -t\ndocker compose exec web nginx -s reload\ncurl -sS \"http://$(docker compose port web 80)/\"\ncurl -sS \"http://$(docker compose port web 81)/\"\ndocker compose logs --no-log-prefix --tail 3 app2",
+      "tests": [],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "앞 포트 두 개를 서로 다른 앱에 연결하는 문제예요.",
+          "target": "text:81번으로 온 요청을 앱2에 보내세요#1"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose up -d --wait",
+          "say": "web과 두 앱을 실행해요.",
+          "target": "#git-demo-terminal",
+          "wait_seconds": 300
+        },
+        {
+          "action": "say",
+          "text": "세 서비스가 준비됐어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+          "say": "80번에 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "앱1: 주문 목록이에요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+          "say": "81번에도 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "81번도 주문 목록이에요. 예약 목록이 와야 해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "81번 사이트도 app1로 보내고 있어요.",
+          "target": "code:proxy_pass http://app1:8080;#2"
+        },
+        {
+          "action": "patch_code",
+          "before": "listen 81;\n    location / {\n        proxy_pass http://app1:8080;",
+          "after": "listen 81;\n    location / {\n        proxy_pass http://app2:8080;",
+          "say": "81번 사이트가 app2로 보내게 바꿔요.",
+          "file": "site.conf"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -t",
+          "say": "설정을 검사해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "문법이 맞아요. app2라는 이름도 찾았어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -s reload",
+          "say": "두 사이트의 새 설정을 반영해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "신호를 보냈어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+          "say": "80번을 다시 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "그대로 주문 목록이에요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+          "say": "81번을 다시 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "앱2: 예약 목록 2건이 왔어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose logs --no-log-prefix --tail 3 app2",
+          "say": "app2의 기록을 읽어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "web 컨테이너 주소에서 온 요청에 200으로 답했어요. 앞 포트가 앱을 골랐어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 81번이니 앱도 8081일 거라고 짐작하면 안 돼요. 앱 포트는 앱이 기다리는 값이에요.",
+          "target": "text:두 앱 모두 컨테이너 안의 8080번에서 기다려요."
+        }
+      ],
+      "docker_images": [
+        "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+      ],
+      "git_terminal": {
+        "initial_history": "uninitialized",
+        "shell": {
+          "step_id": "stp_fce18427-4b7c-4f50-889b-55f6f8766c50",
+          "start": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\", \"127.0.0.1::81\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n  app2:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app2:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\nserver {\n    listen 81;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n",
+              "app2/index.html": "앱2: 예약 목록 2건\n"
+            },
+            "directories": [
+              "app1",
+              "app2"
+            ],
+            "cwd": ""
+          },
+          "demo": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\", \"127.0.0.1::81\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n  app2:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app2:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\nserver {\n    listen 81;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n",
+              "app2/index.html": "앱2: 예약 목록 2건\n"
+            },
+            "directories": [
+              "app1",
+              "app2"
+            ],
+            "cwd": ""
+          },
+          "goal": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\", \"127.0.0.1::81\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n  app2:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app2:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\nserver {\n    listen 81;\n    location / {\n        proxy_pass http://app2:8080;\n    }\n}\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n",
+              "app2/index.html": "앱2: 예약 목록 2건\n"
+            },
+            "directories": [
+              "app1",
+              "app2"
+            ],
+            "cwd": ""
+          },
+          "commands": [
+            "docker compose exec web nginx -t",
+            "docker compose exec web nginx -s reload",
+            "curl -sS \"http://$(docker compose port web 80)/\"",
+            "curl -sS \"http://$(docker compose port web 81)/\"",
+            "docker compose logs --no-log-prefix --tail 3 app2"
+          ],
+          "requires_vim": false
+        },
+        "docker": {
+          "compose": {
+            "images": [
+              "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+              "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+            ],
+            "editable": [
+              "site.conf"
+            ],
+            "same_files": [
+              "site.conf",
+              "nginx.conf",
+              "compose.yaml"
+            ],
+            "checks": [
+              {
+                "kind": "running",
+                "service": "web"
+              },
+              {
+                "kind": "running",
+                "service": "app2"
+              },
+              {
+                "kind": "http",
+                "service": "web",
+                "port": 80,
+                "has": "앱1: 주문 목록 3건"
+              },
+              {
+                "kind": "http",
+                "service": "web",
+                "port": 81,
+                "has": "앱2: 예약 목록 2건"
+              },
+              {
+                "kind": "logs",
+                "service": "web",
+                "has": [
+                  "host=127.0.0.1 server= port=81 \"GET / HTTP/1.1\" status=200 to=app2:8080"
+                ]
+              },
+              {
+                "kind": "logs",
+                "service": "app2",
+                "has": [
+                  "response:200"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "stp_ab70d6e3-56c9-4ded-abea-c752c8d260e0",
+      "title": "앞 포트 두 개를 각자의 앱에 연결하세요",
+      "goal": "새 파일로 시작해요. web은 80과 81을 PC의 빈 포트에 연결하고, app1과 app2는 컨테이너 안의 8080번에서 기다려요. 이 문제의 컨테이너는 아직 없어요.\n\n80번은 주문 앱(app1), 81번은 예약 앱(app2)의 응답을 보내야 해요. 설정에 잘못된 곳이 두 군데 있어요.\n\n**알아두세요**\n\n먼저 두 포트에 요청해 어느 쪽이 어떻게 실패하는지 보세요. 상태 코드와 web의 기록이 각각 다른 원인을 가리켜요.\n\n**할 일**\n\n1. 터미널에 `docker compose up -d --wait` 명령을 입력하고 Enter를 누르세요. 서비스가 준비될 때까지 기다리세요.\n2. 터미널에 `curl -sSi \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. 80번의 상태 코드를 읽으세요.\n3. 터미널에 `curl -sS \"http://$(docker compose port web 81)/\"` 명령을 입력하고 Enter를 누르세요. 81번의 결과를 읽으세요.\n4. 편집기의 site.conf에서 80번 사이트가 app1이 기다리는 포트로 보내게 고치세요.\n5. 같은 파일에서 app2로 보내는 사이트가 81번에서 받게 고치세요.\n6. 터미널에 `docker compose exec web nginx -t` 명령을 입력하고 Enter를 누르세요. 문법 검사 결과를 읽으세요.\n7. 터미널에 `docker compose exec web nginx -s reload` 명령을 입력하고 Enter를 누르세요. 설정을 다시 읽게 하세요.\n8. 터미널에 `curl -sSi \"http://$(docker compose port web 80)/\"` 명령을 입력하고 Enter를 누르세요. 80번의 상태 코드와 본문을 읽으세요.\n9. 터미널에 `curl -sS \"http://$(docker compose port web 81)/\"` 명령을 입력하고 Enter를 누르세요. 81번의 응답을 읽으세요.\n10. 터미널에 `docker compose logs --no-log-prefix --tail 3 web` 명령을 입력하고 Enter를 누르세요. web의 기록에서 port=와 to= 값을 읽으세요.\n11. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+      "language": "docker",
+      "starter_code": "",
+      "solution": "docker compose up -d --wait\ndocker compose exec web nginx -t\ndocker compose exec web nginx -s reload\ncurl -sSi \"http://$(docker compose port web 80)/\"\ncurl -sS \"http://$(docker compose port web 81)/\"\ndocker compose logs --no-log-prefix --tail 3 web",
+      "tests": [],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "두 앞 포트가 각자의 앱에 가도록 두 곳을 고치는 마지막 문제예요.",
+          "target": "text:앞 포트 두 개를 각자의 앱에 연결하세요#1"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose up -d --wait",
+          "say": "마지막 문제의 세 서비스를 실행해요.",
+          "target": "#git-demo-terminal",
+          "wait_seconds": 300
+        },
+        {
+          "action": "say",
+          "text": "세 서비스가 준비됐어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sSi \"http://$(docker compose port web 80)/\"",
+          "say": "80번에 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "502예요. 80번 사이트가 app1의 엉뚱한 포트로 보내요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+          "say": "81번에도 요청해요.",
+          "target": "#git-demo-terminal",
+          "fails": true
+        },
+        {
+          "action": "say",
+          "text": "81번은 응답 없이 끊겨요. 81번에서 받는 사이트가 없어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "patch_code",
+          "before": "proxy_pass http://app1:80;",
+          "after": "proxy_pass http://app1:8080;",
+          "say": "app1이 기다리는 8080으로 바꿔요.",
+          "file": "site.conf"
+        },
+        {
+          "action": "say",
+          "text": "두 번째 사이트는 app2로 보내지만 80번에서 받아요.",
+          "target": "code:listen 80;#2"
+        },
+        {
+          "action": "patch_code",
+          "before": "listen 80;\n    location / {\n        proxy_pass http://app2:8080;",
+          "after": "listen 81;\n    location / {\n        proxy_pass http://app2:8080;",
+          "say": "두 번째 사이트가 81번에서 받게 해요.",
+          "file": "site.conf"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -t",
+          "say": "설정을 검사해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "문법이 맞아요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose exec web nginx -s reload",
+          "say": "두 곳을 고친 설정을 반영해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "신호를 보냈어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sSi \"http://$(docker compose port web 80)/\"",
+          "say": "80번에 다시 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "200 OK와 주문 목록이에요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+          "say": "81번에 요청해요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "예약 목록이 왔어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "bash_command",
+          "command": "docker compose logs --no-log-prefix --tail 3 web",
+          "say": "두 요청이 남긴 web의 기록을 읽어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
+          "text": "port=80은 app1:8080, port=81은 app2:8080으로 갔어요.",
+          "target": "#git-demo-terminal"
+        }
+      ],
+      "docker_images": [
+        "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+      ],
+      "git_terminal": {
+        "initial_history": "uninitialized",
+        "shell": {
+          "step_id": "stp_ab70d6e3-56c9-4ded-abea-c752c8d260e0",
+          "start": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\", \"127.0.0.1::81\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n  app2:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app2:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:80;\n    }\n}\nserver {\n    listen 80;\n    location / {\n        proxy_pass http://app2:8080;\n    }\n}\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n",
+              "app2/index.html": "앱2: 예약 목록 2건\n"
+            },
+            "directories": [
+              "app1",
+              "app2"
+            ],
+            "cwd": ""
+          },
+          "demo": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\", \"127.0.0.1::81\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n  app2:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app2:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:80;\n    }\n}\nserver {\n    listen 80;\n    location / {\n        proxy_pass http://app2:8080;\n    }\n}\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n",
+              "app2/index.html": "앱2: 예약 목록 2건\n"
+            },
+            "directories": [
+              "app1",
+              "app2"
+            ],
+            "cwd": ""
+          },
+          "goal": {
+            "files": {
+              "compose.yaml": "services:\n  web:\n    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\n    ports: [\"127.0.0.1::80\", \"127.0.0.1::81\"]\n    environment: [NGINX_ENTRYPOINT_QUIET_LOGS=1]\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - .:/lab:ro\n      - ./www:/www:ro\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-s\", \"/var/run/nginx.pid\"]\n      interval: 1s\n      timeout: 1s\n      retries: 20\n  app1:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app1:/www:ro\n  app2:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    command: [\"httpd\", \"-f\", \"-v\", \"-p\", \"8080\", \"-h\", \"/www\"]\n    volumes:\n      - ./app2:/www:ro\n",
+              "nginx.conf": "# 준비된 기본 설정이에요. 고치지 않아요.\n# 실습 폴더의 파일을 읽을 수 있게 root로 실행해요.\nuser root;\nevents {}\nhttp {\n    include /etc/nginx/mime.types;\n    charset utf-8;\n    # 요청마다 한 줄: 받은 이름, 고른 서버, 받은 포트, 요청, 상태, 전달한 앱\n    log_format mq 'host=$host server=$server_name port=$server_port \"$request\" status=$status to=$proxy_host';\n    access_log /dev/stdout mq;\n    # 뒤 앱에 연결이 안 되면 2초 안에 포기해요.\n    proxy_connect_timeout 2s;\n    # 실습 폴더(/lab)의 site.conf를 읽어요.\n    include /lab/site.conf;\n}\n",
+              "site.conf": "server {\n    listen 80;\n    location / {\n        proxy_pass http://app1:8080;\n    }\n}\nserver {\n    listen 81;\n    location / {\n        proxy_pass http://app2:8080;\n    }\n}\n",
+              "app1/index.html": "앱1: 주문 목록 3건\n",
+              "app2/index.html": "앱2: 예약 목록 2건\n"
+            },
+            "directories": [
+              "app1",
+              "app2"
+            ],
+            "cwd": ""
+          },
+          "commands": [
+            "docker compose exec web nginx -t",
+            "docker compose exec web nginx -s reload",
+            "curl -sSi \"http://$(docker compose port web 80)/\"",
+            "curl -sS \"http://$(docker compose port web 81)/\"",
+            "docker compose logs --no-log-prefix --tail 3 web"
+          ],
+          "requires_vim": false
+        },
+        "docker": {
+          "compose": {
+            "images": [
+              "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+              "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+            ],
+            "editable": [
+              "site.conf"
+            ],
+            "same_files": [
+              "site.conf",
+              "nginx.conf",
+              "compose.yaml"
+            ],
+            "checks": [
+              {
+                "kind": "running",
+                "service": "web"
+              },
+              {
+                "kind": "running",
+                "service": "app1"
+              },
+              {
+                "kind": "running",
+                "service": "app2"
+              },
+              {
+                "kind": "http",
+                "service": "web",
+                "port": 80,
+                "has": "앱1: 주문 목록 3건"
+              },
+              {
+                "kind": "http",
+                "service": "web",
+                "port": 81,
+                "has": "앱2: 예약 목록 2건"
+              },
+              {
+                "kind": "logs",
+                "service": "web",
+                "has": [
+                  "host=127.0.0.1 server= port=80 \"GET / HTTP/1.1\" status=200 to=app1:8080",
+                  "host=127.0.0.1 server= port=81 \"GET / HTTP/1.1\" status=200 to=app2:8080"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "learning_strategy": "먼저 터미널에서 요청을 보내 실제 응답과 nginx 기록을 봐요. 원인을 찾은 뒤 site.conf 한 곳만 고치고, 설정을 검사·반영한 다음 같은 요청으로 다시 확인해요."
+}

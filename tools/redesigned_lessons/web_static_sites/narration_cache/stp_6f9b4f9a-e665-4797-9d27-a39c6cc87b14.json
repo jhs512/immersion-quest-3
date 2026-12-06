@@ -1,0 +1,109 @@
+{
+  "by": "hand",
+  "source_sha256": "b770c3c9e3604979be84d995b77373a5b7749f2e3c0fc88926a3647ac40fc22b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "포트와 경로, 두 규칙을 함께 맞추는 마지막 문제예요.",
+      "target": "text:2관에서는 /map 주소로 지도를 보여 줘야 해요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "마지막 문제의 web을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번 포트로 요청해요.",
+      "target": "#git-demo-terminal",
+      "fails": true
+    },
+    {
+      "action": "say",
+      "text": "81번은 응답 없이 끊겨요. 2관도 80번을 받고 있어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "patch_code",
+      "before": "listen 80;\n    root /www/hall2;",
+      "after": "listen 81;\n    root /www/hall2;",
+      "say": "2관 사이트의 listen을 81로 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "say",
+      "text": "2관의 try_files는 아직 $uri.html을 찾지 않아요.",
+      "target": "code:try_files $uri $uri/ =404;#2"
+    },
+    {
+      "action": "patch_code",
+      "before": "root /www/hall2;\n    try_files $uri $uri/ =404;",
+      "after": "root /www/hall2;\n    try_files $uri $uri/ $uri.html =404;",
+      "say": "2관에서도 $uri.html을 찾게 해요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "바꾼 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "80번을 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "1관 안내예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번을 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "2관 안내예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 81)/map\"",
+      "say": "81번의 /map을 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "200 OK와 2관 지도가 왔어요. 포트로 사이트를, 경로로 파일을 골랐어요.",
+      "target": "#git-demo-terminal"
+    }
+  ]
+}

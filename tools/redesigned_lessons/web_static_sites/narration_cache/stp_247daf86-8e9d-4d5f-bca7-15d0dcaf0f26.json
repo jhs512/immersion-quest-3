@@ -1,0 +1,107 @@
+{
+  "by": "hand",
+  "source_sha256": "98277ef43b2806c4a6dcb20ef2df0ba99cb3c6843f10811d7a421b422d9ce739",
+  "entry": [
+    {
+      "action": "say",
+      "text": "한 웹서버에 사이트 두 개를 두고 포트로 나누는 문제예요.",
+      "target": "text:2관은 81번 포트로 받아야 해요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "두 포트를 연결한 web을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "80번 포트로 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "1관 안내예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번 포트로도 요청해요.",
+      "target": "#git-demo-terminal",
+      "fails": true
+    },
+    {
+      "action": "say",
+      "text": "curl 오류예요. 81번에서 받는 nginx 사이트가 없어 응답이 오지 않았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "2관 사이트도 80번을 받고 있어요.",
+      "target": "code:listen 80;#2"
+    },
+    {
+      "action": "patch_code",
+      "before": "listen 80;\n    root /www/hall2;",
+      "after": "listen 81;\n    root /www/hall2;",
+      "say": "2관 사이트의 listen을 81로 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "nginx가 새 설정을 읽게 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "80번을 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "그대로 1관 안내예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번을 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "2관 안내가 왔어요. 같은 웹서버가 받은 포트로 사이트를 골랐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. listen을 8081처럼 아무 포트로 바꾸면 안 돼요. compose.yaml이 PC에 연결한 포트는 80과 81뿐이에요.",
+      "target": "text:web의 80과 81 두 포트"
+    }
+  ]
+}

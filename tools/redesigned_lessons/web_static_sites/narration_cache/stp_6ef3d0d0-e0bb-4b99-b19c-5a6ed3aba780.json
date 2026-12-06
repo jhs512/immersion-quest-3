@@ -1,0 +1,95 @@
+{
+  "by": "hand",
+  "source_sha256": "1d0e50e855ea3789f20a7144143f5c0400616429014aedfd3d8843b8118d120a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "이번에는 페이지가 아니라 설정의 root를 바꿔요.",
+      "target": "text:페이지가 아니라 설정을 바꾸는 문제예요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "last-week 설정으로 web을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "지금 안내를 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "지난주 안내가 와요. root가 last-week 폴더거든요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "site.conf의 이 줄이 응답할 폴더를 정해요.",
+      "target": "code:root /www/last-week;"
+    },
+    {
+      "action": "patch_code",
+      "before": "root /www/last-week;",
+      "after": "root /www/this-week;",
+      "say": "root를 this-week 폴더로 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "파일을 저장한 직후 같은 요청을 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "아직 지난주 안내예요. nginx는 시작할 때 읽은 설정을 그대로 써요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "바꾼 설정의 문법을 먼저 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "syntax is ok와 test is successful이 나왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "이제 nginx에게 설정을 다시 읽게 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "signal process started는 신호를 보냈다는 뜻이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "같은 요청을 다시 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이번 주 안내가 왔어요. 컨테이너를 다시 만들지 않았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 파일만 저장하고 요청하면 옛 설정의 응답을 보고 고친 게 틀렸다고 오해하기 쉬워요.",
+      "target": "text:nginx는 설정 파일을 시작할 때 한 번 읽어요."
+    }
+  ]
+}

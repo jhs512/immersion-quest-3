@@ -1,0 +1,141 @@
+{
+  "by": "hand",
+  "source_sha256": "adf4d8d9a18fca27cb556de108943e292af7881454b2fc45a1681d66563d6ce2",
+  "entry": [
+    {
+      "action": "say",
+      "text": "이름별 분배에 숨은 고장 두 개를 증상으로 찾아 고치는 마지막 문제예요.",
+      "target": "text:설정에 고장이 두 군데 있어요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "마지막 문제의 서비스를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "세 서비스가 떴어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi -H \"Host: app1-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app1 이름도 다시 확인해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "502예요. 주문 앱 연결에서 실패했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app2 이름도 요청해 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "「등록되지 않은 이름이에요」가 와요. 기본 서버가 받았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "고장 난 두 요청의 web 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app1 줄은 to=app1이고 오류 줄 끝은 :80이에요. app2 줄은 server=가 비어 있어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "patch_code",
+      "before": "proxy_pass http://app1:80;",
+      "after": "proxy_pass http://app1:8080;",
+      "say": "주문 앱이 기다리는 8080으로 고쳐요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "say",
+      "text": "예약 앱 사이트의 이름은 ap2로 적혀 있어요.",
+      "target": "code:server_name ap2-127-0-0-1.nip.io;"
+    },
+    {
+      "action": "patch_code",
+      "before": "server_name ap2-127-0-0-1.nip.io;",
+      "after": "server_name app2-127-0-0-1.nip.io;",
+      "say": "예약 앱 사이트의 이름을 바로잡아요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "두 곳을 고친 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app1-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "고친 뒤 app1 이름부터 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "주문 목록이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "이어서 app2 이름으로 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "예약 목록이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: shop-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "shop 이름으로 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "기본 서버의 안내 그대로예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "고친 뒤 세 요청의 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "세 줄의 server와 to가 이름마다 맞게 갈렸어요.",
+      "target": "#git-demo-terminal"
+    }
+  ]
+}
