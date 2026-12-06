@@ -5,7 +5,7 @@
   "course": "자바 백엔드 과정",
   "audience": "이미지와 컨테이너, Compose·DB 수업을 마치고 컨테이너가 쓰는 자원과 이미지 크기를 다루고 싶은 학습자",
   "objectives": [
-    "메모리 한도를 넘은 컨테이너가 종료 코드 137(OOMKilled)로 끝나는 것을 보고, 한도를 고치거나 한 번에 쓰는 양을 줄여 끝까지 돌게 해요.",
+    "메모리 한도를 넘은 컨테이너가 종료 코드 137과 커널의 oom_kill 기록으로 끝나는 것을 보고, 한도를 고치거나 한 번에 쓰는 양을 줄여 끝까지 돌게 해요.",
     "CPU 한도는 컨테이너를 끝내지 않고 같은 일을 느리게 한다는 것을 걸린 시간으로 비교해요.",
     "같은 베이스와 같은 순서의 단계로 이미지 레이어를 함께 쓰게 하고, docker history와 빌드의 CACHED로 확인해요."
   ],
@@ -14,7 +14,7 @@
     "Dockerfile의 COPY·RUN이 레이어를 만들고 빌드 출력의 CACHED가 캐시를 뜻한다는 것을 알아요(이미지와 컨테이너 수업)."
   ],
   "scope": [
-    "mem_limit와 OOM 종료(종료 코드 137, OOMKilled), 한도 안에서 일하도록 한 번에 쓰는 메모리 줄이기",
+    "mem_limit와 OOM 종료(종료 코드 137, 커널의 oom_kill 기록), 한도 안에서 일하도록 한 번에 쓰는 메모리 줄이기",
     "cpus 한도와 걸린 시간",
     "같은 FROM의 베이스 레이어 공유, 같은 순서의 단계로 위 레이어까지 공유하기(docker history, CACHED)"
   ],
@@ -52,7 +52,7 @@
       "url": "https://docs.docker.com/engine/containers/resource_constraints/",
       "checked_at": "2026-12-07",
       "finding": "메모리 한도(--memory)를 넘으면 커널이 컨테이너의 프로세스를 끝내요(OOM). --cpus는 CPU를 쓸 수 있는 몫을 정하고, 넘으면 실행을 늦춰요.",
-      "certainty": "Docker 공식 문서와 실제 Docker Desktop·Linux에서 종료 코드 137, OOMKilled true, 걸린 시간을 대조해요."
+      "certainty": "Docker 공식 문서와 실제 Docker Desktop·Linux에서 종료 코드 137, 커널 기록의 oom_kill, 걸린 시간을 대조해요."
     },
     {
       "url": "https://docs.docker.com/reference/compose-file/services/#mem_limit",
@@ -85,7 +85,7 @@
           "id": "unt_c32ff0e6-fd1f-472a-a29c-bf69e33fd860",
           "title": "한도를 넘으면 끝나요",
           "objectives": [
-            "137과 OOMKilled를 읽고, 한도를 고치거나 한 번에 쓰는 양을 줄여요."
+            "137과 oom_kill 기록을 읽고, 한도를 고치거나 한 번에 쓰는 양을 줄여요."
           ],
           "premise": "사진 작업 job은 사진 64MB를 메모리에 올려 처리해요. compose.yaml의 mem_limit가 이 작업이 쓸 수 있는 메모리예요.",
           "steps": [
@@ -93,16 +93,16 @@
               "id": "stp_35b3b2e5-c962-4b8e-b6d2-e787168e599c",
               "title": "사진 작업이 끝까지 돌게 메모리 한도를 고치세요",
               "objectives": [
-                "메모리 한도를 넘은 컨테이너는 커널이 바로 끝내요. 종료 코드는 137이고 OOMKilled가 true예요."
+                "메모리 한도를 넘은 컨테이너는 커널이 바로 끝내요. 종료 코드는 137이고 커널 기록에 oom_kill이 남아요."
               ],
-              "core_flow": "시작 상태: 새 파일로 시작해요. compose.yaml에는 사진 작업 job 하나가 있어요. job은 job.sh를 실행해 사진 64MB를 한 번에 메모리에 올려요. 이 문제의 컨테이너는 아직 없어요.\n관찰: 종료 코드, ps의 STATUS, inspect의 OOMKilled\n바꾸는 것: mem_limit 값\n성공 조건: 지금 compose.yaml의 메모리 한도 안에서 job이 작업 완료를 찍고 종료 코드 0으로 끝났어요.\n해설: 수정 전 실행 → 결과 읽기 → 고칠 곳 수정 → 재실행 비교.",
+              "core_flow": "시작 상태: 새 파일로 시작해요. compose.yaml에는 사진 작업 job 하나가 있어요. job은 job.sh를 실행해 사진 64MB를 한 번에 메모리에 올려요. 이 문제의 컨테이너는 아직 없어요.\n관찰: 종료 코드, ps의 STATUS, 커널 기록의 oom_kill\n바꾸는 것: mem_limit 값\n성공 조건: 지금 compose.yaml의 메모리 한도 안에서 job이 작업 완료를 찍고 종료 코드 0으로 끝났어요.\n해설: 수정 전 실행 → 결과 읽기 → 고칠 곳 수정 → 재실행 비교.",
               "complexity": {
                 "prerequisite_experience": "Compose로 컨테이너를 실행하고 종료 상태(Exited)를 읽어 봤어요.",
                 "new_concepts": [
-                  "메모리 한도(mem_limit)와 OOM 종료: 종료 코드 137, OOMKilled"
+                  "메모리 한도(mem_limit)와 OOM 종료: 종료 코드 137, 커널의 oom_kill 기록"
                 ],
                 "changed_condition": "mem_limit 값",
-                "observable_evidence": "종료 코드, ps의 STATUS, inspect의 OOMKilled",
+                "observable_evidence": "종료 코드, ps의 STATUS, 커널 기록의 oom_kill",
                 "learner_edited_lines": 1,
                 "new_external_services": 0
               }
@@ -240,7 +240,7 @@
               "id": "stp_5183b46b-e5cb-4eb9-b078-b0ae7a97e2f9",
               "title": "사진 작업이 끝까지 돌고 도구 레이어를 함께 쓰게 두 곳을 고치세요",
               "objectives": [
-                "종료 코드·OOMKilled와 빌드의 CACHED·레이어 순서를 각각 읽어 메모리 한도와 레이어 순서를 함께 고쳐요."
+                "종료 코드·oom_kill 기록과 빌드의 CACHED·레이어 순서를 각각 읽어 메모리 한도와 레이어 순서를 함께 고쳐요."
               ],
               "core_flow": "시작 상태: 새 파일로 시작해요. report와 resize가 같은 busybox에서 시작해요. resize는 사진 64MB를 한 번에 메모리에 올려요. 편집기에는 compose.yaml과 resize/Dockerfile이 있어요. 고칠 곳은 두 파일에 하나씩이에요.\n관찰: 종료 코드, 빌드의 CACHED, docker history의 순서\n바꾸는 것: mem_limit 값과 resize/Dockerfile의 COPY 순서\n성공 조건: resize가 메모리 한도 안에서 작업 완료까지 갔고, report와 같은 순서로 쌓여 tools.sh 레이어를 함께 써요.\n해설: 수정 전 실행 → 결과 읽기 → 고칠 곳 수정 → 재실행 비교.",
               "complexity": {
@@ -280,7 +280,7 @@
   "representative": {
     "step_id": "stp_5183b46b-e5cb-4eb9-b078-b0ae7a97e2f9",
     "prompt": "사진 작업이 끝까지 돌고 도구 레이어를 함께 쓰게 두 곳을 고치세요",
-    "starter_state": "새 파일로 시작해요. report와 resize가 같은 busybox에서 시작해요. resize는 사진 64MB를 한 번에 메모리에 올려요. 편집기에는 compose.yaml과 resize/Dockerfile이 있어요. 고칠 곳은 두 파일에 하나씩이에요.\n\nresize는 137로 끝나고, 빌드할 때마다 tools.sh 레이어를 report와 따로 만들어요.\n\nresize가 작업 완료까지 가고, tools.sh 레이어를 report와 함께 쓰게 하세요. 메모리 한도는 지우지 말고 256MB로 고쳐요.\n\n**알아두세요**\n\n종료 코드 137과 OOMKilled true는 메모리 한도, 빌드 출력의 CACHED와 docker history의 순서는 레이어 공유를 알려 줘요. 두 증상은 서로 다른 파일에서 와요.\n\n**할 일**\n\n1. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report 이미지를 빌드하세요.\n2. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n3. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 마지막 줄의 종료 코드를 읽으세요.\n4. 편집기에서 두 원인을 찾아 고치세요.\n5. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report를 다시 빌드하세요.\n6. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n7. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 작업 완료 줄과 종료 코드를 읽으세요.\n8. 터미널에 `docker history \"$MQ3_PROJECT-resize\"` 명령을 입력하고 Enter를 누르세요. resize 이미지의 레이어 순서를 읽으세요.\n9. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+    "starter_state": "새 파일로 시작해요. report와 resize가 같은 busybox에서 시작해요. resize는 사진 64MB를 한 번에 메모리에 올려요. 편집기에는 compose.yaml과 resize/Dockerfile이 있어요. 고칠 곳은 두 파일에 하나씩이에요.\n\nresize는 137로 끝나고, 빌드할 때마다 tools.sh 레이어를 report와 따로 만들어요.\n\nresize가 작업 완료까지 가고, tools.sh 레이어를 report와 함께 쓰게 하세요. 메모리 한도는 지우지 말고 256MB로 고쳐요.\n\n**알아두세요**\n\n종료 코드 137과 커널 기록의 oom_kill은 메모리 한도, 빌드 출력의 CACHED와 docker history의 순서는 레이어 공유를 알려 줘요. 두 증상은 서로 다른 파일에서 와요.\n\n**할 일**\n\n1. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report 이미지를 빌드하세요.\n2. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n3. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 마지막 줄의 종료 코드를 읽으세요.\n4. 편집기에서 두 원인을 찾아 고치세요.\n5. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report를 다시 빌드하세요.\n6. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n7. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 작업 완료 줄과 종료 코드를 읽으세요.\n8. 터미널에 `docker history \"$MQ3_PROJECT-resize\"` 명령을 입력하고 Enter를 누르세요. resize 이미지의 레이어 순서를 읽으세요.\n9. 결과를 확인한 뒤 제출 버튼을 누르세요.",
     "expected_action": "compose.yaml의 mem_limit를 256m으로, resize/Dockerfile의 COPY 순서를 tools.sh 먼저로 바꾼 뒤 빌드하고 실행해요.",
     "acceptance": "resize 로그에 작업 완료가 있고, 한도가 남아 있으며, resize 이미지가 BusyBox → tools.sh → resize.sh 순서예요.",
     "reset": "이 문제의 시작 파일로 돌아가고 이 문제가 만든 Docker 자원만 지워요.",
@@ -291,6 +291,6 @@
     "mode": "delegated_scope",
     "by": "오너의 위임 결정(2026-12-06, 이슈 #10 계획 6절)",
     "evidence": "2026-12-06 오너 결정: 「사람 검토 없이 위임 진행. 검증은 실제 실행 근거로 보고」(이슈 #10 계획 문서 6절, 하위 이슈 #30). 이 PRD와 문제를 사람이 개별 검토했다고 주장하지 않아요.",
-    "content_sha256": "fec74a039892d2489c27fd33c32f95974bff3166f03d1293e4a5aff4b4298baa"
+    "content_sha256": "f13ad255ddd2c3b7dc3a0119b459f250e624b4a835aa4aad5df45fb49ca23da2"
   }
 }

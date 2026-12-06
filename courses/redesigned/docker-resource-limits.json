@@ -5,7 +5,7 @@
   "title": "컨테이너 자원 · 한도를 넘으면 무슨 일이",
   "description": "작은 busybox 작업으로 메모리·CPU 한도를 넘거나 걸었을 때의 결과와, 두 이미지가 레이어를 함께 쓰는 조건을 실제 Docker로 확인해요.",
   "objectives": [
-    "메모리 한도를 넘은 컨테이너가 종료 코드 137(OOMKilled)로 끝나는 것을 보고, 한도를 고치거나 한 번에 쓰는 양을 줄여 끝까지 돌게 해요.",
+    "메모리 한도를 넘은 컨테이너가 종료 코드 137과 커널의 oom_kill 기록으로 끝나는 것을 보고, 한도를 고치거나 한 번에 쓰는 양을 줄여 끝까지 돌게 해요.",
     "CPU 한도는 컨테이너를 끝내지 않고 같은 일을 느리게 한다는 것을 걸린 시간으로 비교해요.",
     "같은 베이스와 같은 순서의 단계로 이미지 레이어를 함께 쓰게 하고, docker history와 빌드의 CACHED로 확인해요."
   ],
@@ -29,14 +29,14 @@
           "id": "unt_c32ff0e6-fd1f-472a-a29c-bf69e33fd860",
           "title": "한도를 넘으면 끝나요",
           "objectives": [
-            "137과 OOMKilled를 읽고, 한도를 고치거나 한 번에 쓰는 양을 줄여요."
+            "137과 oom_kill 기록을 읽고, 한도를 고치거나 한 번에 쓰는 양을 줄여요."
           ],
           "premise": "사진 작업 job은 사진 64MB를 메모리에 올려 처리해요. compose.yaml의 mem_limit가 이 작업이 쓸 수 있는 메모리예요.",
           "steps": [
             {
               "id": "stp_35b3b2e5-c962-4b8e-b6d2-e787168e599c",
               "objectives": [
-                "메모리 한도를 넘은 컨테이너는 커널이 바로 끝내요. 종료 코드는 137이고 OOMKilled가 true예요."
+                "메모리 한도를 넘은 컨테이너는 커널이 바로 끝내요. 종료 코드는 137이고 커널 기록에 oom_kill이 남아요."
               ]
             },
             {
@@ -123,7 +123,7 @@
             {
               "id": "stp_5183b46b-e5cb-4eb9-b078-b0ae7a97e2f9",
               "objectives": [
-                "종료 코드·OOMKilled와 빌드의 CACHED·레이어 순서를 각각 읽어 메모리 한도와 레이어 순서를 함께 고쳐요."
+                "종료 코드·oom_kill 기록과 빌드의 CACHED·레이어 순서를 각각 읽어 메모리 한도와 레이어 순서를 함께 고쳐요."
               ]
             }
           ]
@@ -135,10 +135,10 @@
     {
       "id": "stp_35b3b2e5-c962-4b8e-b6d2-e787168e599c",
       "title": "사진 작업이 끝까지 돌게 메모리 한도를 고치세요",
-      "goal": "새 파일로 시작해요. compose.yaml에는 사진 작업 job 하나가 있어요. job은 job.sh를 실행해 사진 64MB를 한 번에 메모리에 올려요. 이 문제의 컨테이너는 아직 없어요.\n\njob을 실행하면 「작업 완료」 줄 없이 끝나요. 코드에는 오류가 없어요.\n\n한도는 지우지 말고, 이 작업이 끝까지 돌 만큼으로 고치세요. 256MB면 충분해요.\n\n**알아두세요**\n\n`mem_limit: 16m`은 이 컨테이너가 쓸 수 있는 메모리를 16MB로 묶어요. 넘으면 리눅스 커널이 프로세스를 바로 끝내요(OOM, 메모리 부족). 종료 코드 137은 128에 신호 번호 9(KILL)를 더한 값이에요. `docker compose up job`은 job을 실행하고 끝날 때까지 출력을 보여 줘요. `docker compose ps -aq job`은 job 컨테이너의 ID만 찍고, `docker inspect -f …`는 그 컨테이너의 상태 값을 읽어요.\n\n**할 일**\n\n1. 터미널에 `docker compose up job` 명령을 입력하고 Enter를 누르세요. 마지막 줄의 종료 코드를 읽으세요.\n2. 터미널에 `docker compose ps -a` 명령을 입력하고 Enter를 누르세요. job의 STATUS를 읽으세요.\n3. 터미널에 `docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)` 명령을 입력하고 Enter를 누르세요. OOMKilled 값과 종료 코드를 읽으세요.\n4. 편집기의 compose.yaml에서 mem_limit 값을 `256m`으로 바꾸세요.\n5. 터미널에 `docker compose up job` 명령을 입력하고 Enter를 누르세요. 이번에는 작업 완료 줄과 종료 코드를 읽으세요.\n6. 터미널에 `docker compose ps -a` 명령을 입력하고 Enter를 누르세요. job의 STATUS를 다시 읽으세요.\n7. 터미널에 `docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)` 명령을 입력하고 Enter를 누르세요. OOMKilled 값과 종료 코드를 비교하세요.\n8. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+      "goal": "새 파일로 시작해요. compose.yaml에는 사진 작업 job 하나가 있어요. job은 job.sh를 실행해 사진 64MB를 한 번에 메모리에 올려요. 이 문제의 컨테이너는 아직 없어요.\n\njob을 실행하면 「작업 완료」 줄 없이 끝나요. 코드에는 오류가 없어요.\n\n한도는 지우지 말고, 이 작업이 끝까지 돌 만큼으로 고치세요. 256MB면 충분해요.\n\n**알아두세요**\n\n`mem_limit: 16m`은 이 컨테이너가 쓸 수 있는 메모리를 16MB로 묶어요. 넘으면 리눅스 커널이 프로세스를 바로 끝내요(OOM, 메모리 부족). 종료 코드 137은 128에 신호 번호 9(KILL)를 더한 값이에요. `docker compose up job`은 job을 실행하고 끝날 때까지 출력을 보여 줘요. job.sh는 끝나지 못하면 커널이 남긴 이 컨테이너의 메모리 기록(`oom_kill` 횟수)을 찍어요.\n\n**할 일**\n\n1. 터미널에 `docker compose up job` 명령을 입력하고 Enter를 누르세요. 커널 기록 줄과 마지막 줄의 종료 코드를 읽으세요.\n2. 터미널에 `docker compose ps -a` 명령을 입력하고 Enter를 누르세요. job의 STATUS를 읽으세요.\n3. 편집기의 compose.yaml에서 mem_limit 값을 `256m`으로 바꾸세요.\n4. 터미널에 `docker compose up job` 명령을 입력하고 Enter를 누르세요. 이번에는 작업 완료 줄과 종료 코드를 읽으세요.\n5. 터미널에 `docker compose ps -a` 명령을 입력하고 Enter를 누르세요. job의 STATUS를 다시 읽으세요.\n6. 결과를 확인한 뒤 제출 버튼을 누르세요.",
       "language": "docker",
       "starter_code": "",
-      "solution": "docker compose up job\ndocker compose ps -a\ndocker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)",
+      "solution": "docker compose up job\ndocker compose ps -a",
       "tests": [],
       "required": true,
       "narration": [
@@ -169,6 +169,11 @@
         },
         {
           "action": "say",
+          "text": "커널 기록은 oom_kill 1이에요. 메모리 부족으로 커널이 끝냈어요.",
+          "target": "#git-demo-terminal"
+        },
+        {
+          "action": "say",
           "text": "job이 code 137로 끝났어요.",
           "target": "#git-demo-terminal"
         },
@@ -181,17 +186,6 @@
         {
           "action": "say",
           "text": "STATUS가 Exited (137)이에요.",
-          "target": "#git-demo-terminal"
-        },
-        {
-          "action": "bash_command",
-          "command": "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)",
-          "say": "누가 끝냈는지 상태 값을 읽어요.",
-          "target": "#git-demo-terminal"
-        },
-        {
-          "action": "say",
-          "text": "true 137이에요. 메모리 부족으로 커널이 끝냈어요.",
           "target": "#git-demo-terminal"
         },
         {
@@ -226,18 +220,7 @@
         },
         {
           "action": "say",
-          "text": "STATUS가 Exited (0)이에요.",
-          "target": "#git-demo-terminal"
-        },
-        {
-          "action": "bash_command",
-          "command": "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)",
-          "say": "상태 값을 다시 읽어요.",
-          "target": "#git-demo-terminal"
-        },
-        {
-          "action": "say",
-          "text": "false 0이에요. 스스로 끝까지 마쳤어요.",
+          "text": "STATUS가 Exited (0)이에요. 스스로 끝까지 마쳤어요.",
           "target": "#git-demo-terminal"
         },
         {
@@ -256,7 +239,7 @@
           "start": {
             "files": {
               "compose.yaml": "services:\n  job:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    # 사진 64MB를 메모리에 올려 처리하는 작업이에요.\n    command: [\"sh\", \"/lab/job.sh\"]\n    volumes:\n      - .:/lab:ro\n    # 이 작업이 쓸 수 있는 메모리 한도예요.\n    mem_limit: 16m\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [],
             "cwd": ""
@@ -264,7 +247,7 @@
           "demo": {
             "files": {
               "compose.yaml": "services:\n  job:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    # 사진 64MB를 메모리에 올려 처리하는 작업이에요.\n    command: [\"sh\", \"/lab/job.sh\"]\n    volumes:\n      - .:/lab:ro\n    # 이 작업이 쓸 수 있는 메모리 한도예요.\n    mem_limit: 16m\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [],
             "cwd": ""
@@ -272,15 +255,14 @@
           "goal": {
             "files": {
               "compose.yaml": "services:\n  job:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    # 사진 64MB를 메모리에 올려 처리하는 작업이에요.\n    command: [\"sh\", \"/lab/job.sh\"]\n    volumes:\n      - .:/lab:ro\n    # 이 작업이 쓸 수 있는 메모리 한도예요.\n    mem_limit: 256m\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [],
             "cwd": ""
           },
           "commands": [
             "docker compose up job",
-            "docker compose ps -a",
-            "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)"
+            "docker compose ps -a"
           ],
           "requires_vim": false
         },
@@ -397,7 +379,7 @@
           "start": {
             "files": {
               "compose.yaml": "services:\n  job:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    # 사진 64MB를 메모리에 올려 처리하는 작업이에요.\n    command: [\"sh\", \"/lab/job.sh\"]\n    volumes:\n      - .:/lab:ro\n    environment:\n      # 한 번에 메모리에 올릴 조각 크기(MB)예요.\n      CHUNK_MB: \"64\"\n    # 이 서버는 이 작업에 16MB만 줄 수 있어요. 고치지 마세요.\n    mem_limit: 16m\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [],
             "cwd": ""
@@ -405,7 +387,7 @@
           "demo": {
             "files": {
               "compose.yaml": "services:\n  job:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    # 사진 64MB를 메모리에 올려 처리하는 작업이에요.\n    command: [\"sh\", \"/lab/job.sh\"]\n    volumes:\n      - .:/lab:ro\n    environment:\n      # 한 번에 메모리에 올릴 조각 크기(MB)예요.\n      CHUNK_MB: \"64\"\n    # 이 서버는 이 작업에 16MB만 줄 수 있어요. 고치지 마세요.\n    mem_limit: 16m\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [],
             "cwd": ""
@@ -413,7 +395,7 @@
           "goal": {
             "files": {
               "compose.yaml": "services:\n  job:\n    image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\n    # 사진 64MB를 메모리에 올려 처리하는 작업이에요.\n    command: [\"sh\", \"/lab/job.sh\"]\n    volumes:\n      - .:/lab:ro\n    environment:\n      # 한 번에 메모리에 올릴 조각 크기(MB)예요.\n      CHUNK_MB: \"4\"\n    # 이 서버는 이 작업에 16MB만 줄 수 있어요. 고치지 마세요.\n    mem_limit: 16m\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [],
             "cwd": ""
@@ -1005,7 +987,7 @@
     {
       "id": "stp_5183b46b-e5cb-4eb9-b078-b0ae7a97e2f9",
       "title": "사진 작업이 끝까지 돌고 도구 레이어를 함께 쓰게 두 곳을 고치세요",
-      "goal": "새 파일로 시작해요. report와 resize가 같은 busybox에서 시작해요. resize는 사진 64MB를 한 번에 메모리에 올려요. 편집기에는 compose.yaml과 resize/Dockerfile이 있어요. 고칠 곳은 두 파일에 하나씩이에요.\n\nresize는 137로 끝나고, 빌드할 때마다 tools.sh 레이어를 report와 따로 만들어요.\n\nresize가 작업 완료까지 가고, tools.sh 레이어를 report와 함께 쓰게 하세요. 메모리 한도는 지우지 말고 256MB로 고쳐요.\n\n**알아두세요**\n\n종료 코드 137과 OOMKilled true는 메모리 한도, 빌드 출력의 CACHED와 docker history의 순서는 레이어 공유를 알려 줘요. 두 증상은 서로 다른 파일에서 와요.\n\n**할 일**\n\n1. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report 이미지를 빌드하세요.\n2. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n3. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 마지막 줄의 종료 코드를 읽으세요.\n4. 편집기에서 두 원인을 찾아 고치세요.\n5. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report를 다시 빌드하세요.\n6. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n7. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 작업 완료 줄과 종료 코드를 읽으세요.\n8. 터미널에 `docker history \"$MQ3_PROJECT-resize\"` 명령을 입력하고 Enter를 누르세요. resize 이미지의 레이어 순서를 읽으세요.\n9. 결과를 확인한 뒤 제출 버튼을 누르세요.",
+      "goal": "새 파일로 시작해요. report와 resize가 같은 busybox에서 시작해요. resize는 사진 64MB를 한 번에 메모리에 올려요. 편집기에는 compose.yaml과 resize/Dockerfile이 있어요. 고칠 곳은 두 파일에 하나씩이에요.\n\nresize는 137로 끝나고, 빌드할 때마다 tools.sh 레이어를 report와 따로 만들어요.\n\nresize가 작업 완료까지 가고, tools.sh 레이어를 report와 함께 쓰게 하세요. 메모리 한도는 지우지 말고 256MB로 고쳐요.\n\n**알아두세요**\n\n종료 코드 137과 커널 기록의 oom_kill은 메모리 한도, 빌드 출력의 CACHED와 docker history의 순서는 레이어 공유를 알려 줘요. 두 증상은 서로 다른 파일에서 와요.\n\n**할 일**\n\n1. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report 이미지를 빌드하세요.\n2. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n3. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 마지막 줄의 종료 코드를 읽으세요.\n4. 편집기에서 두 원인을 찾아 고치세요.\n5. 터미널에 `docker compose build report` 명령을 입력하고 Enter를 누르세요. report를 다시 빌드하세요.\n6. 터미널에 `docker compose build resize` 명령을 입력하고 Enter를 누르세요. COPY tools.sh 단계에 CACHED가 붙는지 읽으세요.\n7. 터미널에 `docker compose up resize` 명령을 입력하고 Enter를 누르세요. 작업 완료 줄과 종료 코드를 읽으세요.\n8. 터미널에 `docker history \"$MQ3_PROJECT-resize\"` 명령을 입력하고 Enter를 누르세요. resize 이미지의 레이어 순서를 읽으세요.\n9. 결과를 확인한 뒤 제출 버튼을 누르세요.",
       "language": "docker",
       "starter_code": "",
       "solution": "docker compose build report\ndocker compose build resize\ndocker compose up resize\ndocker history \"$MQ3_PROJECT-resize\"",
@@ -1146,7 +1128,7 @@
               "resize/Dockerfile": "FROM busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\nCOPY resize.sh /app/resize.sh\nCOPY tools.sh /app/tools.sh\nCMD [\"sh\", \"/app/resize.sh\"]\n",
               "resize/tools.sh": "# 두 작업이 함께 쓰는 도구예요.\nlog() { echo \"[$(date +%H:%M:%S)] $*\"; }\n",
               "resize/resize.sh": ". /app/tools.sh\nlog \"사진 축소 작업을 시작해요\"\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [
               "report",
@@ -1163,7 +1145,7 @@
               "resize/Dockerfile": "FROM busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\nCOPY resize.sh /app/resize.sh\nCOPY tools.sh /app/tools.sh\nCMD [\"sh\", \"/app/resize.sh\"]\n",
               "resize/tools.sh": "# 두 작업이 함께 쓰는 도구예요.\nlog() { echo \"[$(date +%H:%M:%S)] $*\"; }\n",
               "resize/resize.sh": ". /app/tools.sh\nlog \"사진 축소 작업을 시작해요\"\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [
               "report",
@@ -1180,7 +1162,7 @@
               "resize/Dockerfile": "FROM busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662\nCOPY tools.sh /app/tools.sh\nCOPY resize.sh /app/resize.sh\nCMD [\"sh\", \"/app/resize.sh\"]\n",
               "resize/tools.sh": "# 두 작업이 함께 쓰는 도구예요.\nlog() { echo \"[$(date +%H:%M:%S)] $*\"; }\n",
               "resize/resize.sh": ". /app/tools.sh\nlog \"사진 축소 작업을 시작해요\"\n",
-              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\n"
+              "job.sh": "# 사진 64MB를 CHUNK_MB만큼씩 메모리에 올려 처리해요(기본은 한 번에 64MB).\nchunk=\"${CHUNK_MB:-64}\"\necho \"작업 시작: 사진 64MB를 ${chunk}MB씩 메모리에 올려요\"\nawk -v chunk=\"$chunk\" 'BEGIN {\n    done = 0\n    while (done < 64) {\n        # 1KB 글자를 두 배씩 늘려 chunk MB짜리 조각을 메모리에 만들어요.\n        s = sprintf(\"%1024s\", \"\")\n        while (length(s) < chunk * 1048576) s = s s\n        done += chunk\n        s = \"\"\n    }\n    print \"작업 완료: 64MB를 처리했어요\"\n}'\nrc=$?\nif [ \"$rc\" -ne 0 ]; then\n    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.\n    echo \"커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)\"\nfi\nexit \"$rc\"\n"
             },
             "directories": [
               "report",

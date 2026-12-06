@@ -1,11 +1,14 @@
 """컨테이너 자원 · 한도를 넘으면 무슨 일이 (issue #30 lesson B, #10 하위).
 
 Small busybox jobs in the real Compose terminal. The learner edits compose.yaml or a Dockerfile and
-types docker compose, docker inspect and docker history. Grading reads the job container's own log,
+types docker compose and docker history. Grading reads the job container's own log,
 the compose configuration and the layers of the images Compose built (src/docker_practice.rs).
 
 Memory: the job doubles a string up to CHUNK_MB MiB inside awk (default 64). With mem_limit 16m the
-kernel kills it even with Docker Desktop's swap (16m + 16m < 64 MiB): exit code 137 and OOMKilled.
+kernel kills it even with Docker Desktop's swap (16m + 16m < 64 MiB): exit code 137. The job then
+prints the kernel's own count from its cgroup (memory.events oom_kill). docker inspect's OOMKilled
+is not used: the Linux CI once reported `false 137` for the same kill (the flag comes from an
+asynchronous OOM event), while memory.events is read inside the container and is always there.
 256m (or 128m, or 4~8 MiB chunks under 16m) always finishes, with or without swap (recorded runs).
 CPU: the same 3,000,000-step awk loop takes about 0.7 s on one full core and about 13 s under
 cpus 0.05 (20x). The job measures itself with /proc/uptime and prints whether it finished within
@@ -34,6 +37,12 @@ awk -v chunk="$chunk" 'BEGIN {
     }
     print "작업 완료: 64MB를 처리했어요"
 }'
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    # 끝나지 못했으면 이 컨테이너의 커널 메모리 기록(OOM으로 끝낸 횟수)을 보여 줘요.
+    echo "커널 기록: $(grep '^oom_kill ' /sys/fs/cgroup/memory.events)"
+fi
+exit "$rc"
 '''
 
 COUNT = '''# 주문 300만 건을 세는 집계 작업이에요. 5초 안에 끝나야 해요.
@@ -52,7 +61,6 @@ awk -v a="$start" -v b="$end" 'BEGIN {
 
 UP_JOB = 'docker compose up job'
 PS = 'docker compose ps -a'
-INSPECT = "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)"
 
 
 def job_compose(limit_lines, comment='사진 64MB를 메모리에 올려 처리하는 작업이에요.', script='job.sh'):
@@ -80,7 +88,7 @@ FIX1 = ('    mem_limit: 16m\n', '    mem_limit: 256m\n')
 MEM_EXISTS = config('job의 메모리 한도(mem_limit)가 남아 있어요', {'services': {'job': {'mem_limit': None}}})
 S1 = step(
     slug='oom-137', title='사진 작업이 끝까지 돌게 메모리 한도를 고치세요',
-    objectives=['메모리 한도를 넘은 컨테이너는 커널이 바로 끝내요. 종료 코드는 137이고 OOMKilled가 true예요.'],
+    objectives=['메모리 한도를 넘은 컨테이너는 커널이 바로 끝내요. 종료 코드는 137이고 커널 기록에 oom_kill이 남아요.'],
     start=('새 파일로 시작해요. compose.yaml에는 사진 작업 job 하나가 있어요. job은 job.sh를 실행해 사진 64MB를 한 번에 메모리에 올려요. '
            '이 문제의 컨테이너는 아직 없어요.'),
     intro=['job을 실행하면 「작업 완료」 줄 없이 끝나요. 코드에는 오류가 없어요.',
@@ -88,41 +96,36 @@ S1 = step(
     know=('`mem_limit: 16m`은 이 컨테이너가 쓸 수 있는 메모리를 16MB로 묶어요. 넘으면 리눅스 커널이 프로세스를 바로 끝내요(OOM, 메모리 부족). '
           '종료 코드 137은 128에 신호 번호 9(KILL)를 더한 값이에요. '
           '`docker compose up job`은 job을 실행하고 끝날 때까지 출력을 보여 줘요. '
-          '`docker compose ps -aq job`은 job 컨테이너의 ID만 찍고, `docker inspect -f …`는 그 컨테이너의 상태 값을 읽어요.'),
+          'job.sh는 끝나지 못하면 커널이 남긴 이 컨테이너의 메모리 기록(`oom_kill` 횟수)을 찍어요.'),
     files={'compose.yaml': C1, 'job.sh': JOB}, solution_files={'compose.yaml': C1.replace(*FIX1)},
-    commands=[UP_JOB, PS, INSPECT],
-    todo=[type_command(UP_JOB, '마지막 줄의 종료 코드를 읽으세요.'),
+    commands=[UP_JOB, PS],
+    todo=[type_command(UP_JOB, '커널 기록 줄과 마지막 줄의 종료 코드를 읽으세요.'),
           type_command(PS, 'job의 STATUS를 읽으세요.'),
-          type_command(INSPECT, 'OOMKilled 값과 종료 코드를 읽으세요.'),
           '편집기의 compose.yaml에서 mem_limit 값을 `256m`으로 바꾸세요.',
           type_command(UP_JOB, '이번에는 작업 완료 줄과 종료 코드를 읽으세요.'),
-          type_command(PS, 'job의 STATUS를 다시 읽으세요.'),
-          type_command(INSPECT, 'OOMKilled 값과 종료 코드를 비교하세요.')],
+          type_command(PS, 'job의 STATUS를 다시 읽으세요.')],
     checks=[logs('job', '작업 완료'), MEM_EXISTS],
     success='지금 compose.yaml의 메모리 한도 안에서 job이 작업 완료를 찍고 종료 코드 0으로 끝났어요.',
     complexity=dict(prior='Compose로 컨테이너를 실행하고 종료 상태(Exited)를 읽어 봤어요.',
-                    new='메모리 한도(mem_limit)와 OOM 종료: 종료 코드 137, OOMKilled',
-                    changed='mem_limit 값', evidence='종료 코드, ps의 STATUS, inspect의 OOMKilled', lines=1, services=0),
+                    new='메모리 한도(mem_limit)와 OOM 종료: 종료 코드 137, 커널의 oom_kill 기록',
+                    changed='mem_limit 값', evidence='종료 코드, ps의 STATUS, 커널 기록의 oom_kill', lines=1, services=0),
     narration=[
         ('say', '코드는 맞는데 사진 작업이 끝나지 못하는 문제예요.', 'text:코드에는 오류가 없어요.'),
         bash(UP_JOB, '먼저 지금 파일 그대로 job을 실행해요.', wait=300),
         ('say', '작업 시작 다음에 Killed가 찍혔어요.', TERMINAL),
+        ('say', '커널 기록은 oom_kill 1이에요. 메모리 부족으로 커널이 끝냈어요.', TERMINAL),
         ('say', 'job이 code 137로 끝났어요.', TERMINAL),
         bash(PS, '컨테이너 상태를 봐요.'),
         ('say', 'STATUS가 Exited (137)이에요.', TERMINAL),
-        bash(INSPECT, '누가 끝냈는지 상태 값을 읽어요.'),
-        ('say', 'true 137이에요. 메모리 부족으로 커널이 끝냈어요.', TERMINAL),
         ('say', '이 줄이 메모리를 16MB로 묶어요.', 'code:mem_limit: 16m'),
         patch('compose.yaml', *FIX1, '한도를 256MB로 늘려요.'),
         bash(UP_JOB, '같은 명령으로 다시 실행해요.', wait=300),
         ('say', '작업 완료가 찍혔고 code 0이에요.', TERMINAL),
         bash(PS, '상태를 다시 봐요.'),
-        ('say', 'STATUS가 Exited (0)이에요.', TERMINAL),
-        bash(INSPECT, '상태 값을 다시 읽어요.'),
-        ('say', 'false 0이에요. 스스로 끝까지 마쳤어요.', TERMINAL),
+        ('say', 'STATUS가 Exited (0)이에요. 스스로 끝까지 마쳤어요.', TERMINAL),
         ('say', '조심하세요. 137을 코드 오류로 보면 안 돼요. 코드는 그대로인데 한도만 바꿔 끝났어요.', 'text:코드에는 오류가 없어요.')],
     review={'조심하세요. 137을 코드 오류로 보면 안 돼요. 코드는 그대로인데 한도만 바꿔 끝났어요.':
-            '종료 코드가 0이 아니면 프로그램 버그부터 찾기 쉬워요. 137과 OOMKilled는 바깥의 한도가 끝냈다는 신호예요.'},
+            '종료 코드가 0이 아니면 프로그램 버그부터 찾기 쉬워요. 137과 커널의 oom_kill 기록은 바깥의 한도가 끝냈다는 신호예요.'},
     accepts=[([('mem_limit: 256m', 'mem_limit: 128m')], '128MB도 이 작업이 쓰는 양보다 커요.'),
              ([('mem_limit: 256m', 'mem_limit: 1g')], '1GB도 한도를 남긴 채 충분해요.')],
     rejects=[([('    mem_limit: 256m\n', '    mem_limit: 16m\n    cpus: 2\n')], 'CPU를 늘려도 메모리 한도는 16MB라 다시 137이에요.'),
@@ -376,12 +379,12 @@ FIX6B = ('    mem_limit: 16m\n', '    mem_limit: 256m\n')
 UP_RESIZE = 'docker compose up resize'
 S6 = step(
     slug='final-night-jobs', title='사진 작업이 끝까지 돌고 도구 레이어를 함께 쓰게 두 곳을 고치세요',
-    objectives=['종료 코드·OOMKilled와 빌드의 CACHED·레이어 순서를 각각 읽어 메모리 한도와 레이어 순서를 함께 고쳐요.'],
+    objectives=['종료 코드·oom_kill 기록과 빌드의 CACHED·레이어 순서를 각각 읽어 메모리 한도와 레이어 순서를 함께 고쳐요.'],
     start=('새 파일로 시작해요. report와 resize가 같은 busybox에서 시작해요. resize는 사진 64MB를 한 번에 메모리에 올려요. '
            '편집기에는 compose.yaml과 resize/Dockerfile이 있어요. 고칠 곳은 두 파일에 하나씩이에요.'),
     intro=['resize는 137로 끝나고, 빌드할 때마다 tools.sh 레이어를 report와 따로 만들어요.',
            'resize가 작업 완료까지 가고, tools.sh 레이어를 report와 함께 쓰게 하세요. 메모리 한도는 지우지 말고 256MB로 고쳐요.'],
-    know=('종료 코드 137과 OOMKilled true는 메모리 한도, 빌드 출력의 CACHED와 docker history의 순서는 레이어 공유를 알려 줘요. '
+    know=('종료 코드 137과 커널 기록의 oom_kill은 메모리 한도, 빌드 출력의 CACHED와 docker history의 순서는 레이어 공유를 알려 줘요. '
           '두 증상은 서로 다른 파일에서 와요.'),
     editable=['compose.yaml', 'resize/Dockerfile'], same=['compose.yaml', 'resize/Dockerfile', 'report/Dockerfile'],
     files=layer_files(S6_DF, FINAL_COMPOSE, {'job.sh': JOB}),
@@ -432,7 +435,7 @@ S6 = step(
 SOURCES = [
     ('https://docs.docker.com/engine/containers/resource_constraints/',
      '메모리 한도(--memory)를 넘으면 커널이 컨테이너의 프로세스를 끝내요(OOM). --cpus는 CPU를 쓸 수 있는 몫을 정하고, 넘으면 실행을 늦춰요.',
-     'Docker 공식 문서와 실제 Docker Desktop·Linux에서 종료 코드 137, OOMKilled true, 걸린 시간을 대조해요.'),
+     'Docker 공식 문서와 실제 Docker Desktop·Linux에서 종료 코드 137, 커널 기록의 oom_kill, 걸린 시간을 대조해요.'),
     ('https://docs.docker.com/reference/compose-file/services/#mem_limit',
      'Compose의 mem_limit·cpus는 docker run의 --memory·--cpus와 같은 한도예요.',
      'docker compose config의 값(mem_limit 16777216, cpus 0.05)으로 확인해요.'),
@@ -446,7 +449,7 @@ SOURCES = [
 
 LESSON = sql_lesson(key='docker-resource-limits', folder='docker_resource_limits', pilot='한',
                     title='컨테이너 자원 · 한도를 넘으면 무슨 일이',
-                    objectives=['메모리 한도를 넘은 컨테이너가 종료 코드 137(OOMKilled)로 끝나는 것을 보고, 한도를 고치거나 한 번에 쓰는 양을 줄여 끝까지 돌게 해요.',
+                    objectives=['메모리 한도를 넘은 컨테이너가 종료 코드 137과 커널의 oom_kill 기록으로 끝나는 것을 보고, 한도를 고치거나 한 번에 쓰는 양을 줄여 끝까지 돌게 해요.',
                                 'CPU 한도는 컨테이너를 끝내지 않고 같은 일을 느리게 한다는 것을 걸린 시간으로 비교해요.',
                                 '같은 베이스와 같은 순서의 단계로 이미지 레이어를 함께 쓰게 하고, docker history와 빌드의 CACHED로 확인해요.'],
                     units=[], final_slug='final-night-jobs', sources=SOURCES)
@@ -458,7 +461,7 @@ LESSON.update(
     audience='이미지와 컨테이너, Compose·DB 수업을 마치고 컨테이너가 쓰는 자원과 이미지 크기를 다루고 싶은 학습자',
     prerequisites=['Compose로 서비스를 실행하고 종료 상태(Exited)를 읽을 수 있어요(Compose·DB 수업).',
                    'Dockerfile의 COPY·RUN이 레이어를 만들고 빌드 출력의 CACHED가 캐시를 뜻한다는 것을 알아요(이미지와 컨테이너 수업).'],
-    scope=['mem_limit와 OOM 종료(종료 코드 137, OOMKilled), 한도 안에서 일하도록 한 번에 쓰는 메모리 줄이기',
+    scope=['mem_limit와 OOM 종료(종료 코드 137, 커널의 oom_kill 기록), 한도 안에서 일하도록 한 번에 쓰는 메모리 줄이기',
            'cpus 한도와 걸린 시간', '같은 FROM의 베이스 레이어 공유, 같은 순서의 단계로 위 레이어까지 공유하기(docker history, CACHED)'],
     out_of_scope=['cgroup 파일·docker stats 수치의 정밀 측정', '스왑 설정(memswap_limit)과 커널 OOM 점수', 'CPU 예약·우선순위(cpu_shares)',
                   '멀티 스테이지 빌드와 이미지 크기 최적화 전체', '레지스트리 push·pull'],
@@ -483,7 +486,7 @@ LESSON.update(
            '같은 컨테이너인데 메모리 한도와 CPU 한도를 넘으면 왜 결과가 다를까요?'),
     chapters=[
         dict(title='메모리 한도', objectives=['메모리 한도를 넘은 컨테이너가 끝나는 모습을 종료 코드와 상태로 확인하고, 한도와 일의 크기를 맞춰요.'],
-             units=[dict(title='한도를 넘으면 끝나요', objectives=['137과 OOMKilled를 읽고, 한도를 고치거나 한 번에 쓰는 양을 줄여요.'],
+             units=[dict(title='한도를 넘으면 끝나요', objectives=['137과 oom_kill 기록을 읽고, 한도를 고치거나 한 번에 쓰는 양을 줄여요.'],
                          premise='사진 작업 job은 사진 64MB를 메모리에 올려 처리해요. compose.yaml의 mem_limit가 이 작업이 쓸 수 있는 메모리예요.',
                          steps=[S1, S2])]),
         dict(title='CPU 한도', objectives=['CPU 한도가 컨테이너를 끝내지 않고 느리게 한다는 것을 걸린 시간으로 확인해요.'],
