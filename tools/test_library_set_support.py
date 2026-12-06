@@ -12,11 +12,15 @@ spec.loader.exec_module(support)
 OLD_SOURCE='match name {"h2"=>Some(H2),"postgresql-jdbc"=>Some(POSTGRESQL_JDBC),_=>None}'
 
 
-def fake(release,source):
+OLD_SCHEMAS='if !matches!(self.schema_version,1|2|3|4) || self.id.is_empty()'
+
+
+def fake(release,source,lesson_source=OLD_SCHEMAS):
     def api(path,*args,**kwargs):
         if path.endswith('/releases/latest'):return dict(release,tag_name='v0.1.0-build.194')
         if '/releases/tags/' in path:return release
         if '/contents/src/library_sets.rs' in path:return {'content':base64.b64encode(source.encode()).decode()}
+        if '/contents/src/repository_course.rs' in path:return {'content':base64.b64encode(lesson_source.encode()).decode()}
         raise AssertionError(path)
     return api
 
@@ -66,5 +70,16 @@ class SupportTests(unittest.TestCase):
             redesigned.publish_file('jhs512/mq3-lesson-redesigned-x','lesson.json',lesson)
         principles=Path(__file__).with_name('publish-principles-course.py').read_text(encoding='utf-8')
         self.assertLess(principles.index('library_sets.require_publishable'),principles.index("gh(f'repos/{repo}/contents/{filename}', optional=True)"))
+
+    def test_a_newer_lesson_schema_waits_for_a_release_that_accepts_it(self):
+        # Schema 5 (a web page with its own API origin): build 203 and older accept only 1-4.
+        lesson=json.dumps({'schema_version':5,'tasks':[{'web_api':'server.cjs'}]}).encode()
+        with self.assertRaisesRegex(ValueError,'does not accept lesson schema 5'):
+            support.require_publishable('lesson.json',lesson,fake(PUBLIC,OLD_SOURCE))
+        current=(Path(support.ROOT)/'src/repository_course.rs').read_text(encoding='utf-8')
+        self.assertIn(5,support.release_schemas('local',fake(PUBLIC,OLD_SOURCE,current)))
+        self.assertEqual(support.require_publishable('lesson.json',lesson,fake(PUBLIC,OLD_SOURCE,current)),'v0.1.0-build.194')
+        # Schemas every public release accepts never ask GitHub.
+        self.assertIsNone(support.require_publishable('lesson.json',json.dumps({'schema_version':4,'tasks':[{}]}).encode(),None))
 
 if __name__=='__main__':unittest.main()

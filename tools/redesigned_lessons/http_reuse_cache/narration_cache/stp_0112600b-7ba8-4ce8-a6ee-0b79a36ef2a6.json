@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "71c76502c05688c00455abeb981c6f866773e09812382acaa3aec9bba5ee060d",
+  "entry": [
+    {
+      "action": "say",
+      "text": "max-age=10인 문서를 0초, 5초, 12초에 읽는 경우예요.",
+      "target": "text:입력 max-age=10 get 0 get 5 get 12는 0초, 5초, 12초에 문서를 읽어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "action": "say",
+      "text": "5초 GET도 304로 서버에 물었어요. 서버가 받은 요청은 3번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "fresh가 늘 false라서 한 번도 건너뛰지 않아요.",
+      "target": "code:boolean fresh = false;"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 가진 본문이 있고 확인한 지 maxAge초가 안 지났으면 서버에 묻지 않아요.\n                boolean fresh = false;\n",
+      "after": "            // 가진 본문이 있고, 확인한 뒤 지난 시간(나이)이 maxAge보다 작으면 아직 새것이에요.\n                boolean fresh = cachedBody != null && now - checkedAt < maxAge;\n",
+      "say": "가진 본문이 있고 나이가 maxAge보다 작으면 새것이에요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        85,
+        85
+      ]
+    },
+    {
+      "action": "say",
+      "text": "5초 GET은 요청 안 함이고, 12초 GET만 304로 확인했어요. 요청은 2번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. cachedBody != null을 빼기 쉬워요. 그러면 0초 첫 GET도 나이 0이라 새것으로 보고 빈 문서를 보여 줘요.",
+      "target": "code:cachedBody != null"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

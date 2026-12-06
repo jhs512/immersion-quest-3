@@ -45,7 +45,12 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            # 2026-12-07 issue #24: Spring Boot web lessons, registered after web-name-routing (spring-boot-web set).
            'p2_spring_boot_first', 'p3_spring_rest_validation',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
-           'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing']
+           'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing',
+           # 2026-12-07 issue #31 lesson A: HTTP connection reuse and cache validation, after network-http.
+           'x1_http_reuse_cache',
+           # 2026-12-07 issue #31 lesson B: CORS in a real browser (task schema 5, web_api), after http-reuse-cache.
+           # Not in LATER_ORDER: the principles-runtime CI has no browser; the lesson case runs where Playwright is.
+           'x2_cors_origins']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
              'docker-image-container', 'docker-network-ports', 'sql-first',
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',
@@ -53,7 +58,7 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
              'docker-compose-db', 'sql-isolation-locks']
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
-LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'spring-boot-first', 'spring-rest-validation']
+LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'http-reuse-cache', 'spring-boot-first', 'spring-rest-validation']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']
@@ -201,7 +206,7 @@ def task_of(step, sid):
                 narration=narration(step))
     if step.get('question'):
         task['question'] = step['question']
-    for field in ('entry_file', 'files', 'expected_files', 'variations', 'libraries', 'docker_images'):
+    for field in ('entry_file', 'files', 'expected_files', 'variations', 'libraries', 'docker_images', 'web_checks', 'web_api'):
         if step.get(field):
             task[field] = step[field]
     if step.get('git_terminal'):

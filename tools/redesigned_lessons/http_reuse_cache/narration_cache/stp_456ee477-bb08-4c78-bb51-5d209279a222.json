@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "51330c03a69800115aa20ca3e8227e6d3c87dcc9a22d5a35011f7da4d238261c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "요청을 세 번 보내는 코드예요. 서버는 연결마다 번호를 붙여 돌려줘요.",
+      "target": "text:입력 3으로 실행하면 요청 세 번에 연결 3개가 생겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "action": "say",
+      "text": "연결 #1, #2, #3이 나왔어요. 연결 수도 3이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "반복문 안에서 요청마다 새 클라이언트를 만들고 있어요. 새 클라이언트는 보관한 연결이 없죠.",
+      "target": "code:HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();"
+    },
+    {
+      "action": "patch_code",
+      "before": "        for (int i = 1; i <= count; i++) {\n                // 고칠 곳: 요청마다 새 클라이언트를 만들어요.\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n",
+      "after": "        // 클라이언트 하나를 반복문 밖에서 만들어요. 응답이 끝난 연결을 보관했다가 다음 요청에 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for (int i = 1; i <= count; i++) {\n",
+      "say": "클라이언트를 반복문 위로 옮겨 한 번만 만들어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        42,
+        42
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 세 요청이 모두 연결 #1이에요. 연결 수는 1이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "응답이 끝난 연결을 클라이언트가 보관했다가 다음 요청에 다시 쓴 거예요.",
+      "target": "text:HTTP/1.1은 따로 닫지 않으면 응답이 끝난 연결을 다음 요청에 다시 써요(keep-alive, 지속 연결)."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 요청에 Connection: keep-alive 헤더를 붙이면 된다고 생각하기 쉬워요. HttpClient는 그 헤더를 막아 요청이 오류로 끝나요.",
+      "target": "code:HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
