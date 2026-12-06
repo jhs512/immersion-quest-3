@@ -41,7 +41,9 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            'd3_compose_db', 't2_concurrency',
            'k1_hash_equality', 'k2_password_signatures',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
-           'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing']
+           'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing',
+           # 2026-12-07 issue #31 lesson A: HTTP connection reuse and cache validation, after network-http.
+           'x1_http_reuse_cache']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
              'docker-image-container', 'docker-network-ports', 'sql-first',
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',
@@ -49,7 +51,7 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
              'docker-compose-db', 'sql-isolation-locks']
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
-LATER_ORDER = ['hash-and-equality', 'password-and-signatures']
+LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'http-reuse-cache']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']

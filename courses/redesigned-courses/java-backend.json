@@ -678,6 +678,20 @@
       "category": "network"
     },
     {
+      "id": "lsn_db1c960e-e6b9-4608-a397-5ec4d417a5da",
+      "title": "연결 재사용과 캐시 검증 · 다시 받지 않아도 되는 응답",
+      "repository": "jhs512/mq3-lesson-redesigned-http-reuse-cache",
+      "revision": "http-reuse-cache-1",
+      "sha256": "5cfeeb5eb71c6006d99dc55e93817ff12297a8d8209eff5d7716173e8c3cf60d",
+      "prerequisites": [
+        "lsn_1d4a522c-3b39-450f-a2c8-6c63cc883e45"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "network",
+      "challenge_task": "stp_da64457f-9691-43eb-944c-4a19dad1f01b"
+    },
+    {
       "id": "lsn_e178b46f-577e-4ce1-9f70-e6624ec68403",
       "title": "GitLab CI/CD · 검사와 산출물을 자동으로 이어 가요",
       "repository": "jhs512/mq3-lesson-redesigned-gitlab-ci",
@@ -945,6 +959,16 @@
     }
   ],
   "change_history": [
+    {
+      "at": "2026-12-07T00:00:00Z",
+      "summary": "HTTP 연결 재사용과 캐시 검증 수업을 추가했어요.",
+      "reason": "이슈 #31(#10 분할)로 JDK HttpServer·HttpClient만 쓰는 HTTP 심화 선택 수업을 만들었어요.",
+      "details": [
+        "요청 여러 번의 연결 수, Connection: close, ETag·If-None-Match·304, Cache-Control의 max-age·no-cache·no-store를 7단계로 다뤄요.",
+        "모두 기존 JDK 25 단일 파일 실행으로 채점해요. 새 플레이어가 필요하지 않아요.",
+        "기존 수업의 순서·문제·학습 기록은 그대로예요. 새 수업은 HTTP 요청과 응답 읽기 다음에 연결해요."
+      ]
+    },
     {
       "at": "2026-12-06T12:00:00Z",
       "summary": "보안 기초 수업 두 개를 추가했어요.",
@@ -1971,6 +1995,21 @@
         "자바의 기본 문법을 배운 뒤 핵심 식 한 곳씩 고쳐요."
       ],
       "question": "클라이언트가 보낸 첫 줄은 메서드·요청 대상·버전으로 나뉘어요. 서버가 받은 요청에서 경로를 출력하세요."
+    },
+    "lsn_db1c960e-e6b9-4608-a397-5ec4d417a5da": {
+      "learn": [
+        "HTTP 연결 재사용(keep-alive)과 Connection: close, ETag·304 캐시 검증, Cache-Control을 다뤄요."
+      ],
+      "challenge": "문서 보기 앱이 연결을 다시 쓰고, 바뀌지 않은 문서는 다시 받지 않고, 지시에 맞게 서버에 묻게 고쳐요.",
+      "scenario": [
+        "요청마다 연결을 새로 맺지 않아요.",
+        "바뀌지 않았으면 304로 본문을 아껴요.",
+        "max-age·no-cache·no-store를 구별해요."
+      ],
+      "constraints": [
+        "실제 JDK 25의 HttpServer·HttpClient로 루프백 빈 포트에서 실행해요. 시간은 입력에 적은 초로 흘러요."
+      ],
+      "question": "요청을 보낼 때마다 서버와 새로 연결하고 문서를 통째로 다시 받아야 할까요?"
     },
     "lsn_e178b46f-577e-4ce1-9f70-e6624ec68403": {
       "learn": [

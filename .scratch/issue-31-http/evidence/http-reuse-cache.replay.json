@@ -1,0 +1,1134 @@
+{
+  "answers": [
+    {
+      "kind": "accept",
+      "reason": "빌더를 여러 줄로 나눠 써도 클라이언트 하나를 만드는 것은 같아요.",
+      "step": 1,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1",
+            "input": "3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n연결 수 1",
+            "input": "1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1",
+            "input": "5",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "accept",
+      "reason": "add로 붙여도 이 응답에는 Connection 헤더가 하나뿐이라 같아요.",
+      "step": 2,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3",
+            "input": "점검 3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1",
+            "input": "평소 3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n연결 수 1",
+            "input": "점검 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n연결 수 1\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "accept",
+      "reason": "200이면 바로 위에서 cachedBody를 받은 본문으로 바꾸므로 언제나 cachedBody를 보여 줘도 같아요.",
+      "step": 3,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "accept",
+      "reason": "Objects.equals도 두 문자열을 글자로 비교하고 null도 다뤄요.",
+      "step": 4,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get get edit 메모 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "accept",
+      "reason": "문서 내용으로 계산한 값도 수정과 함께 바뀌어요. 이 입력들에서는 판과 같은 결과예요.",
+      "step": 5,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get edit 최종 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트",
+            "input": "get edit abcdef get edit 초안 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "accept",
+      "reason": "200을 받으면 본문과 태그를 함께 기억하므로 태그로 확인해도 같고, 부등식을 뒤집어 써도 같아요.",
+      "step": 6,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 get 5 get 12",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번",
+            "input": "max-age=10 get 0 get 10 get 15 get 21",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 edit 최종 get 3 get 11",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=0 get 0 get 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "accept",
+      "reason": "비교하는 순서를 바꿔도 no-store일 때만 false예요.",
+      "step": 7,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1",
+            "input": "no-cache get 0 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+            "input": "no-store get 0 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "max-age=5 get 0 get 3 edit 최종본 get 4 get 6",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "no-cache get 0 edit 최종본 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "위에서 하나를 만들어도 요청을 보내는 데 새 클라이언트를 쓰면 요청마다 새 연결이 생겨요.",
+      "step": 1,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1",
+            "input": "3",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #2\n요청 3: 200 연결 #3\n연결 수 3\n"
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n연결 수 1",
+            "input": "1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1",
+            "input": "5",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #2\n요청 3: 200 연결 #3\n요청 4: 200 연결 #4\n요청 5: 200 연결 #5\n연결 수 5\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "연결 유지는 헤더로 켜는 것이 아니에요. HttpClient는 Connection 헤더를 막아 요청이 오류로 끝나요.",
+      "step": 1,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1",
+            "input": "3",
+            "passed": false,
+            "state": "runtime_error",
+            "stderr": "Exception in thread \"main\" java.lang.IllegalArgumentException: restricted header name: \"Connection\"\n\tat java.net.http/jdk.internal.net.http.common.Utils.newIAE(Utils.java:394)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.checkNameAndValue(HttpRequestBuilderImpl.java:113)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.header(HttpRequestBuilderImpl.java:129)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.header(HttpRequestBuilderImpl.java:45)\n\tat Main.main(Main.java:35)\n",
+            "stdout": ""
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n연결 수 1",
+            "input": "1",
+            "passed": false,
+            "state": "runtime_error",
+            "stderr": "Exception in thread \"main\" java.lang.IllegalArgumentException: restricted header name: \"Connection\"\n\tat java.net.http/jdk.internal.net.http.common.Utils.newIAE(Utils.java:394)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.checkNameAndValue(HttpRequestBuilderImpl.java:113)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.header(HttpRequestBuilderImpl.java:129)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.header(HttpRequestBuilderImpl.java:45)\n\tat Main.main(Main.java:35)\n",
+            "stdout": ""
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1",
+            "input": "5",
+            "passed": false,
+            "state": "runtime_error",
+            "stderr": "Exception in thread \"main\" java.lang.IllegalArgumentException: restricted header name: \"Connection\"\n\tat java.net.http/jdk.internal.net.http.common.Utils.newIAE(Utils.java:394)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.checkNameAndValue(HttpRequestBuilderImpl.java:113)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.header(HttpRequestBuilderImpl.java:129)\n\tat java.net.http/jdk.internal.net.http.HttpRequestBuilderImpl.header(HttpRequestBuilderImpl.java:45)\n\tat Main.main(Main.java:35)\n",
+            "stdout": ""
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "모든 응답에 close를 붙이면 평소에도 요청마다 새 연결을 맺어요.",
+      "step": 2,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3",
+            "input": "점검 3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1",
+            "input": "평소 3",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n연결 수 1",
+            "input": "점검 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n연결 수 1\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "Keep-Alive 헤더는 연결을 닫으라는 신호가 아니에요. 클라이언트는 연결을 계속 다시 써요.",
+      "step": 2,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3",
+            "input": "점검 3",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1",
+            "input": "평소 3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n연결 수 1",
+            "input": "점검 1",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection 없음\n연결 수 1\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "304를 실패로 보고 태그 없이 다시 받으면 서버가 같은 본문을 또 보내요.",
+      "step": 3,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 12바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 30바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "==는 같은 객체인지 비교해요. 글자가 같은 태그도 다르다고 봐서 304가 나오지 않아요.",
+      "step": 4,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 12바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get edit 최종본 get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 24바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get get edit 메모 get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 18바이트\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "태그를 보냈다는 것만으로 304를 주면 문서가 바뀐 뒤에도 낡은 문서를 보여 줘요.",
+      "step": 4,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get edit 최종본 get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get get edit 메모 get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "요청마다 새 태그를 주면 304가 나오지 않아 같은 본문을 매번 다시 보내요.",
+      "step": 5,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get edit 최종 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 30바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트",
+            "input": "get edit abcdef get edit 초안 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "글자 수도 길이예요. 길이가 같은 수정을 놓쳐 낡은 문서를 304로 줘요.",
+      "step": 5,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get edit 최종 get",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트",
+            "input": "get edit abcdef get edit 초안 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "가진 본문이 없는 첫 GET도 나이 0이라 새것으로 봐서 빈 문서를 보여 줘요.",
+      "step": 6,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 get 5 get 12",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 요청 안 함 · 문서 [null]\n5초 GET 요청 안 함 · 문서 [null]\n12초 GET 200 · 문서 [초안]\n서버가 받은 요청 1번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번",
+            "input": "max-age=10 get 0 get 10 get 15 get 21",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 요청 안 함 · 문서 [null]\n10초 GET 200 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 edit 최종 get 3 get 11",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 요청 안 함 · 문서 [null]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [null]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 1번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=0 get 0 get 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "나이가 max-age와 같으면 이미 새것이 아니에요. 10초 GET은 서버에 확인해야 해요.",
+      "step": 6,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 get 5 get 12",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번",
+            "input": "max-age=10 get 0 get 10 get 15 get 21",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n10초 GET 요청 안 함 · 문서 [초안]\n15초 GET 304 · 문서 [초안]\n21초 GET 요청 안 함 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 edit 최종 get 3 get 11",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=0 get 0 get 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "no-store 응답도 저장하면 다음 GET에 태그를 보내 304를 받아요. 저장하지 말라는 지시를 어겨요.",
+      "step": 7,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1",
+            "input": "no-cache get 0 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+            "input": "no-store get 0 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "max-age=5 get 0 get 3 edit 최종본 get 4 get 6",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "no-cache get 0 edit 최종본 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "no-cache를 저장 금지로 읽으면 확인만 하면 될 본문을 매번 다시 받아요.",
+      "step": 7,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1",
+            "input": "no-cache get 0 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+            "input": "no-store get 0 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "max-age=5 get 0 get 3 edit 최종본 get 4 get 6",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "no-cache get 0 edit 최종본 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 200 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 24바이트 · 연결 수 1\n"
+          }
+        ],
+        "passed": false
+      }
+    },
+    {
+      "kind": "reject",
+      "reason": "요청마다 새 클라이언트로 보내면 결과는 맞아도 연결 수가 요청 수만큼 늘어요.",
+      "step": 7,
+      "verdict": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1",
+            "input": "no-cache get 0 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 3\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+            "input": "no-store get 0 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 3\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "max-age=5 get 0 get 3 edit 최종본 get 4 get 6",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 2\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "no-cache get 0 edit 최종본 get 1 get 2",
+            "passed": false,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 3\n"
+          }
+        ],
+        "passed": false
+      }
+    }
+  ],
+  "selected_step": null,
+  "steps": [
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #2\n요청 3: 200 연결 #3\n연결 수 3",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1",
+            "input": "3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n연결 수 1",
+            "input": "1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1",
+            "input": "5",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 1,
+      "title": "요청마다 새 연결을 맺는 클라이언트를 고치세요"
+    },
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3",
+            "input": "점검 3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1",
+            "input": "평소 3",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1\n"
+          },
+          {
+            "expected": "요청 1: 연결 #1 · Connection close\n연결 수 1",
+            "input": "점검 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "요청 1: 연결 #1 · Connection close\n연결 수 1\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 2,
+      "title": "점검 중에는 응답마다 연결을 닫게 하세요"
+    },
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 []\n서버가 보낸 본문 합계 6바이트",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 3,
+      "title": "304를 받으면 가진 문서를 보여 주세요"
+    },
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 12바이트",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+            "input": "get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get get edit 메모 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 4,
+      "title": "태그가 같으면 서버가 304로 답하게 하세요"
+    },
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트",
+            "input": "get edit 최종 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트",
+            "input": "get get edit 최종본 get get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트\n"
+          },
+          {
+            "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트",
+            "input": "get edit abcdef get edit 초안 get",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 5,
+      "title": "길이가 같은 수정도 다시 받게 태그를 고치세요"
+    },
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "0초 GET 200 · 문서 [초안]\n5초 GET 304 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 get 5 get 12",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번",
+            "input": "max-age=10 get 0 get 10 get 15 get 21",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번",
+            "input": "max-age=10 get 0 edit 최종 get 3 get 11",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번",
+            "input": "max-age=0 get 0 get 1",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 6,
+      "title": "max-age 동안은 서버에 묻지 말고 쓰세요"
+    },
+    {
+      "outputs": [
+        {
+          "stderr": "",
+          "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 3",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+          "success": true
+        },
+        {
+          "stderr": "",
+          "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1",
+          "success": true
+        }
+      ],
+      "solution": {
+        "cases": [
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1",
+            "input": "no-cache get 0 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+            "input": "no-store get 0 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "max-age=5 get 0 get 3 edit 최종본 get 4 get 6",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          },
+          {
+            "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1",
+            "input": "no-cache get 0 edit 최종본 get 1 get 2",
+            "passed": true,
+            "state": "finished",
+            "stderr": "",
+            "stdout": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1\n"
+          }
+        ],
+        "passed": true
+      },
+      "starter_passes": {
+        "Ok": false
+      },
+      "step": 7,
+      "title": "세 가지 Cache-Control을 지키고 연결을 다시 쓰세요"
+    }
+  ]
+}

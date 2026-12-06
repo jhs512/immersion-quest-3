@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "fed75fa9135e832efc7969d9207e567718e6fd6fe9ce924f3f3ee3b2d695c074",
+  "entry": [
+    {
+      "action": "say",
+      "text": "초안을 같은 6바이트인 최종으로 고친 뒤 다시 읽는 경우예요.",
+      "target": "text:초안과 최종은 둘 다 6바이트예요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "action": "say",
+      "text": "수정 최종 다음 GET이 304예요. 문서 칸은 낡은 초안이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "태그를 바이트 수로 만들어서 수정 전후 태그가 둘 다 6이에요.",
+      "target": "code:String etag = \"\\\"\" + doc.getBytes(StandardCharsets.UTF_8).length + \"\\\"\";"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 문서가 바뀌면 태그도 바뀌어야 해요. 지금은 문서의 바이트 수로 태그를 만들어요.\n        String etag = \"\\\"\" + doc.getBytes(StandardCharsets.UTF_8).length + \"\\\"\";\n",
+      "after": "        // 문서를 고칠 때마다 오르는 판으로 태그를 만들어요. 길이가 같은 수정도 태그가 달라져요.\n        String etag = \"\\\"v\" + version + \"\\\"\";\n",
+      "say": "수정마다 오르는 판으로 태그를 만들어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 고친 뒤 GET이 200이고 문서는 최종이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 낡은 문서가 무서워 요청마다 새 태그를 주기 쉬워요. 그러면 304가 한 번도 안 나와 매번 본문을 다시 받아요.",
+      "target": "text:ETag는 「이 표현을 나타내는 표시」라서 표현이 바뀌면 달라져야 해요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

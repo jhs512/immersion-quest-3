@@ -8723,6 +8723,76 @@
    },
    "findings": []
   },
+  "stp_0112600b-7ba8-4ce8-a6ee-0b79a36ef2a6": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "e50e17f09a34c8a7ee0e3c8bf769c9d6cbe6f7309908cb3474e1303487c17a43",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. cachedBody != null을 빼기 쉬워요. 그러면 0초 첫 GET도 나이 0이라 새것으로 보고 빈 문서를 보여 줘요.": "나이 비교만 쓰는 것이 흔한 실수예요. checkedAt이 0으로 시작해 첫 GET의 나이도 0이에요. 기록된 오답(본문 확인 없이 나이만 비교)이 0초 GET에서 문서 [null]을 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_456ee477-bb08-4c78-bb51-5d209279a222": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "e6f901d530e648f1c49bccdcf3ad743a0783ba852caa1e19a48e3483badf9eaf",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 요청에 Connection: keep-alive 헤더를 붙이면 된다고 생각하기 쉬워요. HttpClient는 그 헤더를 막아 요청이 오류로 끝나요.": "연결 유지를 헤더로 켜려는 것이 흔한 오해예요. HTTP/1.1은 기본이 지속 연결이고, JDK HttpClient는 Connection을 제한 헤더로 막아요. 기록된 오답(클라이언트는 그대로 두고 헤더만 붙임)이 IllegalArgumentException으로 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_5bf8635f-a142-4bb6-aa6b-fc404033138e": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "58cfa561c61dafbf29f65a57debe8cc3e189e0135c155ccbd54579aa7828ad11",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 304를 실패로 보고 태그 없이 다시 받기 쉬워요. 그러면 문서는 맞게 나와도 서버가 본문을 또 보내요.": "200이 아니면 실패로 다루는 습관이 304에 그대로 적용되는 실수예요. 기록된 오답(304면 태그 없이 다시 GET)이 서버가 보낸 합계 12바이트를 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_654b52c3-8c9a-4b0a-a9c4-2a0e3a924f39": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "7d4cdf79dd0d1d14d9cd5c5d3b5d4a2442ab0ccf6deb093238b079b442400378",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. if 밖에 이 줄을 쓰기 쉬워요. 그러면 평소에도 요청마다 새 연결을 맺어 재사용이 사라져요.": "헤더 줄을 조건 밖에 쓰는 것이 이 스텝의 실제 실수예요. 기록된 오답(모든 응답에 close)이 평소 3 입력에서 연결 수 3을 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_baba582e-0132-41ca-ada6-3ced4b45a668": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "ae5d665d0595a62f5ec4801a149b424a762ae6ccd26374bd79d78f1948353a9d",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 낡은 문서가 무서워 요청마다 새 태그를 주기 쉬워요. 그러면 304가 한 번도 안 나와 매번 본문을 다시 받아요.": "태그 문제를 캐시를 끄는 것으로 피하는 수정이 흔해요. 기록된 오답(System.nanoTime 태그)이 두 번째 입력에서 304 없이 합계를 늘려 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_da64457f-9691-43eb-944c-4a19dad1f01b": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "4f66fde2e3ce507dd0ee2b68414ff200f1d615e31f277d7922ee3e75b9e4b0f4",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. no-cache를 저장 금지로 읽기 쉬워요. 그러면 확인만 하면 될 본문을 매번 다시 받아요.": "no-cache를 no-store로 읽는 것이 이 지시의 대표적인 오해예요. 시작 코드와 기록된 오답이 no-cache 입력에서 매번 200을 받아 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_e913506c-4277-4fec-9e05-82bc354fe764": {
+   "lesson": "http-reuse-cache",
+   "state": "reviewed",
+   "context_sha256": "0735ab86918d4af1fe13e84914200aed839daea61c853c65e79a541f0a4a35fc",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 문자열을 ==로 비교하기 쉬워요. 글자가 같아도 다른 객체라 false가 되고 304가 나오지 않아요.": "헤더 값은 요청마다 새로 만든 문자열이라 ==는 false예요. 기록된 오답(==)이 두 번째 GET도 200으로 받아 합계 12바이트를 출력해 거절되는 것을 실행으로 확인해요. 「같아도」 뒤에 예상과 다른 결과(false)가 와요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
   "stp_1172ab94-de4d-4ce3-ac0d-87bd557b00a7": {
    "lesson": "java-arguments",
    "state": "baseline",
