@@ -38,9 +38,11 @@
 
 | 수업 | 리비전 | 스텝 | 오답 거절 | 다른 정답 | 터미널 시도 | 시간 | 수업 파일 SHA256 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| web-static-sites | web-static-sites-1 | 6 통과 | 7 | 1 | 14 | 382s | `0f7588c219c8bb457250d6548f036dffcc816c567e61b0cdea3d2940608cea04` |
-| web-reverse-proxy | web-reverse-proxy-1 | 4 통과 | 6 | 1 | 11 | 368s | `d8433c038105830328626e288e7c7e947ace31b0afeb209ba9a31858b5770743` |
-| web-name-routing | web-name-routing-1 | 9 통과 | 12 | 4 | 25 | 835s | `81350d439dde504f63151135874817b2d2d425468b576cef26249df66df9d6c2` |
+| web-static-sites | web-static-sites-1 | 6 통과 | 7 | 1 | 14 | 383s | `f5e8959b97af278e141a422992e6c240ee3b54ba6cf6ee953654229301e349b2` |
+| web-reverse-proxy | web-reverse-proxy-1 | 4 통과 | 6 | 1 | 11 | 362s | `3070ba92e315d998363549ddee236dedb8c1ee89827b3e4ed8ecb4eb3a9aff46` |
+| web-name-routing | web-name-routing-1 | 9 통과 | 12 | 4 | 25 | 840s | `81350d439dde504f63151135874817b2d2d425468b576cef26249df66df9d6c2` |
+
+Linux: GitHub Actions `principles-runtime.yml`(ubuntu-24.04, 실제 Docker) run 47633973185가 커밋 `211837a`에서 기존 14수업과 함께 세 수업을 모두 통과했다(6·4·9 스텝).
 
 검증 중 고친 것:
 
