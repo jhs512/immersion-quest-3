@@ -45,3 +45,20 @@
 `replay_lesson_outputs`로 재생했다(`evidence/*.replay.json`): A 6 스텝 18 답안, B 5 스텝 14 답안, 문제 없음. 기록은 `tools/principles_lessons/recorded/*.json`. 해설의 결과 문장(「MySQL은 3명, PostgreSQL은 1명」, 「MySQL 오류 42000」, 「park 번호 4」, 「거절된 park가 번호를 써 kim 4번」, 「B는 0행」, 「시도 2번」, 「본 재고 4」 등)은 녹화된 실제 출력과 한 줄씩 대조했다. A 스텝 1·B 도전은 흔한 실수를 실제로 쳐서 실행한 뒤 고친다.
 
 말하는 문장은 45자 이내로 맞췄다. 「조심하세요」 11개는 스텝마다 다르고, 각각 기록된 오답과 연결해 `narration-review.json`에 작성자 문맥 검토로 남겼다(사람 검토 아님).
+
+## 회귀 검사 (로컬, Windows 11 · Temurin 25.0.3 · Docker 29.8.1)
+
+- `cargo test --test lesson_registry --test backend_journeys --test bundled_courses --test content_updates --test code_flow_policy`, `--lib course_authoring_tests`, `--lib library_sets`: 모두 통과(`evidence/cargo-tests.log`). 개수(자바 과정 65→67, 등록 수업 119→121, 스텝 1171→1182)를 갱신했다.
+- `tools/test_*.py`: 이 브랜치 4건 실패, 같은 시점 `origin/main` 4건 실패(`test_lesson_classification`, `test_pandas_head_checker`, `test_plot_bar_checker`, `test_publish_principles_expansion`). 이 브랜치에만 있는 실패는 없다(처음 보인 `test_lesson_registry`·`test_narration_openings`의 개수는 121·1182로 맞췄다).
+
+## CI (`jhs512/lesson-28-db-finals`)
+
+- Principles runtime validation 47679992867: 성공. ubuntu-24.04 실제 엔진에서 `PASS sql-engine-differences`, `PASS sql-version-retry`(기존 20수업도 모두 PASS).
+- Library sets runtime validation 47679996195: 성공(windows-latest·macos-15·ubuntu-24.04 탐침).
+- Player pilot validation(core, `sql-*`) 47680004659 → 개수 수정 뒤 47683454507: 세 플랫폼 실패. 첫 실행의 macos-15-intel 실패는 이 브랜치의 낡은 개수(`test_lesson_registry` 119)였고 고친 뒤 그 단계를 지났다. 남은 실패는 macos-15 `engineer_c_arrays` 오답 가드, windows·macos-15-intel 네이티브 WebView 구동 종료로, #23(PR #44)·#21 PR과 main에서도 실패한 단계다. 앞 단계가 실패해 `sql-*` 수업 사례 단계는 실행되지 않았다. macOS·Windows CI에서 이 두 수업의 채점은 확인하지 못했다(Windows는 로컬 validate로 확인).
+
+## 게시 (보류)
+
+- 게시 도구: `tools/publish-db-finals-lessons.py`(공용 `publish_file` 경유, `require_publishable` 게이트, 범위 병합 `scoped_difference`). scope_note는 「…을/를 제공해요.」 앞에 「MySQL·PostgreSQL 엔진 차이와 버전 열·재시도」만 끼워 넣고, 그 밖의 변화가 있으면 멈춘다.
+- 드라이런(2026-12-07, 라이브 커밋 f8d74a20, 71수업): 71→73, `docker-compose-db` 뒤 66·67번째, 바뀌는 필드 `change_history`·`lesson_previews`·`lessons`·`scope_note`뿐, 기존 참조·순서 유지. `require_publishable`: 최신 공개 릴리스 v0.1.0-build.206이 두 묶음을 고정.
+- 코디네이터 지시(옛 앱 build.203의 schema 5 수업 거절 조사)로 게시 직전에서 멈췄다. 두 lesson.json은 schema_version 2다. 재개 시 최신 공개본을 다시 받아 드라이런 후 `--publish`, 공개본 재조회 대조, 실제 앱 확인을 한다.
