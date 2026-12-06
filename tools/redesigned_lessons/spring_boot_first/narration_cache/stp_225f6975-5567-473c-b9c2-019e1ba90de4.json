@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "32cf3a84e4be19a9e26a7535764618aac2bd3c1d724967780e54d0cde2ec9f72",
+  "entry": [
+    {
+      "action": "say",
+      "text": "주소에 든 번호로 메모 하나를 고르는 문제예요.",
+      "target": "text:주소의 번호로 메모를 고르세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "action": "say",
+      "text": "1번은 장보기인데, 2번은 404예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "연결된 주소가 /memos/1 하나뿐이거든요.",
+      "target": "code:@GetMapping(\"/memos/1\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: /memos/1 주소 하나만 받아요.\n    @GetMapping(\"/memos/1\")\n    String memo() {\n        return memos.get(1);\n    }",
+      "after": "    // 주소의 {id} 자리에 온 값이 매개변수 id로 들어와요. /memos/2면 id는 2예요.\n    @GetMapping(\"/memos/{id}\")\n    String memo(@PathVariable int id) {\n        return memos.get(id);\n    }",
+      "say": "번호 자리를 {id}로 비우고 매개변수로 받아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 1번은 장보기, 2번은 운동이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "주소의 2가 매개변수 id로 들어왔어요.",
+      "target": "text:같은 이름의 @PathVariable 매개변수로 들어와요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 주소만 {id}로 바꾸고 memos.get(1)을 두기 쉬워요. 그러면 늘 장보기예요.",
+      "target": "code:memos.get(id)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

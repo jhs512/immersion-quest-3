@@ -1,0 +1,225 @@
+{
+  "course": "tests/fixtures/player-pilot/검/course.json",
+  "lesson": "courses/redesigned/spring-rest-validation.json",
+  "expected_outputs": [
+    [
+      "200 application/json {\"id\":3,\"title\":\"{\\\"title\\\":\\\"요가\\\"}\"}",
+      "200 application/json {\"id\":3,\"title\":\"요가\"}"
+    ],
+    [
+      "200 application/json {\"id\":3,\"title\":\"요가\"}\n500 application/json {\"timestamp\":\"…\",\"status\":500,\"error\":\"Internal Server Error\",\"path\":\"/memos\"}",
+      "200 application/json {\"id\":3,\"title\":\"요가\"}\n400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}"
+    ],
+    [
+      "200 application/json {\"id\":3,\"title\":\"요가\"}\n200 application/json {\"id\":4,\"title\":\"주말 아침에 장보기 하고 공원 산책하기\"}",
+      "200 application/json {\"id\":3,\"title\":\"요가\"}\n400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}"
+    ],
+    [
+      "404 application/json {\"code\":\"NOT_FOUND\",\"message\":\"9번 메모가 없어요\"}\n400 application/json {\"timestamp\":\"…\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/memos\"}",
+      "404 application/json {\"code\":\"NOT_FOUND\",\"message\":\"9번 메모가 없어요\"}\n400 application/json {\"code\":\"INVALID\",\"message\":\"입력이 잘못됐어요\"}"
+    ],
+    [
+      "400 application/json {\"code\":\"INVALID\",\"message\":\"입력이 잘못됐어요\"}\n400 application/json {\"code\":\"INVALID\",\"message\":\"입력이 잘못됐어요\"}",
+      "400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목은 20자까지예요\"}"
+    ],
+    [
+      "필터: POST /memos\n200 - (본문 없음)\n필터: POST /memos\n200 - (본문 없음)",
+      "필터: POST /memos\n컨트롤러: 저장 요가\n200 application/json {\"id\":3,\"title\":\"요가\"}\n필터: POST /memos\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}"
+    ],
+    [
+      "필터: DELETE /memos/1\n컨트롤러: 삭제 1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}\n필터: GET /memos/1\n컨트롤러: 조회 1\n404 application/json {\"code\":\"NOT_FOUND\",\"message\":\"1번 메모가 없어요\"}",
+      "필터: DELETE /memos/1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}\n필터: GET /memos/1\n컨트롤러: 조회 1\n200 application/json {\"id\":1,\"title\":\"장보기\"}"
+    ],
+    [
+      "필터: POST /memos\n200 - (본문 없음)\n필터: POST /memos\n200 - (본문 없음)\n필터: DELETE /memos/1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}",
+      "필터: POST /memos\n컨트롤러: 저장 요가\n200 application/json {\"id\":3,\"title\":\"요가\"}\n필터: POST /memos\n200 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}\n필터: DELETE /memos/1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}",
+      "필터: POST /memos\n컨트롤러: 저장 요가\n200 application/json {\"id\":3,\"title\":\"요가\"}\n필터: POST /memos\n400 application/json {\"code\":\"INVALID\",\"message\":\"title: 제목을 입력하세요\"}\n필터: DELETE /memos/1\n403 application/json;charset=UTF-8 {\"code\":\"FORBIDDEN\",\"message\":\"메모 삭제는 아직 막아 두었어요\"}"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "MemoResponse add(@RequestBody MemoRequest request) {",
+          "MemoResponse add(@RequestBody String body) {"
+        ],
+        [
+          "        return new MemoResponse(nextId++, request.title());",
+          "        return new MemoResponse(nextId++, body.substring(10, body.length() - 2));"
+        ]
+      ],
+      "reason": "글자를 잘라 꺼내면 공백이나 다른 키가 있는 JSON에서 제목이 깨져요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "@Valid @RequestBody",
+          "@RequestBody"
+        ]
+      ],
+      "reason": "제약은 적혀 있어도 @Valid가 없으면 검사하지 않아서 빈 제목이 200으로 저장돼요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "@Size(max = 20, message = \"제목은 20자까지예요\")",
+          "@jakarta.validation.constraints.Max(20)"
+        ]
+      ],
+      "reason": "@Max는 숫자 크기를 보는 제약이라 글자 제목은 짧아도 400이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(",
+          "    ErrorBody invalid("
+        ]
+      ],
+      "reason": "@ResponseStatus가 없으면 오류 본문인데 상태 코드는 200이에요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());",
+          "        return new ErrorBody(\"INVALID\", \"title: 제목을 입력하세요\");"
+        ]
+      ],
+      "reason": "메시지를 글자로 정해 두면 긴 제목에도 입력하라는 말이 나가요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "@Component\nclass TraceFilter",
+          "class TraceFilter"
+        ]
+      ],
+      "reason": "필터를 등록하지 않으면 요청은 가지만 필터 줄이 없어요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "        if (request.getMethod().equals(\"DELETE\")) {\n",
+          "        if (request.getMethod().equals(\"DELETE\")) {\n            return;\n"
+        ],
+        [
+          "            // 막았으면 여기서 돌아가요. chain.doFilter를 부르지 않으니 컨트롤러에 닿지 않아요.\n            return;\n",
+          ""
+        ]
+      ],
+      "reason": "응답을 쓰기 전에 돌아가면 막긴 해도 200 빈 본문이에요."
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n",
+          "    @ExceptionHandler(MethodArgumentNotValidException.class)\n"
+        ]
+      ],
+      "reason": "필터만 고치면 빈 제목이 오류 본문과 함께 200으로 나가요."
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n    }\n}",
+          "    }\n}"
+        ]
+      ],
+      "reason": "상태 코드만 고치면 모든 요청이 필터에서 끝나 200 빈 본문이에요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "MemoResponse add(@RequestBody MemoRequest request) {",
+          "MemoResponse add(@RequestBody MemoRequest memo) {"
+        ],
+        [
+          "        return new MemoResponse(nextId++, request.title());",
+          "        return new MemoResponse(nextId++, memo.title());"
+        ]
+      ],
+      "reason": "매개변수 이름은 무엇이든 같은 객체를 받아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n",
+          "    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n        if (request.title().isBlank()) throw new IllegalArgumentException(\"제목이 비었어요\");\n"
+        ]
+      ],
+      "reason": "@Valid가 먼저 거절하므로 남은 직접 검사 줄은 불리지 않아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "@Size(max = 20, message = \"제목은 20자까지예요\")",
+          "@Size(min = 1, max = 20, message = \"제목은 20자까지예요\")"
+        ]
+      ],
+      "reason": "최소 1자를 함께 적어도 결과는 같아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(MethodArgumentNotValidException e) {\n        return new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\");",
+          "    org.springframework.http.ResponseEntity<ErrorBody> invalid(MethodArgumentNotValidException e) {\n        return org.springframework.http.ResponseEntity.badRequest().body(new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\"));"
+        ]
+      ],
+      "reason": "ResponseEntity.badRequest()로 400을 정해도 같은 응답이에요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        FieldError error = e.getBindingResult().getFieldError();",
+          "        FieldError error = e.getFieldError();"
+        ]
+      ],
+      "reason": "예외에서 바로 getFieldError()를 불러도 같은 필드 오류예요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "        chain.doFilter(request, response);\n",
+          "        try {\n            chain.doFilter(request, response);\n        } finally {\n        }\n"
+        ]
+      ],
+      "reason": "try 안에서 넘겨도 같은 흐름이에요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "            return;\n        }\n        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n",
+          "        } else {\n            // 막지 않은 요청만 다음 필터나 컨트롤러로 넘겨요.\n            chain.doFilter(request, response);\n        }\n"
+        ]
+      ],
+      "reason": "else로 나눠 막을 때는 넘기지 않아도 같은 흐름이에요."
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n",
+          "    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n"
+        ]
+      ],
+      "reason": "두 애너테이션의 순서는 바뀌어도 같아요."
+    }
+  ]
+}
