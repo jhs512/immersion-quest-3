@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f32029824d53caba71d6a17a8b8abbc2f9c2acc93281611e86cae9547c1bef1b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "관리 주소에는 허락 헤더가 없어서 다른 출처의 화면은 읽지 못해요. 그럼 안전할까요?",
+      "target": "text:이 응답에는 Access-Control-Allow-Origin이 없어서 다른 출처의 화면은 읽지 못해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "브라우저 밖 요청 네 개가 모두 200이고, 본문에 지운 메모 비밀번호 힌트까지 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "관리 주소가 누가 보냈는지 확인하지 않고 답해요.",
+      "target": "code:    // 고칠 곳: 관리 키(X-Admin-Key 요청 헤더)가 맞지 않으면 401로 거절해요."
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 관리 키(X-Admin-Key 요청 헤더)가 맞지 않으면 401로 거절해요.\n",
+      "after": "    // 관리 키가 맞는 요청에만 답해요. 브라우저 밖에서는 Origin 헤더를 무엇으로든 보낼 수 있어요.\n    if (request.headers['x-admin-key'] !== ADMIN_KEY) { response.statusCode = 401; response.end(); return; }\n",
+      "say": "관리 키가 다르면 401로 답하고 끝내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 헤더 없는 요청, Origin만 꾸민 요청, 틀린 키는 401이에요. 맞는 키만 200이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. Origin이 페이지 출처인지 확인하면 된다고 생각하기 쉬워요. 브라우저 밖에서는 Origin을 꾸밀 수 있어서 두 번째 요청이 그대로 읽어요.",
+      "target": "text:Origin 같은 요청 헤더도 원하는 값으로 보낼 수 있어요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

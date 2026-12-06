@@ -1,0 +1,74 @@
+{
+  "by": "hand",
+  "source_sha256": "c1e370bbf8499f4ebb4ec01a6894cd1b77d7f15f8367a47646318a5d42e3c2af",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 API를 정리하는 마지막 문제예요. 먼저 그대로 실행해 볼게요.",
+      "target": "text:고칠 곳은 세 군데예요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "서버는 GET에 200으로 답했지만 콘솔에 CORS 오류가 있고 화면의 메모 목록은 비었어요. 저장도 미리 묻는 요청에서 막혔어요. Origin만 꾸민 브라우저 밖 요청은 관리 목록을 읽었고요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "  // 고칠 곳(1): 메모 화면이 이 API의 응답을 읽을 수 있게 해요.\n",
+      "after": "  // 미리 묻는 요청의 응답도, 본 요청의 응답도 페이지 출처를 허락해야 해요.\n  response.setHeader('Access-Control-Allow-Origin', process.env.PAGE_ORIGIN);\n",
+      "say": "먼저 모든 응답에 페이지 출처를 허락해요. 미리 묻는 요청의 응답도 포함이에요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "목록은 불러왔어요. 저장은 OPTIONS만 오고 content-type 헤더를 허락하지 않았다는 오류가 나요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(2): 본 요청이 보낼 헤더도 허락해요.\n",
+      "after": "    response.setHeader('Access-Control-Allow-Headers', 'Content-Type');\n",
+      "say": "Content-Type 요청 헤더를 허락해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 OPTIONS 다음 PUT이 오고 화면은 저장했어요예요. 그런데 Origin을 꾸민 요청은 아직 200이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "Origin 비교는 브라우저 밖에서 꾸민 값에 속아요.",
+      "target": "code:    // 고칠 곳(3): 페이지 출처에서 온 요청에만 답하려고 Origin을 확인해요."
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(3): 페이지 출처에서 온 요청에만 답하려고 Origin을 확인해요.\n    if (request.headers.origin !== process.env.PAGE_ORIGIN) { response.statusCode = 401; response.end(); return; }\n",
+      "after": "    // Origin은 브라우저 밖에서 꾸밀 수 있어요. 관리 키로 확인해요.\n    if (request.headers['x-admin-key'] !== ADMIN_KEY) { response.statusCode = 401; response.end(); return; }\n",
+      "say": "Origin 대신 관리 키로 확인해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "Origin을 꾸민 요청은 401, 맞는 키의 요청만 200이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 출처 허락을 GET의 응답에만 붙이기 쉬워요. 그러면 미리 묻는 요청의 답에 출처 허락이 없어서 저장이 막혀요.",
+      "target": "text:미리 묻는 요청(OPTIONS)의 응답에도 Access-Control-Allow-Origin이 있어야 해요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

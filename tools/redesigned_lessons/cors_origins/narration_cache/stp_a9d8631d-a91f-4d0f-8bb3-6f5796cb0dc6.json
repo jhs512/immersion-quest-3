@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f074b8dee297f381fdd1867ccf21b1f476b6f04f5cfc22e9a86a53d30df77eea",
+  "entry": [
+    {
+      "action": "say",
+      "text": "이번엔 화면 쪽 코드예요. 목록만 읽는 GET이에요.",
+      "target": "text:이번엔 메모 화면의 코드(index.html)를 고쳐요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "서버가 받은 건 OPTIONS이고 404로 답했어요. GET은 아예 보내지 않았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "본문이 없는 GET인데 본문 종류를 JSON이라고 적었어요. 이 헤더 때문에 단순한 요청이 아니게 됐어요.",
+      "target": "code:      const response = await fetch(API_ORIGIN + '/api/notes', { headers: { 'Content-Type': 'application/json' } });"
+    },
+    {
+      "action": "patch_code",
+      "before": "      // 고칠 곳: 이 GET이 보내는 헤더를 확인해요.\n      const response = await fetch(API_ORIGIN + '/api/notes', { headers: { 'Content-Type': 'application/json' } });\n",
+      "after": "      // 본문이 없는 GET에는 본문 종류(Content-Type)를 붙이지 않아요. 그러면 브라우저가 미리 묻지 않아요.\n      const response = await fetch(API_ORIGIN + '/api/notes');\n",
+      "say": "headers 옵션을 빼서 헤더 없이 GET을 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 OPTIONS 없이 GET 한 번에 200이에요. 화면은 불러왔어요예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 직접 만든 헤더로 바꾸면 괜찮다고 생각하기 쉬워요. 허락 목록에 없는 헤더는 이름이 무엇이든 미리 묻기를 불러요.",
+      "target": "text:요청 헤더가 Accept처럼 허락된 것뿐이면 단순한 요청이라 미리 묻지 않아요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

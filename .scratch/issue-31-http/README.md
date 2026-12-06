@@ -76,3 +76,51 @@
 ## 수업 B (CORS)
 
 기존 런타임으로 실제 브라우저의 CORS 거절을 관찰할 수 없다. `web` 런타임(`assets/web-runner.cjs`)은 `file://` 페이지만 열고 HTTP 서버를 띄우지 않으며, 다른 런타임에는 브라우저가 없다. 코디네이터 결정(2026-12-07): 수업 B는 별도 브랜치·PR로 두 루프백 출처를 띄우는 `web` 실행 방식의 앱 지원 코드·테스트와 로컬 초안·검증까지만 하고, 게시·릴리스하지 않는다. 이슈 #31은 B가 게시될 때까지 열어 둔다. B 브랜치는 `jhs512/lesson-31-cors-runtime`이고, 근거는 그 브랜치의 이 파일 「수업 B」 절에 있다.
+
+### 수업 B 초안과 검증 (브랜치 `jhs512/lesson-31-cors-runtime`, 게시하지 않음)
+
+| 키 | 제목 | 스텝 | 실행 |
+| --- | --- | --- | --- |
+| `cors-origins` | CORS · 서버는 응답했는데 브라우저가 막아요 | 5 (마지막은 도전) | `web` 두 출처 방식(과제 `web_api`, 수업 형식 5) |
+
+앱 지원:
+
+- `assets/web-runner.cjs`는 과제에 `web_api`가 있으면 페이지와 학습자의 `server.cjs`를 루프백 빈 포트 두 개(페이지 출처, API 출처)로 띄운다. 그래서 실제 Chromium이 CORS를 적용한다.
+- 서버가 받은 요청은 `[API 출처 서버] PUT /api/notes · Origin: 페이지 출처 → 204`처럼 메서드·경로·Origin·답한 상태로 기록된다.
+- 출력 순서는 늘 같다. 서버 줄이 먼저 나오고, 그 뒤에 브라우저 콘솔 줄이 나온다. 동작 뒤에는 열린 요청이 없고 300 ms 동안 새 기록이 없을 때까지 기다린다. 포트 번호는 (페이지 출처)·(API 출처)로 바꿔 보여 준다.
+- 검사 종류 `log`(서버 기록 정규식)와 `direct`(브라우저 밖 Node fetch, 헤더 값의 `{{PAGE_ORIGIN}}`은 페이지 출처)가 있다.
+- 일반 실행도 입력·클릭·브라우저 밖 요청을 재생한다. 단언은 하지 않는다.
+- 이런 스텝에는 실시간 미리보기가 없다. 그래서 플레이어는 실행 결과 글을 보여 준다.
+- `repository_course.rs`: `web_api`는 web 과제의 `.cjs` 파일(진입 파일 또는 `files`)이어야 하고, 수업 형식 5와 짝이다.
+- `require_publishable`은 최신 공개 릴리스가 형식 5를 받아들일 때만 게시한다. 2026-12-07 실제 호출 결과는 `v0.1.0-build.203 does not accept lesson schema 5`다.
+
+검증:
+
+- 실제 채점기 `validate_redesigned_lesson`:
+  - 5스텝 통과, 기록된 오답 10개 거절, 대안 정답 5개 통과, 163초.
+  - lesson sha256 `e2ad9252dc47…`.
+  - 결과 파일 `evidence/cors-origins.validate.json`.
+  - 시작 코드는 모든 스텝에서 실패한다.
+- 거절되는 오개념 오답:
+  - 서버 자신의 출처(`API_ORIGIN`)를 허락
+  - 응답에 `Origin` 헤더
+  - `Allow-Headers` 없이 `Allow-Methods`만
+  - 허락 헤더를 PUT 응답에 붙임
+  - 직접 만든 헤더(`X-Requested-With`)로 바꿔 미리 묻기 유발
+  - Origin 비교로 관리 주소 보호(꾸민 Origin이 200)
+  - 키가 있기만 하면 통과
+  - 출처 허락을 GET 응답에만
+- 해설 재생(`record.py`): 15개 답안을 실행했고 보고된 문제는 없었다. 해설의 결과 문장을 녹화된 실제 출력과 한 줄씩 대조했다. 예: 시작 코드에서 서버는 `→ 200`인데 콘솔은 `blocked by CORS policy: No 'Access-Control-Allow-Origin' header`, 화면은 「불러오지 못했어요」.
+- `cargo test`: 아래가 통과했다(과정 66수업, 등록 120수업, 1176스텝).
+  - `web_api_origin_tests`, `web_api_lesson_schema`
+  - `managed_web_tests`, `quoted_web_output_tests`
+  - `lesson_registry`, `bundled_courses`, `backend_journeys`, `course_authoring_tests`
+- `build-redesigned-git.py --check`, 과정 묶음 `--check`, `narrate.py --check`, `build-kpc-course.py`, Python 테스트 6종이 통과했다.
+- 발음 검토: 이 수업의 새 항목 12개에 결정을 남겼다. `pronunciation-review.test.mjs`의 나머지 실패는 main에 있던 항목이다.
+- CI: player-pilot `web` 그룹에서 `web_api_origin_tests`를 돌린다. principles-runtime CI에는 브라우저가 없어 `LATER_ORDER`에 넣지 않았다. 수업 사례는 player-pilot `core`의 lesson-cases 단계에서 java-react처럼 관리 브라우저로 돈다.
+- CI 실행 47669993873(web·core 그룹, `lesson_cases=cors-*`):
+  - 「Check authored file-backed lesson cases」 단계가 windows-latest와 macos-15-intel에서 `PASS cors-origins`.
+  - `web_api_origin_tests` 두 테스트가 windows-latest, macos-15, macos-15-intel에서 ok.
+  - 실패 단계: core는 A와 같은 기존 실패다. web의 「Preserve the live React webpage while the tutor demonstrates」는 `java_react_restore_student_state`가 `Timed out: 이름 저장 후 시작`(화면 「Your app is being rebuilt」)으로 실패했다.
+  - 이 마지막 실패는 B 변경이 없는 A 브랜치(0e41a1c9)에서도 Windows 로컬로 똑같이 재현된다. 그래서 B 때문이 아니다.
+- 코디네이터 결정대로 게시·릴리스하지 않았다. 다음 앱 변경 PR들과 묶어 머지·릴리스한 뒤 형식 5를 받는 공개 앱에서 게시한다.
