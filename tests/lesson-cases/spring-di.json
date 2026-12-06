@@ -1,0 +1,234 @@
+{
+  "course": "tests/fixtures/player-pilot/빈/course.json",
+  "lesson": "courses/redesigned/spring-di.json",
+  "expected_outputs": [
+    [
+      "고른 저장소 UniqueMemoStore\n메모 [장보기, 운동, 장보기]",
+      "고른 저장소 UniqueMemoStore\n메모 [장보기, 운동]"
+    ],
+    [
+      "메모 [장보기, 운동]\n통계 0개",
+      "메모 [장보기, 운동]\n통계 2개"
+    ],
+    [
+      "메모 [장보기, 운동]\n통계 0개\n저장소가 하나인가요? false",
+      "메모 [장보기, 운동]\n통계 2개\n저장소가 하나인가요? true",
+      "메모 [장보기, 운동, 장보기]\n통계 3개\n저장소가 하나인가요? true"
+    ],
+    [
+      "저장소를 만들어요\n저장소를 만들어요\n저장소를 만들어요\n메모 [장보기, 운동]\n통계 0개",
+      "저장소를 만들어요\n메모 [장보기, 운동]\n통계 2개"
+    ],
+    [
+      "민수의 초안 [장보기]\n지아의 초안 [장보기, 운동]\n저장소는 하나인가요? true",
+      "민수의 초안 [장보기]\n지아의 초안 [운동]\n저장소는 하나인가요? true"
+    ],
+    [
+      "",
+      "메모 [장보기, 운동]\n통계 2개"
+    ],
+    [
+      "",
+      "메모 [장보기, 운동, 장보기]\n통계 0개",
+      "메모 [장보기, 운동]\n통계 2개"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "        this.store = store;",
+          "        this.store = new UniqueMemoStore();"
+        ]
+      ],
+      "reason": "생성자로 받아도 안에서 new로 만들면 list를 골랐을 때도 중복이 빠져요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        MemoStats stats = new MemoStats(store);",
+          "        MemoStats stats = new MemoStats(new UniqueMemoStore());"
+        ]
+      ],
+      "reason": "통계에 새 저장소를 만들어 건네면 서비스가 담은 메모를 세지 못해요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        return new MemoStats(memoStore());",
+          "        return new MemoStats(new UniqueMemoStore());"
+        ]
+      ],
+      "reason": "통계에만 새 저장소를 만들어 건네면 설정 안에서 조립이 다시 흩어져요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "            MemoStats stats = context.getBean(MemoStats.class);",
+          "            MemoStats stats = new AppConfig().memoStats(new AppConfig().memoStore());"
+        ]
+      ],
+      "reason": "통계만 직접 조립하면 컨테이너의 저장소가 아닌 새 저장소를 세요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "    @Bean\n    @Scope(\"prototype\")\n    MemoDraft memoDraft() {",
+          "    @Bean\n    MemoDraft memoDraft() {"
+        ],
+        [
+          "    @Bean\n    MemoStore memoStore() {",
+          "    @Bean\n    @Scope(\"prototype\")\n    MemoStore memoStore() {"
+        ]
+      ],
+      "reason": "저장소에 prototype을 붙이면 저장소가 갈라지고 초안은 여전히 하나예요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "@Scope(\"prototype\")",
+          "@Scope(\"singleton\")"
+        ]
+      ],
+      "reason": "singleton은 기본 범위라 바뀌는 것이 없어요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    @Bean\n    MemoStore listMemoStore() {",
+          "    @Bean\n    @Primary\n    MemoStore listMemoStore() {"
+        ]
+      ],
+      "reason": "두 빈 모두 @Primary면 기본 후보가 다시 둘이라 기동이 실패해요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {",
+          "    @Bean\n    MemoStore uniqueMemoStore() {"
+        ],
+        [
+          "    @Bean\n    MemoStore listMemoStore() {",
+          "    @Bean\n    @Primary\n    MemoStore listMemoStore() {"
+        ]
+      ],
+      "reason": "모두 담는 저장소를 기본으로 고르면 기동은 해도 메모에 중복이 남아요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    // 컨테이너가 건네준 저장소를 그대로 써요. 서비스 안에서 new로 만들지 않아요.\n    MemoService(MemoStore store) {\n        this.store = store;\n    }",
+          "    // 컨테이너가 건네준 저장소를 그대로 써요. 서비스 안에서 new로 만들지 않아요.\n    MemoService(MemoStore store) {\n        this.store = new UniqueMemoStore();\n    }"
+        ]
+      ],
+      "reason": "서비스 안에서 new로 만들면 통계가 받은 저장소와 달라 통계가 0개예요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    @Bean\n    @Primary\n",
+          "    @Bean\n"
+        ]
+      ],
+      "reason": "후보 빈 둘을 그대로 두면 컨테이너가 고르지 못해 기동이 실패해요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "        this.store = store;",
+          "        this.store = java.util.Objects.requireNonNull(store);"
+        ]
+      ],
+      "reason": "받은 저장소가 null인지 확인하고 저장해도 같은 저장소를 써요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        MemoStore store = new UniqueMemoStore();",
+          "        var store = new UniqueMemoStore();"
+        ]
+      ],
+      "reason": "var로 선언해도 저장소는 하나예요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    private final MemoStore store = new UniqueMemoStore();\n\n    // 부를 때마다 같은 저장소를 돌려줘요.\n    MemoStore memoStore() {\n        return store;\n    }",
+          "    private MemoStore store;\n\n    // 처음 부를 때 한 번만 만들어요.\n    MemoStore memoStore() {\n        if (store == null) {\n            store = new UniqueMemoStore();\n        }\n        return store;\n    }"
+        ]
+      ],
+      "reason": "처음 부를 때 한 번만 만들어 두는 방법도 같은 저장소를 돌려줘요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "context.getBean(MemoService.class)",
+          "context.getBean(\"memoService\", MemoService.class)"
+        ]
+      ],
+      "reason": "빈 이름(메서드 이름)과 타입으로 꺼내도 같은 빈이에요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "@Scope(\"prototype\")",
+          "@Scope(org.springframework.beans.factory.config.ConfigurableBeanFactory.SCOPE_PROTOTYPE)"
+        ]
+      ],
+      "reason": "상수 SCOPE_PROTOTYPE은 문자열 prototype과 같아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "memoService(MemoStore store)",
+          "memoService(@org.springframework.beans.factory.annotation.Qualifier(\"uniqueMemoStore\") MemoStore store)"
+        ],
+        [
+          "memoStats(MemoStore store)",
+          "memoStats(@org.springframework.beans.factory.annotation.Qualifier(\"uniqueMemoStore\") MemoStore store)"
+        ],
+        [
+          "    @Bean\n    @Primary\n",
+          "    @Bean\n"
+        ]
+      ],
+      "reason": "받는 두 곳에서 @Qualifier로 uniqueMemoStore를 지정해도 같은 저장소를 받아요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "memoService(MemoStore store)",
+          "memoService(@org.springframework.beans.factory.annotation.Qualifier(\"uniqueMemoStore\") MemoStore store)"
+        ],
+        [
+          "memoStats(MemoStore store)",
+          "memoStats(@org.springframework.beans.factory.annotation.Qualifier(\"uniqueMemoStore\") MemoStore store)"
+        ],
+        [
+          "    @Bean\n    @Primary\n",
+          "    @Bean\n"
+        ]
+      ],
+      "reason": "@Primary 대신 받는 두 곳에서 @Qualifier로 정해도 같은 저장소를 받아요."
+    }
+  ]
+}
