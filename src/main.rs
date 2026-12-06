@@ -220,7 +220,14 @@ fn App() -> Element {
     };
     #[cfg(not(feature = "desktop"))]
     let fullscreen_toggle = rsx! {};
-    use_hook(||molip_quest::pilot_source::mark("first render"));
+    use_hook(||{
+        molip_quest::pilot_source::mark("first render");
+        // The practice terminal bridges (student, explanation and gh setup) and the commit graphs, in
+        // the first render: before any descendant exists, so no terminal's mount script can run first.
+        // Dioxus runs effects only once no task or render is pending, so the page runtime effect below
+        // can come after a lesson has opened and its terminal tried to mount (issue #13).
+        document::eval(include_str!("../assets/terminal/terminal.bundle.js"));
+    });
     use_effect(|| {
         molip_quest::pilot_source::mark("page runtime effect");
         // Native checks can hold these back: an effect runs only once no task or render is pending,
@@ -262,7 +269,8 @@ fn App() -> Element {
     }
 }
 
-/// The page's shared scripts (editor, comics, voice, shortcuts, agent, slides). Installed by App's effect.
+/// The page's shared scripts (editor, comics, voice, shortcuts, agent, slides). Installed by App's effect;
+/// the terminal bundle is installed earlier, in App's first render.
 fn install_page_runtimes() {
     // The theme mirror first: the head already applied the stored choice before paint.
     document::eval(include_str!("../assets/layout/theme.js"));
@@ -270,7 +278,6 @@ fn install_page_runtimes() {
     // First, so every input created later inherits the IME-safe value setter.
     document::eval(include_str!("../assets/layout/ime.js"));
     document::eval(include_str!("../assets/editor/editor.bundle.js"));
-    document::eval(include_str!("../assets/terminal/terminal.bundle.js"));
     // The comic SDK is an ES module, so the loader imports it from a Blob URL built from this string.
     document::eval(&format!(
         "window.__molipComicGenSource={};window.__molipMermaidSource={};{}",
