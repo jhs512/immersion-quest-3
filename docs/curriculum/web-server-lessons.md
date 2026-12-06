@@ -55,9 +55,38 @@ Linux: GitHub Actions `principles-runtime.yml`(ubuntu-24.04, 실제 Docker) run 
 
 재현: `python tools/principles_lessons/make.py --only <key>` → `python tools/build-redesigned-git.py --lesson <key>` → `make.py --only <key> --review` → 다시 build → `python .scratch/issue-29-web-server/register_web_lessons.py` → `python tools/build-redesigned-course-bundle.py` → `cargo run --example validate_redesigned_lesson -- tests/lesson-cases/<key>.json <evidence>.json`.
 
-## 공개 계획 (아직 하지 않음)
+## 공개 (2026-12-06)
 
-작업 지시에 따라 공개 단계(새 리비전, 불변 태그, course.json 고정)는 보고 후 멈춘다.
+오너가 위임한 범위에서 공개를 승인받아 `python tools/publish-web-server-lessons.py --publish --player-release v0.1.0-build.197 --source-commit fd8107fb9c0803a338ae542684fea3ebc14aff09`로 게시했다.
 
-- 리비전: `web-static-sites-1`, `web-reverse-proxy-1`, `web-name-routing-1`.
-- 앱 릴리스: 필요 없다고 판단한다. 새 검사 종류나 플레이어 기능을 쓰지 않고, 이미지 두 개는 이미 허용 목록에 있다.
+- 새 수업 저장소 세 개와 불변 태그 `web-static-sites-1`, `web-reverse-proxy-1`, `web-name-routing-1`을 만들었다. 기존 태그와 수업 ID는 건드리지 않았다.
+- 운영 코스 `jhs512/mq3-course-redesigned-java-backend`의 `course.json`을 커밋 `77ad034f`로 갱신했다. 수업 수는 61에서 64가 됐다.
+  - 세 수업은 `docker-network-ports` 바로 뒤(47~49번째)에 들어간다.
+  - 기존 61개 참조와 순서, 분류, 다른 예고(운영에만 있는 web-todo-dom·react-todo 포함)는 그대로다.
+- 바꾼 것은 네 가지뿐이다.
+  - 수업 36(`docker-image-container`) 예고의 마지막 줄을 이 수업 흐름으로 바꿨다.
+  - 운영 scope_note의 `Docker·` 뒤에 `nginx 웹서버·`를 넣었다.
+  - 변경 이력 한 줄을 더했다.
+  - 새 수업 예고 세 개를 더했다.
+- 선수 관계(A: docker-network-ports·network-http, B: A, C: B·network-dns)는 모두 운영 순서에서 앞에 있다.
+
+게시 후 확인:
+
+- 공개 바이트: raw.githubusercontent.com에서 태그의 `lesson.json`과 커밋 `77ad034f`의 `course.json`을 내려받았다.
+  - 세 수업의 SHA256이 위 표와 같고, course.json의 참조와도 같다.
+  - 운영 코스 64개 수업 전부도 각자의 태그 바이트와 참조 SHA256이 같다.
+- 앱 호환: 공개 앱 `v0.1.0-build.197`(커밋 `fd8107fb`)의 Compose 채점 소스(`src/docker_lab.rs`·`src/docker_practice.rs`)는 검증한 소스와 같은 바이트다.
+  - 세 수업은 기존 Compose 수업과 같은 schema 2다.
+  - build.197 소스로 빌드한 `examples/validate_course_snapshot`(플레이어의 업데이트 검증 경로 `SnapshotStore`)이 운영 코스 64수업을 받아들였다.
+
+- 실제 앱 열기: build.197 소스로 빌드한 앱을 빈 데이터 폴더(`MOLIP_DATA_DIR`, 자동 환경 설치 끔)에서 실행했다.
+  - `molipquest://open?course=jhs512/mq3-course-redesigned-java-backend&lesson=lsn_7081f5dc-…` 링크로 공개 `web-static-sites` 수업을 열었다.
+  - 수업 화면에 제목, 문제 1~6, 수업 예고, 「최신 내용이에요」가 보였다.
+  - 「학습 시작」을 누르면 문제 1이 열렸다. 본문, 할 일, 편집기(「안내 준비 중」), 실제 Docker 터미널, 해설 재생 버튼이 정상으로 떴다.
+  - 화면 캡처가 되지 않는 환경이라 접근성 트리로 확인했다.
+  - 명령은 실행하지 않았고 끝난 뒤 데이터 폴더를 지웠다.
+  - 설치된 사용자 앱은 건드리지 않았다.
+
+## main 머지와 앱 릴리스
+
+`release.yml`은 main 푸시마다 실행되고 경로 필터가 없다. 문서·도구·수업만 바뀐 커밋도 principles·Windows·macOS 빌드를 거쳐 새 공개 릴리스(`v0.1.0-build.<번호>`)를 만든다. 건너뛰는 것은 커밋 메시지에 `[skip ci]`가 있는 푸시뿐이다(예: `571f7551`, `e3a2fa02`에는 릴리스 실행이 없다). 이 PR은 앱 소스를 바꾸지 않으므로, 머지한다면 머지 커밋 제목에 `[skip ci]`를 넣어야 불필요한 앱 릴리스가 생기지 않는다.
