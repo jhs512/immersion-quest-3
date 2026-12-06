@@ -1,0 +1,92 @@
+{
+  "by": "hand",
+  "source_sha256": "cd9cabe397b97595b65e6c7e1b870ed13ef394d6f3f89b63124f77e8bcadb6c5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 tools.sh인데 resize가 레이어를 따로 만드는 문제예요.",
+      "target": "text:같은 tools.sh인데도 resize가 그 레이어를 새로 만들어요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build report",
+      "say": "report 이미지를 먼저 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "report의 COPY tools.sh 단계가 끝났어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build resize",
+      "say": "이어서 resize를 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "resize는 COPY resize.sh부터 해요. tools.sh는 그 위에 따로 쌓여요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "자기 스크립트가 먼저라 바로 아래 레이어가 달라요.",
+      "target": "code:COPY resize.sh /app/resize.sh"
+    },
+    {
+      "action": "patch_code",
+      "before": "COPY resize.sh /app/resize.sh\nCOPY tools.sh /app/tools.sh\n",
+      "after": "COPY tools.sh /app/tools.sh\nCOPY resize.sh /app/resize.sh\n",
+      "say": "tools.sh를 먼저 넣게 순서를 바꿔요.",
+      "file": "resize/Dockerfile"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build report",
+      "say": "report를 다시 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "report는 바뀐 것이 없어 모두 CACHED예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build resize",
+      "say": "resize를 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "이번에는 COPY tools.sh 단계에 CACHED가 붙었어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "report가 만든 레이어를 그대로 썼어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker history \"$MQ3_PROJECT-resize\"",
+      "say": "resize의 레이어를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "아래부터 BusyBox, tools.sh, resize.sh 순서예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 두 COPY를 한 줄로 합치면 tools.sh만의 레이어가 사라져 함께 쓰지 못해요.",
+      "target": "text:COPY 두 줄 순서를 report와 같게 바꿔"
+    }
+  ]
+}
