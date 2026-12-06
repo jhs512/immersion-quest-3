@@ -1,0 +1,117 @@
+{
+  "by": "hand",
+  "source_sha256": "9bd459f3975d77299dde7f1708e6291284a8e5797dab0969c76a188531ad823f",
+  "entry": [
+    {
+      "action": "say",
+      "text": "앞 포트 두 개를 서로 다른 앱에 연결하는 문제예요.",
+      "target": "text:81번으로 온 예약 요청이 주문 앱으로 가요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "web과 두 앱을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "세 서비스가 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "80번에 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "앱1: 주문 목록이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번에도 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "81번도 주문 목록이에요. 예약 목록이 와야 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "81번 사이트도 app1로 보내고 있어요.",
+      "target": "code:proxy_pass http://app1:8080;#2"
+    },
+    {
+      "action": "patch_code",
+      "before": "listen 81;\n    location / {\n        proxy_pass http://app1:8080;",
+      "after": "listen 81;\n    location / {\n        proxy_pass http://app2:8080;",
+      "say": "81번 사이트가 app2로 보내게 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요. app2라는 이름도 찾았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "두 사이트의 새 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "80번을 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "그대로 주문 목록이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번을 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "앱2: 예약 목록 2건이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 app2",
+      "say": "app2의 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "web 컨테이너 주소에서 온 요청에 200으로 답했어요. 앞 포트가 앱을 골랐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 81번이니 앱도 8081일 거라고 짐작하면 안 돼요. 앱 포트는 앱이 기다리는 값이에요.",
+      "target": "text:두 앱 모두 컨테이너 안의 8080번에서 기다려요."
+    }
+  ]
+}

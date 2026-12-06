@@ -1,0 +1,86 @@
+{
+  "by": "hand",
+  "source_sha256": "a0d58d6a7d6f3cf8211cb9e47ae212ba65c4c2f45e7c8c04d68f990728bfa7dd",
+  "entry": [
+    {
+      "action": "say",
+      "text": "웹서버가 아예 준비되지 않는 문제예요. 먼저 실행해 볼게요.",
+      "target": "text:이번에는 웹서버가 아예 준비되지 않아요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "이 설정 그대로 web을 실행해 볼게요.",
+      "target": "#git-demo-terminal",
+      "fails": true,
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 준비되지 못하고 실패했어요. 이유는 로그에 있어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "web이 남긴 마지막 로그를 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "emerg 줄이 site.conf 4번째 줄에서 문제를 찾았다고 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "바로 앞 줄 root /www 끝에 세미콜론이 없어요.",
+      "target": "code:root /www"
+    },
+    {
+      "action": "patch_code",
+      "before": "root /www\n",
+      "after": "root /www;\n",
+      "say": "지시어 끝에 세미콜론을 붙여요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "고친 파일로 다시 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "이번에는 web이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "지금 설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "test is successful이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "안내를 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "1층 안내 데스크가 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 오류가 가리킨 4번째 줄만 보면 닫는 괄호를 지우기 쉬워요. 빠진 것은 바로 앞 줄 끝의 세미콜론이에요.",
+      "target": "text:세미콜론(;)으로 끝나요."
+    }
+  ]
+}

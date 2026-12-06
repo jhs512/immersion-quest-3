@@ -1,0 +1,189 @@
+{
+  "course": "tests/fixtures/player-pilot/프/course.json",
+  "lesson": "courses/redesigned/web-reverse-proxy.json",
+  "expected_outputs": [
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^앱1: 주문 목록 3건\\s*$"
+      },
+      {
+        "pattern": "(?m)^안내 데스크: 주문은 앱1이 받아요\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?m)^앱1: 주문 목록 3건\\s*$"
+      },
+      {
+        "pattern": "(?m)^host=127\\.0\\.0\\.1 server= port=80 \"GET / HTTP/1\\.1\" status=200 to=app1:8080\\s*$"
+      },
+      {
+        "pattern": "(?m)^\\[::ffff:[0-9.]+\\]:[0-9]+: response:200\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 502 Bad Gateway"
+      },
+      {
+        "pattern": "(?m)^host=127\\.0\\.0\\.1 server= port=80 \"GET / HTTP/1\\.1\" status=502 to=app1\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 200 OK.*앱1: 주문 목록 3건"
+      },
+      {
+        "pattern": "(?m)^host=127\\.0\\.0\\.1 server= port=80 \"GET / HTTP/1\\.1\" status=200 to=app1:8080\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^앱1: 주문 목록 3건\\s*$"
+      },
+      {
+        "pattern": "(?m)^앱1: 주문 목록 3건\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?m)^앱1: 주문 목록 3건\\s*$"
+      },
+      {
+        "pattern": "(?m)^앱2: 예약 목록 2건\\s*$"
+      },
+      {
+        "pattern": "(?m)^\\[::ffff:[0-9.]+\\]:[0-9]+: response:200\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 502 Bad Gateway"
+      },
+      {
+        "pattern": "(?m)^curl: \\(52\\) Empty reply from server\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 200 OK.*앱1: 주문 목록 3건"
+      },
+      {
+        "pattern": "(?m)^앱2: 예약 목록 2건\\s*$"
+      },
+      {
+        "pattern": "(?m)^host=127\\.0\\.0\\.1 server= port=81 \"GET / HTTP/1\\.1\" status=200 to=app2:8080\\s*$"
+      }
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "proxy_pass http://app1:8080;",
+          "proxy_pass http://localhost:8080;"
+        ]
+      ],
+      "reason": "web 안의 localhost:8080에는 앱이 없어 502가 돼요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "listen 80;",
+          "listen 8080;"
+        ]
+      ],
+      "reason": "web이 8080에서 받으면 PC에 연결된 80번 요청이 응답을 받지 못해요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "proxy_pass http://app2:8080;",
+          "proxy_pass http://app2:8081;"
+        ]
+      ],
+      "reason": "앱2는 8081에서 기다리지 않아 502가 돼요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "listen 80;",
+          "listen 82;"
+        ],
+        [
+          "listen 81;",
+          "listen 80;"
+        ],
+        [
+          "listen 82;",
+          "listen 81;"
+        ]
+      ],
+      "reason": "포트를 서로 바꾸면 80번이 예약, 81번이 주문으로 뒤바뀌어요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "listen 81;\n    location / {\n        proxy_pass http://app2:8080;",
+          "listen 80;\n    location / {\n        proxy_pass http://app2:8080;"
+        ]
+      ],
+      "reason": "두 번째 사이트가 80번에 남으면 81번은 연결되지 않아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "proxy_pass http://app1:8080;",
+          "proxy_pass http://app1:80;"
+        ]
+      ],
+      "reason": "80번 사이트가 app1:80으로 보내면 502가 남아요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "proxy_pass http://app1:8080;",
+          "proxy_pass http://app1:8080/;"
+        ]
+      ],
+      "reason": "끝의 /를 붙여도 경로 /는 같은 경로로 전달돼요."
+    }
+  ]
+}

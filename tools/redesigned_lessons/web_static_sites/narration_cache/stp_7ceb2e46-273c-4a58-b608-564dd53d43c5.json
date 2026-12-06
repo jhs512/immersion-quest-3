@@ -1,0 +1,95 @@
+{
+  "by": "hand",
+  "source_sha256": "c3b2edd9bbda5df8cc51461776ad1e1d9da7d69ccdfae39014853f805d997971",
+  "entry": [
+    {
+      "action": "say",
+      "text": "주소는 /guide인데 파일 이름은 guide.html인 문제예요.",
+      "target": "text:안내문에 적힌 주소는 /guide예요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "web을 실행하고 준비를 기다려요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 80)/guide\"",
+      "say": "/guide를 요청하고 상태 코드를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "첫 줄이 404 Not Found예요. 서버는 받았지만 파일을 못 찾았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "지금 규칙은 /guide 파일과 /guide 폴더만 찾아요.",
+      "target": "code:try_files $uri $uri/ =404;"
+    },
+    {
+      "action": "patch_code",
+      "before": "try_files $uri $uri/ =404;",
+      "after": "try_files $uri $uri/ $uri.html =404;",
+      "say": "찾을 목록에 $uri.html을 더해요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "바꾼 설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "설정을 다시 읽게 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 80)/guide\"",
+      "say": "/guide를 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "200 OK와 길 안내 본문이 왔어요. /guide.html을 찾았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 80)/nope\"",
+      "say": "정말 없는 /nope도 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "여전히 404예요. 세 후보가 모두 없으면 404를 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 마지막을 =404 대신 /guide.html로 두면 모든 오타 주소가 길 안내를 받아요.",
+      "target": "text:둘 다 없으면 404 순서로 찾아요."
+    }
+  ]
+}

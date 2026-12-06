@@ -1,0 +1,67 @@
+{
+  "by": "hand",
+  "source_sha256": "f47e2b30374cf8e0db2672dcd8e2fed833b7d3efd609ae0edd8c39cbcfe980fd",
+  "entry": [
+    {
+      "action": "say",
+      "text": "팀 안내 사이트의 첫 화면을 오늘 모임 장소로 바꾸는 문제예요.",
+      "target": "text:첫 화면이 아직 「안내 준비 중」이에요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "웹서버 web을 실행하고 준비될 때까지 기다려요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web 컨테이너가 준비됐어요. 이제 PC에서 요청을 보내 볼게요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "Docker가 고른 주소로 첫 화면을 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "안내 준비 중이 왔어요. www 폴더의 index.html 내용이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "root /www가 요청 경로를 찾을 폴더예요. 경로 /는 그 폴더의 index.html이에요.",
+      "target": "text:root /www;"
+    },
+    {
+      "action": "say",
+      "text": "편집기의 www/index.html이 바로 그 파일이에요.",
+      "target": "code:안내 준비 중"
+    },
+    {
+      "action": "patch_code",
+      "before": "안내 준비 중",
+      "after": "3층 회의실에서 만나요",
+      "say": "www/index.html의 문구를 바꿔요.",
+      "file": "www/index.html"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/\"",
+      "say": "웹서버를 다시 시작하지 않고 같은 요청을 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "3층 회의실에서 만나요가 왔어요. 요청마다 파일을 새로 읽거든요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 맨 위 index.html을 고치면 응답이 그대로예요. 웹서버는 www 폴더만 읽어요.",
+      "target": "text:폴더 맨 위의 index.html(지난 회의 초안)"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "by": "hand",
+  "source_sha256": "0f6d6cb5a6a1a35ffc30dd79f776f7359160d98743e6b7194937f6e22dd4b388",
+  "entry": [
+    {
+      "action": "say",
+      "text": "이름으로 고른 사이트가 정적 파일 대신 앱에 보내게 하는 문제예요. 먼저 app1 이름만요.",
+      "target": "text:먼저 app1 이름만 바꿔요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "web과 두 앱을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web과 두 앱이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app1-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "정적 파일 상태로 app1 이름을 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "안내1 파일이 와요. 아직 앱에 보내지 않아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app1 이름 사이트의 location이 파일 폴더를 가리켜요.",
+      "target": "code:root /www/one;"
+    },
+    {
+      "action": "patch_code",
+      "before": "root /www/one;",
+      "after": "proxy_pass http://app1:8080;",
+      "say": "app1:8080으로 보내는 proxy_pass로 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "app1 이름의 새 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app1-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app1 이름으로 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "앱1: 주문 목록 3건이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app2 이름도 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2 이름은 아직 안내2 파일이에요. 사이트마다 따로 정해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 app1",
+      "say": "주문 앱의 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "web 컨테이너 주소에서 온 요청에 200으로 답했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 앱 주소에 127.0.0.1을 쓰면 web 자기 자신이에요. nip.io 이름이 127.0.0.1이라도 앱은 서비스 이름으로 찾아요.",
+      "target": "text:뒤에는 주문 앱 app1과 예약 앱 app2가 컨테이너 안의 8080번에서 기다려요."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "by": "hand",
+  "source_sha256": "8a73f19fea0d1421a2259d7ea6f5b23a3961ab593c11ca2cccee60b7e34c606e",
+  "entry": [
+    {
+      "action": "say",
+      "text": "모르는 이름의 안내 페이지가 404로 바뀐 문제예요.",
+      "target": "text:안내 페이지 대신 404가 와요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "세 서비스를 실행해 볼게요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 이 설정으로 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi -H \"Host: shop-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "shop 이름으로 요청하고 상태 코드를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "404 Not Found예요. 서버도 사이트도 골랐지만 파일이 없어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "404가 난 요청의 web 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "nginx가 /www/unkown/index.html을 열지 못했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "ls www",
+      "say": "실제 폴더 이름을 볼게요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "실제 폴더는 unknown이에요. 설정에는 n 하나가 빠졌어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "기본 서버의 root가 없는 폴더를 가리켜요.",
+      "target": "code:root /www/unkown;"
+    },
+    {
+      "action": "patch_code",
+      "before": "root /www/unkown;",
+      "after": "root /www/unknown;",
+      "say": "실제 폴더 이름으로 고쳐요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요. 없는 폴더도 문법 검사는 통과해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "고친 폴더 경로를 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi -H \"Host: shop-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "같은 요청을 다시 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "200 OK와 「등록되지 않은 이름이에요」가 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "마지막 기록도 확인해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "마지막 줄이 status=200이에요. 같은 기본 서버가 이번에는 파일을 찾았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 404를 보고 이름이나 DNS를 고치면 안 돼요. 404는 사이트를 이미 고른 뒤의 결과예요.",
+      "target": "text:서버가 요청을 받았고 사이트도 골랐지만"
+    }
+  ]
+}

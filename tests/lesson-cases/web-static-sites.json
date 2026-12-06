@@ -1,0 +1,216 @@
+{
+  "course": "tests/fixtures/player-pilot/웹/course.json",
+  "lesson": "courses/redesigned/web-static-sites.json",
+  "expected_outputs": [
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^안내 준비 중\\s*$"
+      },
+      {
+        "pattern": "(?m)^3층 회의실에서 만나요\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^지난주 안내: 2층 로비\\s*$"
+      },
+      {
+        "pattern": "(?m)^지난주 안내: 2층 로비\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?m)^이번 주 안내: 3층 회의실\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1 exited \\(1\\)"
+      },
+      {
+        "pattern": "(?m)^nginx: \\[emerg\\] unexpected \"\\}\" in /etc/nginx/site\\.conf:4\\s*$"
+      },
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^1층 안내 데스크\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 404 Not Found"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 200 OK.*길 안내: 엘리베이터 옆 계단으로 오세요"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 404 Not Found"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^1관 안내\\s*$"
+      },
+      {
+        "pattern": "(?m)^curl: \\(52\\) Empty reply from server\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?m)^1관 안내\\s*$"
+      },
+      {
+        "pattern": "(?m)^2관 안내\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)web-1\\s+Healthy"
+      },
+      {
+        "pattern": "(?m)^curl: \\(52\\) Empty reply from server\\s*$"
+      },
+      {
+        "pattern": "(?m)^nginx: configuration file /etc/nginx/nginx\\.conf test is successful\\s*$"
+      },
+      {
+        "pattern": "(?m)^[0-9/: ]+ \\[notice\\] [0-9]+#[0-9]+: signal process started\\s*$"
+      },
+      {
+        "pattern": "(?m)^1관 안내\\s*$"
+      },
+      {
+        "pattern": "(?m)^2관 안내\\s*$"
+      },
+      {
+        "pattern": "(?s)HTTP/1\\.1 200 OK.*2관 지도: 입구는 동쪽이에요"
+      }
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "3층 회의실에서 만나요",
+          "안내 준비 중"
+        ],
+        [
+          "2층 로비에서 만나요",
+          "3층 회의실에서 만나요"
+        ]
+      ],
+      "reason": "웹서버의 root 밖에 있는 초안 index.html을 고치면 응답은 바뀌지 않아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "root /www/this-week;",
+          "root /www/this-week/index.html;"
+        ]
+      ],
+      "reason": "root는 폴더예요. 파일 경로를 적으면 /는 그 아래 index.html을 찾다가 404가 돼요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "$uri.html =404;",
+          "/guide.html;"
+        ]
+      ],
+      "reason": "없는 경로까지 길 안내가 200으로 응답하면 404가 사라져요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "listen 81;",
+          "listen 8081;"
+        ]
+      ],
+      "reason": "PC에 연결되지 않은 포트에서 받으면 81번 요청이 연결되지 않아요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "root /www/hall1;",
+          "root /www/hall2;"
+        ],
+        [
+          "listen 81;\n    root /www/hall2;",
+          "listen 81;\n    root /www/hall1;"
+        ]
+      ],
+      "reason": "사이트 폴더를 서로 바꾸면 포트별 안내가 뒤바뀌어요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "root /www/hall2;\n    try_files $uri $uri/ $uri.html =404;",
+          "root /www/hall2;\n    try_files $uri $uri/ =404;"
+        ]
+      ],
+      "reason": "2관의 try_files를 그대로 두면 /map은 404예요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "root /www/hall1;\n    try_files $uri $uri/ =404;",
+          "root /www/hall1;\n    try_files $uri $uri/ $uri.html =404;"
+        ],
+        [
+          "root /www/hall2;\n    try_files $uri $uri/ $uri.html =404;",
+          "root /www/hall2;\n    try_files $uri $uri/ =404;"
+        ]
+      ],
+      "reason": "1관 사이트를 고치면 81번의 /map은 여전히 404예요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "try_files $uri $uri/ $uri.html =404;",
+          "try_files $uri $uri.html $uri/ =404;"
+        ]
+      ],
+      "reason": "후보 순서를 바꿔도 이 폴더에서는 같은 파일을 찾아요."
+    }
+  ]
+}
