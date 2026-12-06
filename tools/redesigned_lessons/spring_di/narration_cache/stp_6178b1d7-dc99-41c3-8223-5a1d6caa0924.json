@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "d349c8e4b1dff53b7a15e3b474811f979d466e1ce99850b95f433c66a4fea206",
+  "entry": [
+    {
+      "action": "say",
+      "text": "통계가 서비스와 같은 저장소를 보게 하는 문제예요.",
+      "target": "text:서비스와 통계가 같은 저장소를 받게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    {
+      "action": "say",
+      "text": "메모는 두 개인데 통계는 0개라고 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "new UniqueMemoStore가 두 번 있어요. 저장소도 두 개가 생겼죠.",
+      "target": "code:MemoStats stats = new MemoStats(new UniqueMemoStore());"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 서비스와 통계에 저장소를 하나씩 따로 만들어 건네요.\n        MemoService service = new MemoService(new UniqueMemoStore());\n        MemoStats stats = new MemoStats(new UniqueMemoStore());",
+      "after": "        // 저장소는 한 번만 만들어요. 서비스와 통계에 같은 객체를 건네요.\n        MemoStore store = new UniqueMemoStore();\n        MemoService service = new MemoService(store);\n        MemoStats stats = new MemoStats(store);",
+      "say": "저장소를 한 번 만들어 둘에게 같이 건네요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        82,
+        82
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 통계 2개, 메모 수와 같아요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "구현을 바꿀 때 new가 흩어져 있으면 고칠 곳도 늘고 객체도 갈라져요.",
+      "target": "text:new가 있는 두 줄을 모두 고쳤어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 서비스 줄만 store로 바꾸기 쉬워요. 통계 줄에 new가 남으면 여전히 0개예요.",
+      "target": "code:MemoStats stats = new MemoStats(store);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

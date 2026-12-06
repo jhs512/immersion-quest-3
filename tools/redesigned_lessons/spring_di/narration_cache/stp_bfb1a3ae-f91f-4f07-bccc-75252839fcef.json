@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "39b4e12a57c93b523b13c383f1460eac6b95c21c23ec1e1a505a0c8893439451",
+  "entry": [
+    {
+      "action": "say",
+      "text": "저장소 빈이 둘일 때 기본을 정해서 기동하는 문제예요.",
+      "target": "text:저장소 후보 둘 중 기본을 정해 기동하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        112,
+        112
+      ],
+      "expect_error": "NoUniqueBeanDefinitionException"
+    },
+    {
+      "action": "say",
+      "text": "NoUniqueBeanDefinitionException이에요. 후보 둘을 찾아 고르지 못했대요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "memoService의 store 자리에 넣을 MemoStore가 두 개예요.",
+      "target": "code:MemoService memoService(MemoStore store)"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: MemoStore 타입 빈이 둘인데 어느 쪽이 기본인지 정하지 않았어요.\n    @Bean\n    MemoStore uniqueMemoStore() {",
+      "after": "    // 같은 타입 후보가 여럿이면 @Primary가 붙은 이 빈을 기본으로 건네요.\n    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {",
+      "say": "중복 없는 저장소에 Primary를 붙여 기본으로 정해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        113,
+        113
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 기동했어요. 메모는 장보기, 운동이고 통계도 2개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "컨테이너는 후보가 여럿이면 짐작하지 않고 멈춰요. 고르는 건 우리 몫이죠.",
+      "target": "text:컨테이너는 임의로 고르지 않고"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 두 빈 모두에 Primary를 붙이면 기본 후보가 또 둘이 돼서 다시 실패해요.",
+      "target": "code:@Primary#2"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
