@@ -13,6 +13,11 @@ from pathlib import Path
 import subprocess
 import sys
 from datetime import datetime, timezone
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE='02800d257db109f63b6a484293e22ab555fb6907'
@@ -74,7 +79,7 @@ def publish_lesson(old,new,raw,message='Replace answer picking with real coding 
             # Do not overwrite an unpublished update made by someone else.
             if hashlib.sha256(existing).hexdigest()!=old['sha256']:
                 raise ValueError('Unrecognized newer lesson main: '+repo)
-            result=gh(endpoint,'PUT',dict(message=message,branch='main',
+            result=publish_gate.gated_put(gh, endpoint,'PUT',dict(message=message,branch='main',
                 sha=current['sha'],content=base64.b64encode(raw).decode('ascii')))
             commit=result['commit']['sha']
         else:
@@ -162,7 +167,7 @@ def main():
     merged=merge(remote,prepared,rows,args.apply_sequence)
     if merged!=remote:
         raw=(json.dumps(merged,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
-        gh(endpoint,'PUT',dict(message=f'Publish {len(rows)} verified coding-conversion lesson revisions',branch='main',
+        publish_gate.gated_put(gh, endpoint,'PUT',dict(message=f'Publish {len(rows)} verified coding-conversion lesson revisions',branch='main',
             sha=current['sha'],content=base64.b64encode(raw).decode('ascii')))
     actual=json.loads(base64.b64decode(gh(endpoint+'?ref=main')['content']))
     if actual!=merged:raise ValueError('Published course differs')

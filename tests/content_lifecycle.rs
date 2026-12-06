@@ -74,3 +74,18 @@ fn lifecycle_refresh_does_not_overwrite_an_update_installed_during_download() {
     assert!(!refresh_course(&store,"mq3-validation/course",||{store.apply(&c)?;Ok(b)},|_|panic!("newer content must remain active")).unwrap());
     assert_eq!(store.active("mq3-validation/course").unwrap().unwrap(),c);
 }
+
+#[test]
+fn a_content_needing_a_newer_app_asks_for_the_app_update_once() {
+    use molip_quest::content_lifecycle::{announce_failure,update_failure,APP_UPDATE_NOTICE};
+    for error in [molip_quest::content_updates::NEEDS_NEWER_APP,"웹 API 서버 실습은 수업 형식 5에만 써요. 앱 업데이트와 수업 형식을 확인하세요."] {
+        assert_eq!(update_failure(error,false).as_deref(),Some(APP_UPDATE_NOTICE));
+        assert_eq!(update_failure(error,true).as_deref(),Some(APP_UPDATE_NOTICE));
+    }
+    // The first automatic failure is shown; the same failure on the next five-minute check is not.
+    assert!(announce_failure(None,"offline",false));
+    assert!(!announce_failure(Some("offline"),"offline",false));
+    assert!(announce_failure(Some("offline"),"HTTP 500",false));
+    // A learner who presses update always gets an answer.
+    assert!(announce_failure(Some("offline"),"offline",true));
+}

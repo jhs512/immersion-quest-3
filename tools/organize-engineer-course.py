@@ -10,6 +10,11 @@ import json
 from pathlib import Path
 import re
 import subprocess
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'jhs512/mq3-course-redesigned-engineer-practical'
@@ -125,7 +130,7 @@ def main():
     if not changed or not args.publish:
         return
     raw = (json.dumps(result, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-    gh(endpoint, '--method', 'PUT', body={
+    publish_gate.gated_put(gh, endpoint, '--method', 'PUT', body={
         'message': 'Organize practical course by reviewed topics and learning prerequisites',
         'branch': 'main', 'sha': current['sha'], 'content': base64.b64encode(raw).decode('ascii')})
     actual = json.loads(base64.b64decode(gh(endpoint)['content']))

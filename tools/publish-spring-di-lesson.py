@@ -1,7 +1,7 @@
 """Publish only the verified Spring DI lesson (issue #23): spring-di.
 
-Plan by default: checks the local build, checks that the latest public app release pins the
-lesson's library sets (require_publishable), reads the live Java course and prints the scoped merge
+Plan by default: checks the local build, checks that every supported public app release opens
+the lesson (require_publishable), reads the live Java course and prints the scoped merge
 without writing anything. Existing immutable tags are never moved. The live course is read and
 merged with a contents SHA so unrelated newer lessons and metadata survive. The new reference is
 placed right after password-and-signatures, and the course scope_note gains the Spring DI phrase.
@@ -153,8 +153,8 @@ def main():
     local, rows = prepared()
     for ref, raw in rows:
         # The same gate publish_file applies; checked first so a plan already shows the result.
-        tag = library_sets.require_publishable('lesson.json', raw, gh)
-        print(f'Library sets of {ref["repository"]}: pinned by the latest public app release {tag}', flush=True)
+        tags = library_sets.require_publishable('lesson.json', raw, gh)
+        print(f'{ref["repository"]}: opens in the supported app releases {", ".join(tags or ["(every release)"])}', flush=True)
     endpoint = f'repos/{COURSE}/contents/course.json'
     current = gh(endpoint + '?ref=main')
     remote = json.loads(base64.b64decode(current['content']))
@@ -189,7 +189,7 @@ def main():
             payload = dict(message='Publish the verified Spring DI lesson', branch='main', sha=current['sha'],
                            content=base64.b64encode((json.dumps(merged, ensure_ascii=False, indent=2) + '\n').encode()).decode())
             try:
-                result = gh(endpoint, 'PUT', payload)
+                result = library_sets.gated_put(gh, endpoint, 'PUT', payload)
             except RuntimeError as error:
                 if '409' in str(error):
                     continue
