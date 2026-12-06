@@ -22,7 +22,7 @@ fn course_guide_matches_all_installed_goals_and_order_without_teaching_answers()
         if repository.ends_with("java-backend") {
             assert!(guide.description.contains("Spring Boot"));assert!(!guide.description.starts_with("Bash"));
             assert!(guide.objectives[0].contains("기초가 탄탄한"));
-            assert!(guide.scope_note.contains("Docker·SQL·JDBC·객체지향"));
+            assert!(guide.scope_note.contains("nginx 웹서버·SQL·JDBC·객체지향"));assert!(guide.scope_note.contains("JDK 보안 기초"));
             assert!(guide.scope_note.contains("Spring Boot·JPA·Spring Security"));
             let rust_start=snapshot.course().lessons.iter().position(|row|row.repository.ends_with("java-launch")).unwrap()+1;
             let rust_titles:Vec<_>=guide.lessons[rust_start..rust_start+4].iter().map(|row|row.title.as_str()).collect();
