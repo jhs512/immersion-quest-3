@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "817c9e35d93664e1012c6a81865443c218ee04cb4954ab31d1d33f30045ff22c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "검증 실패도 404와 같은 모양의 본문으로 답하는 문제예요.",
+      "target": "text:검증 실패도 같은 오류 본문으로 응답하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        115,
+        115
+      ]
+    },
+    {
+      "action": "say",
+      "text": "9번은 code와 message 본문이에요. 빈 제목은 timestamp가 든 기본 본문이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "invalid 메서드는 있는데 어떤 예외를 받을지 적지 않았어요.",
+      "target": "code:ErrorBody invalid("
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 검증 실패를 받을 메서드인데, 받을 예외와 상태 코드를 적지 않았어요.\n    ErrorBody invalid(",
+      "after": "    // @Valid 검사에 실패하면 MethodArgumentNotValidException이 나요. 그 예외를 여기서 받아요.\n    // 상태 코드를 적지 않으면 200이 나가요. 검증 실패는 400 Bad Request로 정해요.\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(",
+      "say": "받을 예외와 400 상태 코드를 적어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 빈 제목도 400과 INVALID 본문이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "오류 두 종류가 같은 모양이라 화면은 한 방법으로 읽어요.",
+      "target": "text:없는 번호는 404와"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. ExceptionHandler만 붙이면 오류 본문인데 상태 코드는 200이에요.",
+      "target": "code:@ResponseStatus(HttpStatus.BAD_REQUEST)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

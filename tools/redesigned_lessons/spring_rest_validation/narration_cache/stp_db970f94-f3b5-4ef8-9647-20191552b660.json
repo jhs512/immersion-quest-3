@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "6e563abc832020be9d226a342af533c93aa9aa78c70a81aa97ab81deb9d98c47",
+  "entry": [
+    {
+      "action": "say",
+      "text": "요청 흐름과 오류 응답을 함께 맞추는 도전이에요.",
+      "target": "text:모든 요청이 필터를 지나고 잘못된 요청은 400으로 거절되게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        154,
+        154
+      ]
+    },
+    {
+      "action": "say",
+      "text": "필터 줄 다음이 모두 200 본문 없음이에요. DELETE만 403이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "필터가 막지 않는 요청도 넘기지 않아요.",
+      "target": "code:// 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n",
+      "after": "        // 다음 필터나 컨트롤러로 요청을 넘겨요.\n        chain.doFilter(request, response);\n",
+      "say": "막지 않는 요청은 다음 단계로 넘겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "action": "say",
+      "text": "요가는 200이에요. 그런데 빈 제목이 INVALID 본문에 200이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "검증 실패 처리기에 상태 코드가 없어요.",
+      "target": "code:ErrorBody invalid("
+    },
+    {
+      "action": "patch_code",
+      "before": "    @ExceptionHandler(MethodArgumentNotValidException.class)\n    ErrorBody invalid(",
+      "after": "    @ExceptionHandler(MethodArgumentNotValidException.class)\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\n    ErrorBody invalid(",
+      "say": "400 상태 코드를 정해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 빈 제목은 400 INVALID, DELETE는 403이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "흐름과 상태 코드, 본문 모양까지 모두 맞았어요.",
+      "target": "text:정상 요청은 200과 메모 JSON, 검증에 걸린 요청은 400과 INVALID 본문이어야 해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. chain.doFilter만 고치기 쉬워요. 그러면 빈 제목이 200으로 나가요.",
+      "target": "code:@ResponseStatus(HttpStatus.BAD_REQUEST)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

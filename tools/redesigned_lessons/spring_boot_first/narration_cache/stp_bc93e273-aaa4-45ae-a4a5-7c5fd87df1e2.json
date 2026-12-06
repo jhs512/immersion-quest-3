@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "c625acbe41f4993610d0d22ae8ce4ca87c66bf0bdabd4b9a558d3ac2f6a30c76",
+  "entry": [
+    {
+      "action": "say",
+      "text": "/bye 요청이 bye 메서드에 닿게 하는 문제예요.",
+      "target": "text:/bye 요청을 메서드에 연결하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    {
+      "action": "say",
+      "text": "/bye는 404 Not Found예요. 본문은 스프링 부트의 기본 오류 JSON이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "bye 메서드 위에 연결하는 애너테이션이 없어요.",
+      "target": "code:String bye() {"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 메서드는 있지만 어느 주소의 요청을 받을지 적지 않았어요.\n    String bye() {",
+      "after": "    // GET /bye 요청을 이 메서드에 연결해요. 애너테이션이 없으면 스프링은 이 메서드를 모르는 척해요.\n    @GetMapping(\"/bye\")\n    String bye() {",
+      "say": "GET /bye를 이 메서드에 연결해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        60,
+        60
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 200, 본문은 또 만나요예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "주소와 HTTP 메서드, 둘 다 맞아야 메서드가 불려요.",
+      "target": "text:주소와 HTTP 메서드로 요청을 메서드에 연결해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. PostMapping을 붙이면 GET 요청은 405로 거절돼요. 메서드가 다르거든요.",
+      "target": "code:@GetMapping(\"/bye\")"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

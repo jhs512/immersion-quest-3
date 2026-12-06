@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "9090b49e5b2c27d148c0f4dd1aae003ee43ef137df2fbc4103c556e914891702",
+  "entry": [
+    {
+      "action": "say",
+      "text": "필터가 막은 요청이 컨트롤러까지 가지 않게 하는 문제예요.",
+      "target": "text:필터에서 막은 요청은 컨트롤러에 닿지 않게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        155,
+        155
+      ]
+    },
+    {
+      "action": "say",
+      "text": "응답은 403인데 컨트롤러가 삭제를 했어요. 1번 조회는 404고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "403을 쓴 뒤에도 아래 chain.doFilter까지 내려가요.",
+      "target": "code:chain.doFilter(request, response);"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 막는 응답을 써 놓고도 요청을 계속 넘겨요.\n",
+      "after": "            // 막았으면 여기서 돌아가요. chain.doFilter를 부르지 않으니 컨트롤러에 닿지 않아요.\n            return;\n",
+      "say": "막았으면 바로 돌아가요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "action": "say",
+      "text": "DELETE는 필터 줄과 403뿐이에요. 1번은 장보기로 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "막는 일도 컨트롤러 앞, 필터에서 끝냈어요.",
+      "target": "text:필터는 요청을 넘기지 않고 응답을 직접 정해서 막을 수 있어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. return을 if 맨 앞에 두면 403을 쓰기 전에 나가요. 결과는 빈 200이에요.",
+      "target": "code:return;"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
