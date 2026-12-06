@@ -79,7 +79,7 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
         // Native checks read these stage marks from the process log when a practice terminal never
         // becomes ready (pilot mode only).
         let opening=std::time::Instant::now();let pilot=molip_quest::pilot_source::enabled();let label=format!("{}{}",if demo{"demo "}else{""},step_id);
-        let mark=move |stage:&str|if pilot {eprintln!("practice terminal {label}: {stage} at {} ms",opening.elapsed().as_millis());};
+        let mark=move |stage:&str|if pilot {eprintln!("practice terminal {label}: {stage} at {} ms ({} ms uptime)",opening.elapsed().as_millis(),molip_quest::pilot_source::uptime_ms());};
         mark("opening");let marked=mark.clone();
         let opened=tokio::task::spawn_blocking(move||{
             let practice=if !demo {
