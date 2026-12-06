@@ -1,0 +1,65 @@
+{
+  "by": "hand",
+  "source_sha256": "5fd2f16fe8a262de44ea69824746918e4ea8eb20863b142e41685712d17c5f7d",
+  "entry": [
+    {
+      "action": "say",
+      "text": "Aa와 BB는 분명히 다른 이름이에요.",
+      "target": "text:입력 Aa BB는 서로 다른 두 이름이에요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "둘 다 hashCode가 2112예요. 그래서 BB가 이미 있다고 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이 집합은 이름이 아니라 hashCode 숫자만 기억해요.",
+      "target": "code:Set<Integer> seen = new HashSet<>();"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 이름 대신 이름의 hashCode만 기억해요.\n        Set<Integer> seen = new HashSet<>();",
+      "after": "        // 이름 자체를 기억해요. HashSet이 hashCode로 칸을 찾고 equals로 진짜 같은지 확인해요.\n        Set<String> seen = new HashSet<>();",
+      "say": "집합에 이름 자체를 담게 바꿔요."
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 기억한 hashCode로 이미 있는지 판단해요.\n            if (seen.add(name.hashCode())) {",
+      "after": "            // add는 같은 이름(equals)이 이미 있으면 false를 돌려줘요.\n            if (seen.add(name)) {",
+      "say": "add에도 hashCode 대신 이름을 넘겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "hashCode는 여전히 둘 다 2112예요. 그래도 BB 새 이름이에요가 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "HashSet이 같은 칸을 찾은 뒤 equals로 다시 확인했거든요.",
+      "target": "text:그 칸 안에서 equals로 진짜 같은지 확인해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. hashCode가 같으면 같은 값이라고 믿기 쉬워요. hashCode는 칸을 고르는 데만 써요.",
+      "target": "text:서로 다른 값이 같은 hashCode를 가질 수 있어요(충돌)."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "d1f346f91322ef783e3137d870b1f9e2c7d50bd8418a12c3d411ec8f88c94c9b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "민수와 지영이 같은 비밀번호 123456을 쓰는 경우예요.",
+      "target": "text:123456 123456처럼 둘이 같은 비밀번호를 쓰면 저장값도 같아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 저장값이 같나요? true예요. 표에서도 123456이 바로 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "모든 회원이 같은 빈 salt를 써서 그래요.",
+      "target": "code:byte[] salt = new byte[0];"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 모든 회원이 같은(빈) salt를 써요.\n        byte[] salt = new byte[0];",
+      "after": "        // 회원마다 새 무작위 salt 16바이트를 만들어요. 같은 비밀번호도 저장값이 달라져요.\n        byte[] salt = new byte[16];\n        RANDOM.nextBytes(salt);",
+      "say": "회원마다 SecureRandom으로 16바이트 salt를 만들어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        53,
+        53
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 false, 표에서 찾은 비밀번호는 없음이에요. 로그인은 성공이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "salt가 저장 기록에 있어서 대조할 때 같은 salt로 다시 계산해요.",
+      "target": "code:sha256(saved.salt(), password)"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. salt를 코드에 상수 하나로 박아 두기 쉬워요. 그러면 같은 비밀번호는 여전히 같은 저장값이에요.",
+      "target": "text:salt는 회원마다 새로 만드는 무작위 바이트예요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

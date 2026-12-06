@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "2054f9a290da1409743e860a7d6182a169ab77f42e25ac98ea936a9ed4c3009c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "a.txt와 b.txt는 내용이 둘 다 안녕이에요.",
+      "target": "text:a.txt 안녕 b.txt 안녕은 이름은 다르지만 내용이 같아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "action": "say",
+      "text": "세 파일이 모두 저장됐어요. 같은 내용을 두 번 저장했죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "열쇠가 이름이라 이름이 다르면 다른 파일로 봐요.",
+      "target": "code:String key = name;"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 파일 이름을 열쇠로 써요.\n            String key = name;",
+      "after": "            // 내용의 지문을 16진수 글자로 바꿔 열쇠로 써요. String은 내용으로 equals·hashCode를 계산해요.\n            String key = HexFormat.of().formatHex(sha256(content));",
+      "say": "내용의 지문을 16진수 글자로 바꿔 열쇠로 써요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    {
+      "action": "say",
+      "text": "b.txt 건너뜀이 나오고 저장한 파일은 2개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. sha256(content)의 byte[]를 그대로 열쇠로 쓰기 쉬워요. 배열은 객체로 비교해서 중복을 못 찾아요.",
+      "target": "text:byte[]는 객체로 비교해요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "992a94d7b8973d0279e0a7b86629cb7d2c32fdab5837da1c4ca9d584ca6bb066",
+  "entry": [
+    {
+      "action": "say",
+      "text": "기록은 PBKDF2로 저장됐는데 로그인 코드는 SHA-256을 한 번만 계산해요.",
+      "target": "text:그런데 로그인 코드는 아직 SHA-256을 한 번만 계산해서, 맞는 비밀번호도 실패해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    {
+      "action": "say",
+      "text": "반복 600000번 기준이 보이고, 맞는 비밀번호인데 둘 다 실패예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이 메서드는 iterations를 받기만 하고 쓰지 않아요.",
+      "target": "code:MessageDigest digest = MessageDigest.getInstance(\"SHA-256\");"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 반복 없이 salt를 붙인 SHA-256을 한 번만 계산해요.\n        MessageDigest digest = MessageDigest.getInstance(\"SHA-256\");\n        digest.update(salt);\n        return digest.digest(password.getBytes(java.nio.charset.StandardCharsets.UTF_8));",
+      "after": "        // PBKDF2: salt와 비밀번호로 HMAC-SHA256을 iterations번 반복해 256비트를 만들어요.\n        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, iterations, 256);\n        return SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\").generateSecret(spec).getEncoded();",
+      "say": "PBEKeySpec에 salt와 반복 횟수를 넣어 PBKDF2로 계산해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        34,
+        34
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 민수와 지영 모두 로그인 성공이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "실행이 눈에 띄게 느려졌죠? 대입 한 번마다 이 비용을 치르게 하려는 거예요.",
+      "target": "text:PBKDF2는 HMAC을 정해진 횟수만큼 반복해서 대입 한 번의 비용을 키워요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 반복 횟수를 1처럼 작게 넣기 쉬워요. 기록과 횟수가 다르면 맞는 비밀번호도 실패해요.",
+      "target": "code:iterations, 256"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -39,6 +39,7 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            's0_sql_first', 's1_constraints', 's2_join_group', 's3_index_plan',
            't1_transactions', 'h1_h2_memory_file', 'j1_jdbc_basics',
            'd3_compose_db', 't2_concurrency',
+           'k1_hash_equality', 'k2_password_signatures',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
            'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
@@ -46,6 +47,9 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',
              'sql-transactions', 'h2-memory-file', 'java-jdbc',
              'docker-compose-db', 'sql-isolation-locks']
+# Lessons added later with an `after` anchor. They keep their own place in the catalog but the
+# principles-runtime CI validates them with the same real engines.
+LATER_ORDER = ['hash-and-equality', 'password-and-signatures']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']
@@ -283,9 +287,10 @@ def cases(lesson):
 
 def register(lesson, lid):
     key = lesson['key']
-    if key not in NEW_ORDER:
-        # Later lessons (issue #29 web server) keep the catalog order: register_web_lessons.py inserts
-        # them after docker-network-ports and writes their classification and pilot fixture.
+    if key not in NEW_ORDER and not lesson.get('after'):
+        # Later lessons without an `after` anchor (issue #29 web server) keep the catalog order:
+        # register_web_lessons.py inserts them after docker-network-ports and writes their
+        # classification and pilot fixture. Lessons with `after` (issue #21 JDK security) register here.
         return
     folder = lesson['folder']
     catalog_path = ROOT / 'tools/redesigned_courses/catalog.json'
@@ -294,20 +299,25 @@ def register(lesson, lid):
     entry = dict(key=key, id=lid, title=lesson['title'], objectives=lesson['objectives'],
                  authoring_prd=f'tools/redesigned_lessons/{folder}/approved-prd.json',
                  continuing_situation=lesson['description'], revision=f"{key}-{lesson.get('revision', 1)}", required=False,
-                 added_on=ADDED_ON,
-                 origin='2026-10-26 사용자의 Docker·DB·객체지향 원리 수업 제작·배포 위임 지시로 새로 만든 선택 수업.',
+                 added_on=lesson.get('added_on', ADDED_ON),
+                 origin=lesson.get('origin', '2026-10-26 사용자의 Docker·DB·객체지향 원리 수업 제작·배포 위임 지시로 새로 만든 선택 수업.'),
                  validation=dict(pilot=lesson['pilot'], driver='code', label=key,
                                  modifications={str(lesson.get('pilot_step', 1)): {'correct': True}}))
     existing = [i for i, item in enumerate(java['lessons']) if item['key'] == key]
     if existing:
         java['lessons'][existing[0]] = entry
+    elif lesson.get('after'):
+        # A later lesson (not in NEW_ORDER) is placed right after its named predecessor.
+        at = next(i for i, item in enumerate(java['lessons']) if item['key'] == lesson['after']) + 1
+        java['lessons'].insert(at, entry)
     else:
         java['lessons'].append(entry)
     # Preserve every pre-existing lesson and its order. Only the new lessons
     # move into the prerequisite sequence; withdrawn CS lessons are not added.
-    registered = {item['key']: item for item in java['lessons'] if item['key'] in NEW_ORDER}
-    java['lessons'] = [item for item in java['lessons'] if item['key'] not in NEW_ORDER] + [
-        registered[name] for name in NEW_ORDER if name in registered]
+    if key in NEW_ORDER:
+        registered = {item['key']: item for item in java['lessons'] if item['key'] in NEW_ORDER}
+        java['lessons'] = [item for item in java['lessons'] if item['key'] not in NEW_ORDER] + [
+            registered[name] for name in NEW_ORDER if name in registered]
     catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 
     cls_path = ROOT / 'tools/redesigned_courses/lesson-classification.json'
@@ -316,7 +326,7 @@ def register(lesson, lid):
     if lesson['category'] not in [c['id'] for c in course['categories']]:
         course['categories'].append(dict(id=lesson['category'], title=lesson['category_title']))
     course['lessons'][key] = dict(category=lesson['category'], track=lesson['track'], status='approved',
-                                  decided_by=DECIDED_BY, decided_on=ADDED_ON,
+                                  decided_by=lesson.get('decided_by', DECIDED_BY), decided_on=lesson.get('added_on', ADDED_ON),
                                   evidence=dict(category=lesson['category_evidence'], track=lesson['track_evidence']),
                                   title=lesson['title'])
     used_categories={value.get('category') for name,value in course['lessons'].items()
@@ -325,12 +335,73 @@ def register(lesson, lid):
                           if item['id']!='container' or item['id'] in used_categories]
     cls_path.write_text(json.dumps(cls, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 
+    if lesson.get('after'):
+        sequence(lesson)
+    if lesson.get('release'):
+        path = ROOT / 'tools/redesigned_courses/release.json'
+        release = json.loads(path.read_text(encoding='utf-8'))
+        if not any(item['summary'] == lesson['release']['summary'] for item in release['course_changes']['java']):
+            release['course_changes']['java'].insert(0, lesson['release'])
+            write(path, release)
+    if lesson.get('openings'):
+        path = ROOT / 'tools/redesigned_lessons/narration-openings.json'
+        openings = json.loads(path.read_text(encoding='utf-8'))
+        openings[key] = lesson['openings']
+        write(path, openings)
     fixture = json.loads((ROOT / 'tests/fixtures/player-pilot/저/course.json').read_text(encoding='utf-8'))
     fixture['lessons'][0].update(id=lid, title=lesson['title'], revision=entry['revision'])
     path = ROOT / 'tests/fixtures/player-pilot' / lesson['pilot'] / 'course.json'
     if not path.exists():
         fixture['lessons'][0]['sha256'] = '0' * 64
         write(path, fixture)
+
+
+def sequence(lesson):
+    """A later lesson: its place and prerequisites in the course flow, and its final challenge (last step)."""
+    key = lesson['key']
+    path = ROOT / 'tools/redesigned_courses/backend-sequence.json'
+    flow = json.loads(path.read_text(encoding='utf-8'))
+    if key not in flow['order']:
+        flow['order'].insert(flow['order'].index(lesson['after']) + 1, key)
+    flow['prerequisites'][key] = lesson['sequence_prerequisites']
+    if lesson.get('sequence_rationale'):
+        flow[lesson['sequence_rationale'][0]] = lesson['sequence_rationale'][1]
+    write(path, flow)
+    path = ROOT / 'tools/redesigned_courses/java/lesson-challenges.json'
+    challenges = json.loads(path.read_text(encoding='utf-8'))
+    last = [s for c in lesson['chapters'] for u in c['units'] for s in u['steps']][-1]
+    challenges['lessons'][key] = dict(task_id=uid('stp', key, last['slug']), title=last['title'], reason=lesson['challenge_reason'])
+    write(path, challenges)
+
+
+def restamp_intent(lessons):
+    """Adding a later lesson changes the course flow: re-stamp only the canonical previews' course_intent_sha256.
+
+    Their learner-facing preview text is untouched. A binding that was already stale stays visible (stops).
+    """
+    from curriculum_authority import CANONICAL_PREVIEW_PREFIXES, alignment_source, course_intent, digest
+    catalog = json.loads((ROOT / 'tools/redesigned_courses/catalog.json').read_text(encoding='utf-8'))
+    java = next(c for c in catalog['courses'] if c['key'] == 'java')
+    intent = digest(course_intent(java))
+    added = ', '.join(l['key'] for l in lessons)
+    for item in java['lessons']:
+        if not item['key'].startswith(CANONICAL_PREVIEW_PREFIXES):
+            continue
+        folder = ROOT / Path(item['authoring_prd']).parent
+        preview = json.loads((folder / 'lesson-preview.json').read_text(encoding='utf-8'))
+        if preview['course_intent_sha256'] == intent:
+            continue
+        binding = json.loads((folder / 'preview-alignment.json').read_text(encoding='utf-8'))
+        prd = json.loads((folder / 'approved-prd.json').read_text(encoding='utf-8'))
+        authored = json.loads((folder / 'content.json').read_text(encoding='utf-8'))
+        if binding['source_sha256'] != digest(alignment_source(preview, prd, authored)):
+            raise SystemExit(f"{item['key']}: alignment was already stale before this change")
+        preview['course_intent_sha256'] = intent
+        write(folder / 'lesson-preview.json', preview)
+        binding['source_sha256'] = digest(alignment_source(preview, prd, authored))
+        binding['intent_restamped'] = (f'{lessons[0]["added_on"]}: 자바 과정 흐름에 {added}을 추가해 course_intent_sha256만 다시 찍었어요. '
+                                       '이 수업의 예고·PRD·본편은 바뀌지 않아 기존 검토를 유지해요.')
+        write(folder / 'preview-alignment.json', binding)
 
 
 def previews(lessons):
@@ -402,6 +473,9 @@ def main():
         register(lesson, lid)
         print('prepared', lesson['key'], lid, sum(len(u['steps']) for c in lesson['chapters'] for u in c['units']), 'steps')
     previews(lessons)
+    later = [l for l in lessons if l.get('after')]
+    if later:
+        restamp_intent(later)
 
 
 if __name__ == '__main__':
