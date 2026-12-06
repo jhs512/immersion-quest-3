@@ -3,6 +3,11 @@ import base64
 import importlib.util
 import json
 from pathlib import Path
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('publisher',ROOT/'tools/publish-principles-course.py')
@@ -38,9 +43,9 @@ def publish(repo,filename,raw,revision=None):
             else:
                 assert old['id']==new['id']=='aice-associate' and len(old['lessons'])==len(new['lessons'])==1
                 assert old['lessons'][0]['revision']=='v1.0.0' and new['lessons'][0]['revision']=='v1.1.0'
-            gh(endpoint,'PUT',dict(message='Introduce data and code before manipulating them',branch=branch,sha=existing['sha'],content=base64.b64encode(raw).decode()))
+            publish_gate.gated_put(gh, endpoint,'PUT',dict(message='Introduce data and code before manipulating them',branch=branch,sha=existing['sha'],content=base64.b64encode(raw).decode()))
     else:
-        gh(endpoint,'PUT',dict(message='Publish original practice pilot',branch=branch,
+        publish_gate.gated_put(gh, endpoint,'PUT',dict(message='Publish original practice pilot',branch=branch,
             content=base64.b64encode(raw).decode()))
     if revision:
         reference=gh(f'repos/{repo}/git/ref/tags/{revision}',optional=True)

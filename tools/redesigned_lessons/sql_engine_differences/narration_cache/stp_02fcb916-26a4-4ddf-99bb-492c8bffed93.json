@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f5281c3b4c90c0593e2b384b9cdac4dbc7b0a7869627b117cc519f8514474794",
+  "entry": [
+    {
+      "action": "say",
+      "text": "한 트랜잭션에서 두 번 읽은 잔액을 비교하는 문제예요.",
+      "target": "text:한 트랜잭션 안에서는 두 엔진 모두 두 조회가 같은 잔액이어야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "MySQL은 100, 100인데 PostgreSQL은 100, 150이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "격리 수준을 정하지 않아 엔진의 기본값을 썼거든요.",
+      "target": "text:격리 수준의 기본값은 MySQL이 REPEATABLE READ"
+    },
+    {
+      "action": "patch_code",
+      "before": "            c.setAutoCommit(false);\n",
+      "after": "            // 기본값에 맡기지 않고, 트랜잭션을 시작하기 전에 격리 수준을 정해요.\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n            c.setAutoCommit(false);\n",
+      "say": "트랜잭션을 시작하기 전에 격리 수준을 직접 정해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 두 엔진 모두 100을 두 번 읽어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 첫 조회 뒤에 바꾸면 PostgreSQL은 오류를 내요.",
+      "target": "code:c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -44,7 +44,7 @@ def publish_file(repository, filename, raw, revision=None):
         if base64.b64decode(existing['content']) != raw:
             raise ValueError(f'Refusing to overwrite different published content: {repository}/{filename}')
     else:
-        gh(endpoint, 'PUT', dict(message='Publish redesigned learning content', branch=branch,
+        library_sets.gated_put(gh, endpoint, 'PUT', dict(message='Publish redesigned learning content', branch=branch,
             content=base64.b64encode(raw).decode('ascii')))
     if revision is not None:
         tag = gh(f'repos/{repository}/git/ref/tags/{revision}', optional=True)

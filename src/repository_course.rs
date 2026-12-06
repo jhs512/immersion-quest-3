@@ -28,6 +28,11 @@ pub struct CourseManifest {
     /// Editorial introductions, separate from graded tasks and learning events.
     #[serde(default,skip_serializing_if="BTreeMap::is_empty")]
     pub lesson_previews: BTreeMap<String, LessonPreview>,
+    /// Published lessons only a newer app opens (`Lesson::needs_newer_app`). The installed snapshot
+    /// keeps them out of `lessons`, previews and prerequisites, so catalog and progress never read
+    /// them; the course list shows them as "앱 업데이트 필요". Never published or parsed from JSON.
+    #[serde(skip)]
+    pub unsupported_lessons: Vec<LessonRef>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct LessonPreview {
@@ -103,6 +108,9 @@ pub struct LessonStep {
     pub id: String,
     pub objectives: Vec<String>,
 }
+
+/// The highest lesson schema this player opens. A higher number marks a lesson made for a newer app.
+pub const LESSON_SCHEMA_MAX: u32 = 5;
 
 pub fn resource_code(id: &str, prefix: &str) -> bool {
     let Some(uuid) = id.strip_prefix(prefix).and_then(|rest| rest.strip_prefix('_')) else { return false };
@@ -355,10 +363,22 @@ impl Lesson {
         if lesson.review_enabled!=reference.review_enabled {return Err("코스와 수업의 복습모드 설정이 달라요.".into())}
         Ok(lesson)
     }
+    /// Whether the pinned document is a lesson that only a newer app opens: the bytes match the pin,
+    /// the id and revision match, and the schema number is above `LESSON_SCHEMA_MAX`. Every other
+    /// defect (hash, id, malformed JSON, a known schema that fails validation) stays an error, so a
+    /// damaged publication is never skipped quietly.
+    pub fn needs_newer_app(text:&str, reference:&LessonRef)->bool {
+        use sha2::{Digest,Sha256};
+        if format!("{:x}",Sha256::digest(text.as_bytes()))!=reference.sha256.to_lowercase() {return false}
+        let Ok(value)=serde_json::from_str::<serde_json::Value>(text) else {return false};
+        value["schema_version"].as_u64().is_some_and(|schema|schema>u64::from(LESSON_SCHEMA_MAX))
+            && value["id"].as_str()==Some(reference.id.as_str())
+            && value["revision"].as_str()==Some(reference.revision.as_str())
+    }
     pub fn validate(&self)->Result<(),String> {
         crate::change_history::validate(&self.change_history)?;
         let mut ids=HashSet::new();
-        if !matches!(self.schema_version,1|2|3|4|5) || self.id.is_empty() || self.title.is_empty() || self.tasks.is_empty() || !self.tasks.iter().any(|t| t.required) || self.tasks.len()>200 { return Err("수업 구성과 필수 문제를 확인하세요.".into()); }
+        if !(1..=LESSON_SCHEMA_MAX).contains(&self.schema_version) || self.id.is_empty() || self.title.is_empty() || self.tasks.is_empty() || !self.tasks.iter().any(|t| t.required) || self.tasks.len()>200 { return Err("수업 구성과 필수 문제를 확인하세요.".into()); }
         let gitlab=self.tasks.iter().any(|t|t.git_terminal.as_ref().is_some_and(|e|e.gitlab.is_some()));
         if (self.schema_version==3)!=gitlab {return Err("GitLab 실습은 새 실행 형식이 필요해요. 앱 업데이트와 수업 형식을 확인하세요.".into())}
         // Schema 4 marks local cloud practice: a player without the cloud runtime (build 181 and older)

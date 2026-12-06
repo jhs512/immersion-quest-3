@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "d36e8995e9256f0e1e8497a1142cec784570e416d03ccbd1fdc7b6e74f07ebd9",
+  "entry": [
+    {
+      "action": "say",
+      "text": "바꾼 제목을 JDBC로 읽기 전에 DB로 보내는 문제예요.",
+      "target": "text:JDBC로 읽기 전에 바꾼 제목을 DB로 보내세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        93,
+        93
+      ]
+    },
+    {
+      "action": "say",
+      "text": "JDBC는 옛 제목을 읽었고, UPDATE는 그 뒤에 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "변경이 아직 DB로 가지 않고 모여 있었던 거죠.",
+      "target": "code:memo.title = newTitle;"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 바꾼 제목이 아직 DB로 나가지 않았어요.\n",
+      "after": "                // 지금까지 바꾼 내용을 DB로 보내요(flush). 커밋은 아니고, 트랜잭션은 아직 열려 있어요.\n                memos.flush();\n",
+      "say": "JDBC로 읽기 전에 flush해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 UPDATE가 먼저 나가고, JDBC가 새 제목을 읽었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "flush는 커밋이 아니에요. 트랜잭션은 그대로 열려 있어요.",
+      "target": "text:flush는 커밋이 아니라서 트랜잭션은 그대로 열려 있어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. save를 다시 불러도 DB로 바로 가지 않아요. 보내는 건 flush예요.",
+      "target": "code:memos.flush();"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

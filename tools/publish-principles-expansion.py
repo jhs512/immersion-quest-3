@@ -121,7 +121,7 @@ def main():
     merged=merge_course(remote,prepared,rows)
     raw=encode(merged)
     if merged!=remote:
-        gh(endpoint,'PUT',dict(message='Add 14 principle lessons with verified runtime support',
+        library_sets.gated_put(gh, endpoint,'PUT',dict(message='Add 14 principle lessons with verified runtime support',
             branch='main',sha=remote_file['sha'],content=base64.b64encode(raw).decode('ascii')))
     actual=base64.b64decode(gh(endpoint+'?ref=main')['content'])
     if json.loads(actual)!=merged:raise ValueError('Public course does not match the merged course')

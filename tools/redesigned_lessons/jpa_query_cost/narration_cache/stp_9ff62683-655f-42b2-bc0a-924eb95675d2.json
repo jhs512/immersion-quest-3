@@ -1,0 +1,65 @@
+{
+  "by": "hand",
+  "source_sha256": "29b9eb30628efc93bac736afac28cf0322bf3cd6b5032eb1a95fac8e755bd9fc",
+  "entry": [
+    {
+      "action": "say",
+      "text": "작성자 이름까지 출력하고 쿼리 수를 세는 문제예요.",
+      "target": "text:작성자 이름까지 출력하고 쿼리 수를 세세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        136,
+        136
+      ],
+      "expect_error": "LazyInitializationException"
+    },
+    {
+      "action": "say",
+      "text": "LazyInitializationException이에요. 메모 SELECT 뒤에 멈췄죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "작성자 이름을 읽을 때 트랜잭션이 이미 닫혀 있었거든요.",
+      "target": "code:memo.getWriter().getName()"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: printAll이 트랜잭션 없이 실행돼요.\n            printAll(memos);",
+      "after": "            // 지연 로딩은 트랜잭션이 열려 있을 때만 작성자를 읽을 수 있어요.\n            tx.executeWithoutResult(status -> printAll(memos));",
+      "say": "printAll을 트랜잭션 안에서 실행해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        136,
+        136
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이름을 처음 읽을 때마다 작성자 SELECT가 하나씩 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "김의 두 번째 메모 청소엔 SELECT가 없어요. 이미 읽은 작성자거든요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "메모 1번에 작성자 N번, 이걸 N+1 쿼리라고 해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 예외를 없애려고 EAGER로 돌리기 쉬워요. 그러면 쓰지 않는 작성자까지 미리 다 읽어요.",
+      "target": "code:@ManyToOne(fetch = FetchType.LAZY)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

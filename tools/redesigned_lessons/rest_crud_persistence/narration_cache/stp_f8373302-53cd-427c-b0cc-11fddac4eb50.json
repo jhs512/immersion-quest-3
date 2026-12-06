@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "667d512a243afb2bf44699e7dcba40e0ebeac8a4d30c82a632e77856bd3a78c1",
+  "entry": [
+    {
+      "action": "say",
+      "text": "새 글을 만든 응답을 HTTP 약속에 맞추는 문제예요.",
+      "target": "text:새 글을 만들면 201과 Location으로 알리세요"
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "두 글 모두 200이에요. 새 글을 어디서 읽는지도 안 알려 줘요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "메모 객체만 돌려주니 상태 코드는 기본값 200이에요.",
+      "target": "code:Memo create(@RequestBody NewMemo request)"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 무엇을 돌려줘도 상태 코드는 200이에요.\n    @PostMapping(\"/memos\")\n    Memo create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return saved;\n    }",
+      "after": "    // 새로 만들었으니 201 Created로 응답해요. Location 헤더에는 새 메모를 읽을 주소를 담아요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        // 주소의 번호는 DB가 붙인 saved.id()예요. 숫자를 직접 적지 않아요.\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }",
+      "say": "201과 새 글의 주소를 함께 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 201이고 Location은 /memos/1, /memos/2예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "받는 쪽은 Location만 보고 새 글을 다시 읽을 수 있어요.",
+      "target": "text:새로 만든 것의 주소는 Location 헤더에 담아요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 201만 맞추고 Location을 빼기 쉬워요. 새 글의 주소를 알 수 없죠.",
+      "target": "code:ResponseEntity.created"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

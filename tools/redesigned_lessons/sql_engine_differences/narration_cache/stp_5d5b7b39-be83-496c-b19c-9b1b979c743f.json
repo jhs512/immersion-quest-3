@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f28f7cc28c4d700957abd3241ac3510d420886ee6b55bdf2bdf400c0eae17884",
+  "entry": [
+    {
+      "action": "say",
+      "text": "수량이 0일 때 두 엔진 모두 멈추게 하는 문제예요.",
+      "target": "text:수량이 0일 때 두 엔진 모두 단가 대신 오류를 내야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "PostgreSQL은 오류 22012인데, MySQL은 단가 0이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "MySQL은 NULL과 경고만 남겼고, getInt가 0으로 읽었어요.",
+      "target": "code:int price = r.getInt(1);"
+    },
+    {
+      "action": "patch_code",
+      "before": "                int price = r.getInt(1);\n",
+      "after": "                int price = r.getInt(1);\n                // MySQL은 0으로 나누면 오류 대신 경고를 남기고 NULL을 돌려줘요.\n                // 경고(SQLWarning)는 문장에 붙어요. 있으면 오류처럼 던져요.\n                if (p.getWarnings() != null) throw p.getWarnings();\n",
+      "say": "문장 p에 경고가 있으면 오류처럼 던져요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 MySQL도 오류 22012예요. 경고의 코드도 같았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 경고는 ResultSet이 아니라 문장 p에서 읽어요.",
+      "target": "code:if (p.getWarnings() != null)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

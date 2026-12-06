@@ -8,6 +8,11 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'target/backend-course'
@@ -30,7 +35,7 @@ def put(repo,path,raw):
     if old and base64.b64decode(old['content'])==raw:return
     body=dict(message='Publish reusable course material',content=base64.b64encode(raw).decode(),branch='main')
     if old:body['sha']=old['sha']
-    api(f'repos/{repo}/contents/{path}','PUT',body)
+    publish_gate.gated_put(api, f'repos/{repo}/contents/{path}','PUT',body)
 
 def ensure(repo,course=False):
     current=api(f'repos/{repo}',optional=True)

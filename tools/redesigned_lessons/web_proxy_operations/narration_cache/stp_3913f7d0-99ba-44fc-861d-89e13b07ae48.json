@@ -1,0 +1,117 @@
+{
+  "by": "hand",
+  "source_sha256": "c5f954e8320193ce0ea269f95e270de086b9b9af3f93b2b010ba2c65d52fbd5a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "두 번째 앱을 띄웠는데 요청이 app1에만 가는 문제예요.",
+      "target": "text:그런데 손님의 요청은 모두 app1만 받아요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "web과 두 앱을 실행하고 준비를 기다려요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web과 두 앱이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/?n=1\"",
+      "say": "첫 요청을 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app1이 답했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/?n=2\"",
+      "say": "두 번째 요청을 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이번에도 app1이에요. app2는 놀고 있어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "묶음 안에 서버가 app1 하나뿐이에요.",
+      "target": "code:server app1:8080;"
+    },
+    {
+      "action": "patch_code",
+      "before": "    server app1:8080;\n",
+      "after": "    server app1:8080;\n    server app2:8080;\n",
+      "say": "app1 줄 아래에 app2 줄을 더해요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "app2를 더한 설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "nginx가 새 묶음을 읽게 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/?n=1\"",
+      "say": "다시 첫 요청을 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app1이 답했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/?n=2\"",
+      "say": "두 번째 요청을 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이번에는 app2가 답했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 4 web",
+      "say": "web의 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "마지막 두 줄의 app=이 app1, app2로 번갈아 나와요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. server 줄을 upstream 밖에 쓰면 안 돼요. 묶음 괄호 안에 둬야 해요.",
+      "target": "code:upstream apps {"
+    }
+  ]
+}

@@ -1,0 +1,517 @@
+{
+  "description": "JPA로 메모 객체를 DB 행에 연결해요. 객체의 값만 바꿔도 UPDATE가 나가는 까닭과, 그 SQL이 언제 DB로 나가는지를 실제 SQL과 쿼리 수로 확인해요.",
+  "tasks": [
+    {
+      "id": "stp_ac94d367-bd24-4004-a19e-4ef48fb03032",
+      "title": "Memo 클래스를 memo 테이블에 연결하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 한 줄이 메모 제목 하나예요. 메모를 저장하려는데 앱이 시작하자마자 멈춰요.\n\n**알아두세요**\n\nJPA는 @Entity가 붙은 클래스만 테이블과 연결해요. 이런 클래스를 엔티티라고 해요. @Id 필드는 기본 키 열이 되고, 스프링 부트는 메모리 DB에 그 테이블을 만들어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 오류 메시지를 확인하세요.\n2. `class Memo` 위에 `@Entity`를 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. 저장할 때 나간 SQL을 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n// 고칠 곳: 이 클래스가 테이블과 연결된 엔티티라는 표시가 없어요.\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            Scanner in = new Scanner(System.in);\n            Sql.watch();\n            // 입력 한 줄이 메모 제목 하나예요. 저장하면 DB가 매긴 번호가 객체에 채워져요.\n            while (in.hasNextLine()) {\n                Memo saved = memos.save(new Memo(in.nextLine()));\n                System.out.println(\"저장: \" + saved.id + \"번 \" + saved.title);\n            }\n            Sql.done();\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n// @Entity가 붙은 클래스를 JPA가 memo 테이블과 연결해요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            Scanner in = new Scanner(System.in);\n            Sql.watch();\n            // 입력 한 줄이 메모 제목 하나예요. 저장하면 DB가 매긴 번호가 객체에 채워져요.\n            while (in.hasNextLine()) {\n                Memo saved = memos.save(new Memo(in.nextLine()));\n                System.out.println(\"저장: \" + saved.id + \"번 \" + saved.title);\n            }\n            Sql.done();\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동",
+          "expected": "  SQL insert into memo (title,id) values (?,default)\n저장: 1번 장보기\n  SQL insert into memo (title,id) values (?,default)\n저장: 2번 운동\n쿼리 2번"
+        },
+        {
+          "input": "독서",
+          "expected": "  SQL insert into memo (title,id) values (?,default)\n저장: 1번 독서\n쿼리 1번"
+        },
+        {
+          "input": "산책\n독서\n장보기",
+          "expected": "  SQL insert into memo (title,id) values (?,default)\n저장: 1번 산책\n  SQL insert into memo (title,id) values (?,default)\n저장: 2번 독서\n  SQL insert into memo (title,id) values (?,default)\n저장: 3번 장보기\n쿼리 3번"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "메모 클래스를 DB 테이블에 연결하는 문제예요.",
+          "target": "text:Memo 클래스를 memo 테이블에 연결하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            83,
+            83
+          ],
+          "expect_error": "Not a managed type"
+        },
+        {
+          "action": "say",
+          "text": "Not a managed type, 관리되는 타입이 아니래요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "Memo에는 @Id는 있지만 @Entity가 없거든요.",
+          "target": "code:class Memo {"
+        },
+        {
+          "action": "patch_code",
+          "before": "// 고칠 곳: 이 클래스가 테이블과 연결된 엔티티라는 표시가 없어요.\nclass Memo {",
+          "after": "// @Entity가 붙은 클래스를 JPA가 memo 테이블과 연결해요.\n@Entity\nclass Memo {",
+          "say": "클래스 위에 @Entity를 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            84,
+            84
+          ]
+        },
+        {
+          "action": "say",
+          "text": "메모마다 insert into memo가 하나씩 나갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "번호는 DB가 매겨서 1번, 2번으로 채워졌죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. @Id만 있으면 엔티티라고 생각하기 쉬워요. @Entity가 없으면 JPA가 이 클래스를 몰라요.",
+          "target": "code:@Entity#2"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_159487c7-313d-4536-88f4-7bec64db0cb8",
+      "title": "같은 메모를 두 번 찾을 때 SELECT를 한 번만 보내세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모 하나를 저장해 두었어요. readTwice는 그 메모를 두 번 찾아 두 변수가 같은 객체인지 출력해요.\n\n**알아두세요**\n\nTransactionTemplate의 executeWithoutResult는 람다 안의 코드를 트랜잭션 하나로 실행해요. 트랜잭션 안에서 읽은 엔티티는 영속성 컨텍스트(persistence context)가 기억해요. 같은 번호를 다시 찾으면 기억한 객체를 돌려줘요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. SELECT 수와 같은 객체인지를 확인하세요.\n2. `readTwice(memos, id);`를 `tx.executeWithoutResult(status -> readTwice(memos, id));`로 바꾸세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            Long id = memos.save(new Memo(new Scanner(System.in).nextLine())).id;\n            Sql.watch();\n            // 고칠 곳: readTwice가 트랜잭션 없이 실행돼요. 조회마다 트랜잭션이 따로 열려요.\n            readTwice(memos, id);\n            Sql.done();\n        }\n    }\n\n    // 같은 번호의 메모를 두 번 찾고, 두 변수가 같은 객체인지 출력해요.\n    static void readTwice(MemoRepository memos, Long id) {\n        Memo first = memos.findById(id).orElseThrow();\n        Memo second = memos.findById(id).orElseThrow();\n        System.out.println(\"같은 객체? \" + (first == second) + \" / \" + second.title);\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            Long id = memos.save(new Memo(new Scanner(System.in).nextLine())).id;\n            Sql.watch();\n            // 두 조회를 트랜잭션 하나로 묶어요. 그 안에서는 읽은 메모를 기억해 두고 다시 써요.\n            tx.executeWithoutResult(status -> readTwice(memos, id));\n            Sql.done();\n        }\n    }\n\n    // 같은 번호의 메모를 두 번 찾고, 두 변수가 같은 객체인지 출력해요.\n    static void readTwice(MemoRepository memos, Long id) {\n        Memo first = memos.findById(id).orElseThrow();\n        Memo second = memos.findById(id).orElseThrow();\n        System.out.println(\"같은 객체? \" + (first == second) + \" / \" + second.title);\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n같은 객체? true / 장보기\n쿼리 1번"
+        },
+        {
+          "input": "운동",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n같은 객체? true / 운동\n쿼리 1번"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "같은 메모를 두 번 찾을 때 DB에 몇 번 묻는지 보는 문제예요.",
+          "target": "text:같은 메모를 두 번 찾을 때 SELECT를 한 번만 보내세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            90,
+            90
+          ]
+        },
+        {
+          "action": "say",
+          "text": "SELECT가 두 번 나갔고, 같은 객체는 false예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "트랜잭션 없이 부르면 조회마다 따로 열리고 닫혀요.",
+          "target": "code:readTwice(memos, id);"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: readTwice가 트랜잭션 없이 실행돼요. 조회마다 트랜잭션이 따로 열려요.\n            readTwice(memos, id);",
+          "after": "            // 두 조회를 트랜잭션 하나로 묶어요. 그 안에서는 읽은 메모를 기억해 두고 다시 써요.\n            tx.executeWithoutResult(status -> readTwice(memos, id));",
+          "say": "readTwice를 트랜잭션 하나 안에서 실행해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            90,
+            90
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 SELECT가 한 번, 같은 객체는 true예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "두 번째는 기억해 둔 객체를 돌려줘서 DB에 묻지 않았어요.",
+          "target": "text:같은 번호를 다시 찾으면 기억한 객체를 돌려줘요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 빈 트랜잭션을 먼저 실행해도 소용없어요. readTwice가 그 람다 안에 있어야 해요.",
+          "target": "code:tx.executeWithoutResult"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_988cd9a2-3d78-42a4-826f-160c3cc93ef7",
+      "title": "save 없이 바꾼 제목이 DB에 남게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nrename은 메모를 찾아 제목만 바꿔요. save는 부르지 않아요. 그런데 DB의 제목은 그대로예요.\n\n**알아두세요**\n\n트랜잭션 안에서 읽은 엔티티는 읽은 순간의 값을 함께 기억해요. 커밋하기 직전에 지금 값과 비교해서, 바뀐 엔티티의 UPDATE를 보내요. 이것을 변경 감지(dirty checking)라고 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 객체의 제목과 DB의 제목을 비교하세요.\n2. `rename(memos, id, newTitle);`을 `tx.executeWithoutResult`의 람다 안에서 실행하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. UPDATE가 나온 자리를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            String newTitle = in.nextLine();\n            Sql.watch();\n            // 고칠 곳: rename이 트랜잭션 없이 실행돼요.\n            rename(memos, id, newTitle);\n            Sql.done();\n            System.out.println(\"DB의 제목: \" + memos.findById(id).orElseThrow().title);\n        }\n    }\n\n    // 메모를 찾아 제목만 바꿔요. save는 부르지 않아요.\n    static void rename(MemoRepository memos, Long id, String title) {\n        Memo memo = memos.findById(id).orElseThrow();\n        memo.title = title;\n        System.out.println(\"객체의 제목: \" + memo.title);\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            String newTitle = in.nextLine();\n            Sql.watch();\n            // 트랜잭션 안에서 읽은 객체는 커밋할 때 처음 읽은 값과 비교돼요. 바뀌었으면 UPDATE가 나가요.\n            tx.executeWithoutResult(status -> rename(memos, id, newTitle));\n            Sql.done();\n            System.out.println(\"DB의 제목: \" + memos.findById(id).orElseThrow().title);\n        }\n    }\n\n    // 메모를 찾아 제목만 바꿔요. save는 부르지 않아요.\n    static void rename(MemoRepository memos, Long id, String title) {\n        Memo memo = memos.findById(id).orElseThrow();\n        memo.title = title;\n        System.out.println(\"객체의 제목: \" + memo.title);\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n객체의 제목: 운동\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 운동"
+        },
+        {
+          "input": "독서\n산책",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n객체의 제목: 산책\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 산책"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "save 없이 제목만 바꿔서 DB까지 바꾸는 문제예요.",
+          "target": "text:save 없이 바꾼 제목이 DB에 남게 하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            93,
+            93
+          ]
+        },
+        {
+          "action": "say",
+          "text": "객체의 제목은 바뀌었는데, DB의 제목은 그대로예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "SQL도 SELECT 하나뿐이고 UPDATE가 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: rename이 트랜잭션 없이 실행돼요.\n            rename(memos, id, newTitle);",
+          "after": "            // 트랜잭션 안에서 읽은 객체는 커밋할 때 처음 읽은 값과 비교돼요. 바뀌었으면 UPDATE가 나가요.\n            tx.executeWithoutResult(status -> rename(memos, id, newTitle));",
+          "say": "rename을 트랜잭션 안에서 실행해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            93,
+            93
+          ]
+        },
+        {
+          "action": "say",
+          "text": "객체의 제목을 출력한 다음에 UPDATE가 나갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "바꾼 순간이 아니라 커밋할 때 비교해서 보낸 거예요.",
+          "target": "text:커밋하기 직전에 지금 값과 비교해서, 바뀐 엔티티의 UPDATE를 보내요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 트랜잭션 밖에서 바꾼 객체는 아무도 지켜보지 않아요. 그래서 UPDATE가 없어요.",
+          "target": "code:memo.title = title;"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_8b08809c-c912-402f-be15-f911f50119ea",
+      "title": "JDBC로 읽기 전에 바꾼 제목을 DB로 보내세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이번엔 처음부터 트랜잭션 안에서 제목을 바꿔요. 그다음 같은 트랜잭션에서 JDBC로 제목을 읽어요.\n\n**알아두세요**\n\nflush는 영속성 컨텍스트에 모인 변경을 SQL로 DB에 보내는 일이에요. 커밋 직전에 저절로 일어나고, memos.flush()로 먼저 할 수도 있어요. flush는 커밋이 아니라서 트랜잭션은 그대로 열려 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. JDBC로 읽은 제목과 UPDATE의 자리를 확인하세요.\n2. `// 고칠 곳` 줄 아래에 `memos.flush();`를 더하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.jdbc.core.JdbcTemplate;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            // SQL을 직접 보내는 JDBC 도구예요. 같은 트랜잭션 안에서는 같은 DB 연결을 써요.\n            JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            String newTitle = in.nextLine();\n            Sql.watch();\n            tx.executeWithoutResult(status -> {\n                Memo memo = memos.findById(id).orElseThrow();\n                memo.title = newTitle;\n                // 고칠 곳: 바꾼 제목이 아직 DB로 나가지 않았어요.\n                String inDb = jdbc.queryForObject(\"select title from memo where id = ?\", String.class, id);\n                System.out.println(\"JDBC로 읽은 제목: \" + inDb);\n            });\n            Sql.done();\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.jdbc.core.JdbcTemplate;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            // SQL을 직접 보내는 JDBC 도구예요. 같은 트랜잭션 안에서는 같은 DB 연결을 써요.\n            JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            String newTitle = in.nextLine();\n            Sql.watch();\n            tx.executeWithoutResult(status -> {\n                Memo memo = memos.findById(id).orElseThrow();\n                memo.title = newTitle;\n                // 지금까지 바꾼 내용을 DB로 보내요(flush). 커밋은 아니고, 트랜잭션은 아직 열려 있어요.\n                memos.flush();\n                String inDb = jdbc.queryForObject(\"select title from memo where id = ?\", String.class, id);\n                System.out.println(\"JDBC로 읽은 제목: \" + inDb);\n            });\n            Sql.done();\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL update memo set title=? where id=?\nJDBC로 읽은 제목: 운동\n쿼리 2번"
+        },
+        {
+          "input": "독서\n산책",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL update memo set title=? where id=?\nJDBC로 읽은 제목: 산책\n쿼리 2번"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "바꾼 제목을 JDBC로 읽기 전에 DB로 보내는 문제예요.",
+          "target": "text:JDBC로 읽기 전에 바꾼 제목을 DB로 보내세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            93,
+            93
+          ]
+        },
+        {
+          "action": "say",
+          "text": "JDBC는 옛 제목을 읽었고, UPDATE는 그 뒤에 나갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "변경이 아직 DB로 가지 않고 모여 있었던 거죠.",
+          "target": "code:memo.title = newTitle;"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 바꾼 제목이 아직 DB로 나가지 않았어요.\n",
+          "after": "                // 지금까지 바꾼 내용을 DB로 보내요(flush). 커밋은 아니고, 트랜잭션은 아직 열려 있어요.\n                memos.flush();\n",
+          "say": "JDBC로 읽기 전에 flush해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            94,
+            94
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 UPDATE가 먼저 나가고, JDBC가 새 제목을 읽었어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "flush는 커밋이 아니에요. 트랜잭션은 그대로 열려 있어요.",
+          "target": "text:flush는 커밋이 아니라서 트랜잭션은 그대로 열려 있어요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. save를 다시 불러도 DB로 바로 가지 않아요. 보내는 건 flush예요.",
+          "target": "code:memos.flush();"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_3440cf1a-f8bf-4c30-965e-a39b5274411b",
+      "title": "트랜잭션 밖에서 고친 메모를 save로 넘기세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모를 앞의 트랜잭션에서 읽어 두고, 트랜잭션이 끝난 뒤에 제목을 바꿨어요. 화면에서 고친 값을 받은 상황이에요.\n\n새 트랜잭션은 이 객체를 모르는 채로 끝나요.\n\n**알아두세요**\n\n트랜잭션이 끝나면 그 안에서 읽은 객체는 더는 지켜보지 않아요. 이런 객체를 save로 넘기면 DB의 행을 읽어 와 넘긴 값을 합쳐요(merge). 그리고 합친 결과인 관리되는 객체를 돌려줘요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 넘길 객체의 제목과 DB의 제목을 비교하세요.\n2. `// 고칠 곳` 줄 아래에 `memos.save(edited);`를 더하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. 나간 SQL의 종류와 수를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            // 앞의 트랜잭션에서 읽어 둔 메모예요. 그 트랜잭션은 이미 끝났어요.\n            Memo edited = tx.execute(status -> memos.findById(id).orElseThrow());\n            edited.title = in.nextLine();\n            Sql.watch();\n            tx.executeWithoutResult(status -> {\n                // 고칠 곳: 밖에서 바꾼 객체를 이 트랜잭션에 넘기지 않았어요.\n                System.out.println(\"넘길 객체의 제목: \" + edited.title);\n            });\n            Sql.done();\n            System.out.println(\"DB의 제목: \" + memos.findById(id).orElseThrow().title);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            // 앞의 트랜잭션에서 읽어 둔 메모예요. 그 트랜잭션은 이미 끝났어요.\n            Memo edited = tx.execute(status -> memos.findById(id).orElseThrow());\n            edited.title = in.nextLine();\n            Sql.watch();\n            tx.executeWithoutResult(status -> {\n                // 트랜잭션이 모르는 객체를 save로 넘기면, DB의 행을 읽어 와 값을 합쳐요(merge).\n                memos.save(edited);\n                System.out.println(\"넘길 객체의 제목: \" + edited.title);\n            });\n            Sql.done();\n            System.out.println(\"DB의 제목: \" + memos.findById(id).orElseThrow().title);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n넘길 객체의 제목: 운동\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 운동"
+        },
+        {
+          "input": "독서\n산책",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n넘길 객체의 제목: 산책\n  SQL update memo set title=? where id=?\n쿼리 2번\nDB의 제목: 산책"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "트랜잭션 밖에서 고친 메모를 DB에 반영하는 문제예요.",
+          "target": "text:트랜잭션 밖에서 고친 메모를 save로 넘기세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            90,
+            90
+          ]
+        },
+        {
+          "action": "say",
+          "text": "쿼리는 0번이에요. DB의 제목도 그대로고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "새 트랜잭션은 edited를 모르니 비교할 것도 없죠.",
+          "target": "code:Memo edited"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 밖에서 바꾼 객체를 이 트랜잭션에 넘기지 않았어요.\n",
+          "after": "                // 트랜잭션이 모르는 객체를 save로 넘기면, DB의 행을 읽어 와 값을 합쳐요(merge).\n                memos.save(edited);\n",
+          "say": "edited를 save로 넘겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        {
+          "action": "say",
+          "text": "SELECT로 행을 읽고, 커밋 때 UPDATE가 나갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "읽어 온 행에 넘긴 값을 합친 거예요. 이게 merge예요.",
+          "target": "text:이런 객체를 save로 넘기면 DB의 행을 읽어 와 넘긴 값을 합쳐요(merge)."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. save가 돌려준 객체가 관리되는 객체예요. 넘긴 객체를 더 바꿔도 반영되지 않아요.",
+          "target": "code:memos.save(edited);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_41386504-96c1-454b-bcc8-f080112d3dc3",
+      "title": "고친 메모에 확인 표시를 붙여 같은 트랜잭션에서 확인하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n밖에서 고친 메모를 저장하고, 제목 끝에 「 (확인)」 표시를 붙여요. 그다음 같은 트랜잭션에서 JDBC로 제목을 읽어요.\n\nJDBC로 읽은 제목과 DB의 제목이 모두 「새 제목 (확인)」이어야 해요.\n\n**알아두세요**\n\n고칠 곳은 두 군데예요. 앞의 두 스텝에서 한 것을 함께 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. JDBC로 읽은 제목과 DB의 제목을 확인하세요.\n2. `memos.save(edited)`가 돌려준 객체에 확인 표시를 붙이세요.\n3. JDBC로 읽기 전에 `memos.flush();`를 부르세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.jdbc.core.JdbcTemplate;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            // 앞의 트랜잭션에서 읽어 밖에서 고친 메모예요.\n            Memo edited = tx.execute(status -> memos.findById(id).orElseThrow());\n            edited.title = in.nextLine();\n            Sql.watch();\n            tx.executeWithoutResult(status -> {\n                // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n                memos.save(edited);\n                edited.title = edited.title + \" (확인)\";\n                String inDb = jdbc.queryForObject(\"select title from memo where id = ?\", String.class, id);\n                System.out.println(\"JDBC로 읽은 제목: \" + inDb);\n            });\n            Sql.done();\n            System.out.println(\"DB의 제목: \" + memos.findById(id).orElseThrow().title);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.jdbc.core.JdbcTemplate;\nimport org.springframework.transaction.support.TransactionTemplate;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이 memo 테이블의 한 행이 돼요.\n@Entity\nclass Memo {\n    // 기본 키예요. 저장할 때 DB가 번호를 매겨요(IDENTITY).\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    // JPA가 DB의 행으로 객체를 만들 때 쓰는 빈 생성자예요.\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\n// 저장소예요. save·findById·flush 같은 메서드를 스프링 데이터 JPA가 만들어 줘요.\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        // 스프링 부트 앱을 띄워요. H2 메모리 DB와 memo 테이블이 함께 준비돼요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            // 람다 안의 코드를 트랜잭션 하나로 실행하고, 끝나면 커밋하는 도구예요.\n            TransactionTemplate tx = context.getBean(TransactionTemplate.class);\n            JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);\n            Scanner in = new Scanner(System.in);\n            Long id = memos.save(new Memo(in.nextLine())).id;\n            // 앞의 트랜잭션에서 읽어 밖에서 고친 메모예요.\n            Memo edited = tx.execute(status -> memos.findById(id).orElseThrow());\n            edited.title = in.nextLine();\n            Sql.watch();\n            tx.executeWithoutResult(status -> {\n                // save가 돌려준 객체가 이 트랜잭션이 지켜보는 객체예요. 표시는 그 객체에 붙여요.\n                Memo saved = memos.save(edited);\n                saved.title = saved.title + \" (확인)\";\n                // JDBC로 읽기 전에 바꾼 내용을 DB로 보내요.\n                memos.flush();\n                String inDb = jdbc.queryForObject(\"select title from memo where id = ?\", String.class, id);\n                System.out.println(\"JDBC로 읽은 제목: \" + inDb);\n            });\n            Sql.done();\n            System.out.println(\"DB의 제목: \" + memos.findById(id).orElseThrow().title);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL update memo set title=? where id=?\nJDBC로 읽은 제목: 운동 (확인)\n쿼리 2번\nDB의 제목: 운동 (확인)"
+        },
+        {
+          "input": "독서\n산책",
+          "expected": "  SQL select m1_0.id,m1_0.title from memo m1_0 where m1_0.id=?\n  SQL update memo set title=? where id=?\nJDBC로 읽은 제목: 산책 (확인)\n쿼리 2번\nDB의 제목: 산책 (확인)"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "고친 메모에 확인 표시를 붙여 같은 트랜잭션에서 읽는 도전이에요.",
+          "target": "text:고친 메모에 확인 표시를 붙여 같은 트랜잭션에서 확인하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            95,
+            95
+          ]
+        },
+        {
+          "action": "say",
+          "text": "JDBC는 옛 제목을 읽었어요. DB에는 표시 없는 새 제목이 남았고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "표시를 붙인 edited는 save에 넘긴 객체예요. 관리되는 건 반환 객체죠.",
+          "target": "code:edited.title = edited.title + \" (확인)\";"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n                memos.save(edited);\n                edited.title = edited.title + \" (확인)\";\n",
+          "after": "                // save가 돌려준 객체가 이 트랜잭션이 지켜보는 객체예요. 표시는 그 객체에 붙여요.\n                Memo saved = memos.save(edited);\n                saved.title = saved.title + \" (확인)\";\n",
+          "say": "반환 객체에 표시를 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            95,
+            95
+          ]
+        },
+        {
+          "action": "say",
+          "text": "DB의 제목엔 표시가 붙었어요. 그런데 JDBC는 아직 옛 제목이에요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "                saved.title = saved.title + \" (확인)\";\n",
+          "after": "                saved.title = saved.title + \" (확인)\";\n                // JDBC로 읽기 전에 바꾼 내용을 DB로 보내요.\n                memos.flush();\n",
+          "say": "JDBC로 읽기 전에 flush해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            97,
+            97
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 JDBC로 읽은 제목과 DB의 제목이 모두 확인 표시를 달았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. flush만 더하면 확인 표시가 빠져요. 표시를 붙인 객체가 넘긴 객체거든요.",
+          "target": "code:Memo saved = memos.save(edited);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    }
+  ],
+  "presentation": {
+    "objectives": [
+      "@Entity로 클래스를 테이블에 연결하고, 저장할 때 나가는 INSERT를 실제 SQL로 확인해요.",
+      "한 트랜잭션 안에서는 같은 행을 같은 객체로 다루고, 객체의 값만 바꿔도 커밋할 때 UPDATE가 나가는 것을 확인해요.",
+      "UPDATE가 DB로 나가는 시점(flush)과, 트랜잭션 밖에서 바꾼 객체를 save로 합치는 merge를 쿼리 수와 DB 값으로 구별해요."
+    ],
+    "chapters": {
+      "chp_b8eb1e0d-432d-493d-a777-5dfedd0480a3": [
+        "클래스를 테이블에 연결하고, 한 트랜잭션 안에서 같은 행이 같은 객체로 다뤄지는 것을 실제 SQL로 확인해요."
+      ],
+      "chp_fbe9afdc-8fc5-4190-9807-5c14b1dbdc3d": [
+        "객체의 값만 바꿔도 UPDATE가 나가는 조건과 그 SQL이 DB로 나가는 시점을 쿼리 수와 DB 값으로 확인해요."
+      ]
+    },
+    "units": {
+      "unt_af99226d-fa47-49cb-9d48-f16178adf321": {
+        "objectives": [
+          "@Entity가 없을 때의 실패와 있을 때의 INSERT를 비교해요.",
+          "트랜잭션 밖과 안에서 같은 메모를 두 번 찾을 때 SELECT 수와 객체가 같은지를 비교해요."
+        ],
+        "premise": "Main은 스프링 부트 앱을 띄워 H2 메모리 DB에 메모를 저장해요. 아래 검사 코드(SqlLog)가 Sql.watch()부터 Sql.done()까지 DB로 나간 SQL을 한 줄씩 보여 주고 쿼리 수를 세요."
+      },
+      "unt_e107bab0-0187-46c0-a35c-92ec65c3eaae": {
+        "objectives": [
+          "트랜잭션 안에서 바꾼 객체만 커밋 때 UPDATE가 나가는 것을 확인해요.",
+          "flush 전과 뒤에 같은 트랜잭션의 JDBC가 읽는 값을 비교하고, 트랜잭션 밖에서 바꾼 객체를 save로 합쳐요."
+        ],
+        "premise": "입력 첫 줄은 처음 저장할 제목, 둘째 줄은 바꿀 제목이에요. 검사 코드가 DB로 나간 SQL과 쿼리 수를 보여 주고, 끝에 DB의 제목을 다시 읽어 출력해요."
+      }
+    },
+    "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+  }
+}
