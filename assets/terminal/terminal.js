@@ -23,8 +23,13 @@ document.addEventListener('mq-theme', () => { const theme = terminalTheme(); for
 // The bridge exists only while the local gh setup component is mounted.
 function terminalBridge(hostId,inputLabel) {
 let session;
+// The last mounts and disposals, newest last: a terminal that never shows its prompt can then
+// be told apart (never mounted, mounted without its host, or replaced by another owner).
+const history=[];
+const note=(op,owner,detail)=>{history.push({t:Math.round(performance.now()),op,owner,current:session?.owner,detail});if(history.length>40)history.shift();};
 return {
   mount(send, done, owner) {
+    note('mount',owner,document.getElementById(hostId)?.dataset.terminalSession);
     this.dispose();
     const host = document.getElementById(hostId);
     if (!host) { done(); return; }
@@ -115,8 +120,10 @@ return {
     for(const character of command.normalize('NFC')){if(session!==current)return false;current.term.input(character);if(pace){if(!await pace(25))return false;}else await new Promise(resolve=>setTimeout(resolve,25));}
     if(session===current){current.term.input('\r');return true;}return false;
   },
+  history() {return history.slice();},
   dispose(owner) {
-    if (!session || (owner!==undefined && session.owner!==owner)) return;
+    if (!session || (owner!==undefined && session.owner!==owner)) {if(owner!==undefined)note('dispose-ignored',owner);return;}
+    note('dispose',owner);
     const old = session; session = null;
     openTerminals.delete(old.term);
     old.events.abort(); old.observer.disconnect(); old.data.dispose(); old.resize.dispose(); old.term.dispose(); old.done();
