@@ -1,0 +1,59 @@
+name: Library sets runtime validation
+
+# Probe lessons for every pinned library set on the real JDK 25 of each desktop platform:
+# a correct answer passes, a misconception is rejected, an equivalent answer passes, and each
+# probe prints its wall time and peak heap. The release workflow calls this before publishing.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-sets-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probes:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            features: ''
+          - runner: macos-15
+            features: ''
+          - runner: ubuntu-24.04
+            features: '--no-default-features'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: library-sets-${{ matrix.runner }}
+          cache-on-failure: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare native CLI dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev libx11-dev
+      - name: Pinned sets, hash refusal and combined class paths
+        run: cargo test --locked ${{ matrix.features }} --lib library_sets::tests
+      - name: An unknown set keeps the installed course
+        run: cargo test --locked ${{ matrix.features }} --test content_updates
+      - name: Publication waits for a release that pins the sets
+        run: python -m unittest tools.test_library_set_support
+      - name: Probe lessons on the real JDK 25 (first run downloads the jars)
+        run: 'cargo test --locked ${{ matrix.features }} --lib library_sets:: -- --ignored --nocapture --test-threads=1'
+      - name: Probe lessons again from the cache
+        run: cargo test --locked ${{ matrix.features }} --lib library_sets::probes -- --ignored --nocapture --test-threads=1

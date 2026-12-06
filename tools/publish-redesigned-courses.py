@@ -19,11 +19,16 @@ module = importlib.util.spec_from_file_location('mq3_publisher', ROOT / 'tools/p
 publisher = importlib.util.module_from_spec(module)
 module.loader.exec_module(publisher)
 gh = publisher.gh
+support_spec = importlib.util.spec_from_file_location('library_set_support', ROOT / 'tools/library_sets/support.py')
+library_sets = importlib.util.module_from_spec(support_spec)
+support_spec.loader.exec_module(library_sets)
 
 
 def publish_file(repository, filename, raw, revision=None):
     if not repository.startswith(('jhs512/mq3-lesson-redesigned-', 'jhs512/mq3-course-redesigned-')):
         raise ValueError('Publication is restricted to the new independent repositories')
+    # Older apps reject a whole course that names a library set they do not pin.
+    library_sets.require_publishable(filename, raw, gh)
     metadata = gh('repos/' + repository, optional=True)
     if metadata is None:
         metadata = gh('user/repos', 'POST', dict(name=repository.split('/')[1],

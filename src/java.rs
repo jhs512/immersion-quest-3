@@ -1,5 +1,5 @@
 //! JDK 25 source-file execution. Each attempt has a fresh Main.java and working folder.
-use crate::runner::Execution;
+use crate::{library_sets::Classpath, runner::Execution};
 use std::{path::PathBuf, process::Stdio, time::Duration};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
@@ -88,20 +88,20 @@ pub async fn run(code: &str, input: &str) -> Result<Execution, String> {
 
 /// Restore authored files into a fresh directory for every execution.
 pub async fn run_files(code: &str, input: &str, files: &std::collections::BTreeMap<String,String>) -> Result<Execution, String> {
-    execute(code, input, None, files, &[]).await
+    execute(code, input, None, files, &Classpath::default()).await
 }
 
 /// The same execution with app-pinned jars (crate::library_sets) on the class path.
-pub async fn run_files_with(code: &str, input: &str, files: &std::collections::BTreeMap<String,String>, classpath: &[PathBuf]) -> Result<Execution, String> {
+pub async fn run_files_with(code: &str, input: &str, files: &std::collections::BTreeMap<String,String>, classpath: &Classpath) -> Result<Execution, String> {
     execute(code, input, None, files, classpath).await
 }
 
 /// A grading wrapper checks disk state after main returns, before the fresh directory disappears.
 pub async fn run_files_checked(code: &str, input: &str, files: &std::collections::BTreeMap<String,String>, expected: &std::collections::BTreeMap<String,String>) -> Result<Execution, String> {
-    run_files_checked_with(code,input,files,expected,&[]).await
+    run_files_checked_with(code,input,files,expected,&Classpath::default()).await
 }
 
-pub async fn run_files_checked_with(code: &str, input: &str, files: &std::collections::BTreeMap<String,String>, expected: &std::collections::BTreeMap<String,String>, classpath: &[PathBuf]) -> Result<Execution, String> {
+pub async fn run_files_checked_with(code: &str, input: &str, files: &std::collections::BTreeMap<String,String>, expected: &std::collections::BTreeMap<String,String>, classpath: &Classpath) -> Result<Execution, String> {
     use sha2::{Digest,Sha256};
     if expected.is_empty() { return run_files_with(code,input,files,classpath).await; }
     let witness=format!("MQ3_FILE_CHECK_{}",crate::issue_progress::new_id());
@@ -131,10 +131,10 @@ pub async fn contract(code: &str, checker: &str) -> Result<Execution, String> {
 }
 
 pub async fn contract_files(code: &str, checker: &str, files: &std::collections::BTreeMap<String,String>) -> Result<Execution, String> {
-    execute(code, "", Some(checker), files, &[]).await
+    execute(code, "", Some(checker), files, &Classpath::default()).await
 }
 
-async fn execute(code: &str, input: &str, checker: Option<&str>, files: &std::collections::BTreeMap<String,String>, classpath: &[PathBuf]) -> Result<Execution, String> {
+async fn execute(code: &str, input: &str, checker: Option<&str>, files: &std::collections::BTreeMap<String,String>, classpath: &Classpath) -> Result<Execution, String> {
     if code.len() > LIMIT || input.len() > LIMIT {
         return Err("코드와 입력은 각각 64KB 이하여야 해요.".into());
     }
@@ -149,29 +149,40 @@ async fn execute(code: &str, input: &str, checker: Option<&str>, files: &std::co
         std::fs::write(path,content).map_err(|e|e.to_string())?;
     }
     std::fs::write(directory.path().join("Main.java"), code).map_err(|e| e.to_string())?;
-    let entry = if let Some(checker) = checker {
-        std::fs::write(directory.path().join("QuestContract.java"), checker)
-            .map_err(|e| e.to_string())?;
-        "QuestContract.java"
-    } else {
-        "Main.java"
-    };
     let mut cmd = command();
-    if !classpath.is_empty() {
-        // Only app-pinned jars; a stray CLASSPATH from the user's shell is never inherited.
-        cmd.arg("--class-path").arg(crate::library_sets::joined(classpath));
-    }
+    // Only app-pinned jars; a stray CLASSPATH from the user's shell is never inherited.
     cmd.env_remove("CLASSPATH");
-    cmd.args([
-        "-Xmx128m",
-        "-Dfile.encoding=UTF-8",
-        "-Dstdout.encoding=UTF-8",
-        "-Dstderr.encoding=UTF-8",
-        "--source",
-        "25",
-        entry,
-    ])
-    .current_dir(directory.path())
+    let seconds = if classpath.compiled {
+        match compile(directory.path(), code, checker, files, &classpath.jars).await? {
+            Ok(main) => {
+                spring_launch(&mut cmd, directory.path(), &classpath.jars, &main)?;
+                SPRING_SECONDS
+            }
+            Err(failed) => return Ok(failed),
+        }
+    } else {
+        let entry = if let Some(checker) = checker {
+            std::fs::write(directory.path().join("QuestContract.java"), checker)
+                .map_err(|e| e.to_string())?;
+            "QuestContract.java"
+        } else {
+            "Main.java"
+        };
+        if !classpath.jars.is_empty() {
+            cmd.arg("--class-path").arg(crate::library_sets::joined(&classpath.jars));
+        }
+        cmd.args([
+            "-Xmx128m",
+            "-Dfile.encoding=UTF-8",
+            "-Dstdout.encoding=UTF-8",
+            "-Dstderr.encoding=UTF-8",
+            "--source",
+            "25",
+            entry,
+        ]);
+        20
+    };
+    cmd.current_dir(directory.path())
     .stdin(Stdio::piped())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
@@ -192,7 +203,7 @@ async fn execute(code: &str, input: &str, checker: Option<&str>, files: &std::co
         };
         tokio::try_join!(read(stdout), read(stderr), child.wait(), write)
     };
-    match tokio::time::timeout(Duration::from_secs(20), collected).await {
+    match tokio::time::timeout(Duration::from_secs(seconds), collected).await {
         Ok(Ok((out, err, status, ()))) => {
             let limited = out.len() > LIMIT || err.len() > LIMIT;
             let stderr =
@@ -226,13 +237,131 @@ async fn execute(code: &str, input: &str, checker: Option<&str>, files: &std::co
             let _ = child.kill().await;
             Ok(Execution {
                 stdout: String::new(),
-                stderr: "실행 시간 제한 20초를 초과했어요. 반복문의 종료 조건을 확인하세요.".into(),
+                stderr: if classpath.compiled {
+                    format!("실행 시간 제한 {seconds}초를 초과했어요. Spring 앱은 컨텍스트를 닫아야 끝나요. try (var context = SpringApplication.run(...)) 처럼 닫았는지 확인하세요.")
+                } else {
+                    "실행 시간 제한 20초를 초과했어요. 반복문의 종료 조건을 확인하세요.".into()
+                },
                 success: false,
                 state: "timeout".into(),
                 artifacts: vec![],
             })
         }
     }
+}
+
+/// Spring runs: javac + context start + the lesson's own HTTP checks, measured in
+/// `library_sets::runtime_tests` (see the PR for the numbers on Windows and macOS).
+const SPRING_SECONDS: u64 = 60;
+/// Heap for one Spring run. Boot + Tomcat + Hibernate + H2 stay well inside it; see the probes.
+const SPRING_HEAP: &str = "-Xmx256m";
+/// Boot logs go to stderr so the graded stdout holds only what the program prints.
+const SPRING_LOGBACK: &str = r#"<configuration>
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder><pattern>${CONSOLE_LOG_PATTERN}</pattern><charset>UTF-8</charset></encoder>
+  </appender>
+  <root level="INFO"><appender-ref ref="CONSOLE"/></root>
+</configuration>
+"#;
+
+/// `package a.b;` at the top of Main.java, ignoring blank lines and comments before it.
+pub(crate) fn package_name(code: &str) -> Option<String> {
+    let mut rest = code.trim_start_matches('\u{feff}');
+    loop {
+        rest = rest.trim_start();
+        if let Some(after) = rest.strip_prefix("//") {
+            rest = after.split_once('\n').map_or("", |(_, tail)| tail);
+        } else if let Some(after) = rest.strip_prefix("/*") {
+            rest = after.split_once("*/").map_or("", |(_, tail)| tail);
+        } else {
+            break;
+        }
+    }
+    let (name, _) = rest.strip_prefix("package")?.split_once(';')?;
+    let name = name.trim();
+    let valid = !name.is_empty()
+        && name.split('.').all(|part| {
+            part.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_')
+                && part.chars().all(|c| c.is_alphanumeric() || c == '_')
+        });
+    valid.then(|| name.to_string())
+}
+
+/// Compiles Main.java, every prepared `.java` file and the grading contract into `.mq-runtime/classes`. `Ok(Err(..))` is a
+/// compile error to show the learner; the outer `Err` is a broken installation.
+async fn compile(
+    directory: &std::path::Path,
+    code: &str,
+    checker: Option<&str>,
+    files: &std::collections::BTreeMap<String,String>,
+    jars: &[PathBuf],
+) -> Result<Result<String, Execution>, String> {
+    let classes = directory.join(".mq-runtime").join("classes");
+    std::fs::create_dir_all(&classes).map_err(|e| e.to_string())?;
+    let package = package_name(code);
+    let qualified = |class: &str| package.as_ref().map_or(class.to_string(), |p| format!("{p}.{class}"));
+    let (_, javac) = tokio::task::spawn_blocking(crate::git_practice::java_build_practice::jdk_tools)
+        .await
+        .map_err(|e| e.to_string())??;
+    let mut cmd = crate::lesson_runner::command(javac);
+    cmd.env_remove("CLASSPATH").args([
+        "-encoding", "UTF-8", "--release", "25", "-parameters", "-proc:none", "-J-Dfile.encoding=UTF-8",
+        "-J-Dstdout.encoding=UTF-8", "-J-Dstderr.encoding=UTF-8", "-d",
+    ]);
+    cmd.arg(&classes).arg("-cp").arg(crate::library_sets::joined(jars)).arg("Main.java");
+    // Prepared sources (`app/Memo.java`) compile with Main, so scanning sees them even when
+    // nothing in Main names them.
+    for name in files.keys().filter(|name| name.ends_with(".java") && *name != "Main.java" && *name != "QuestContract.java") {
+        cmd.arg(name);
+    }
+    let main = if let Some(checker) = checker {
+        // The contract calls Main.main, so it lives in Main's package.
+        let header = package.as_ref().map_or(String::new(), |p| format!("package {p};\n"));
+        std::fs::write(directory.join("QuestContract.java"), format!("{header}{checker}")).map_err(|e| e.to_string())?;
+        cmd.arg("QuestContract.java");
+        qualified("QuestContract")
+    } else {
+        qualified("Main")
+    };
+    let result = crate::lesson_runner::process(cmd, directory, "", SPRING_SECONDS).await?;
+    if result.success {
+        return Ok(Ok(main));
+    }
+    let stderr = format!("{}{}", result.stdout, result.stderr);
+    Ok(Err(Execution {
+        stdout: String::new(),
+        state: if result.state == "timeout" { "timeout" } else { "compile_error" }.into(),
+        stderr,
+        success: false,
+        artifacts: vec![],
+    }))
+}
+
+/// `java -cp classes:jars` with a loopback-only, auto-assigned server port.
+fn spring_launch(cmd: &mut Command, directory: &std::path::Path, jars: &[PathBuf], main: &str) -> Result<(), String> {
+    let runtime = directory.join(".mq-runtime");
+    let logback = runtime.join("logback.xml");
+    std::fs::write(&logback, SPRING_LOGBACK).map_err(|e| e.to_string())?;
+    let mut paths = vec![runtime.join("classes")];
+    paths.extend_from_slice(jars);
+    let logback = logback.to_string_lossy().replace('\\', "/");
+    cmd.arg("-cp").arg(crate::library_sets::joined(&paths)).args([
+        SPRING_HEAP,
+        "-XX:TieredStopAtLevel=1",
+        "-XX:+UseSerialGC",
+        "-Dfile.encoding=UTF-8",
+        "-Dstdout.encoding=UTF-8",
+        "-Dstderr.encoding=UTF-8",
+        "-Dspring.main.banner-mode=off",
+        "-Dserver.port=0",
+        "-Dserver.address=127.0.0.1",
+    ]);
+    cmd.arg(format!("-Dlogback.configurationFile={logback}"))
+        .arg(format!("-Dlogging.config=file:{logback}"))
+        .arg(main);
+    Ok(())
 }
 
 #[cfg(test)]
