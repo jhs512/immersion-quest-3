@@ -2,80 +2,285 @@
   "course": "tests/fixtures/player-pilot/초/course.json",
   "lesson": "courses/redesigned/engineer-interfaces.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "받은 값: {'item': 'P1', 'qty': 3, 'unit': 'box'}\n낱개 재고: 3",
+      "받은 값: {'item': 'P1', 'qty': 3, 'unit': 'box'}\n낱개 재고: 36"
+    ],
+    [
+      "수량: 3",
+      "거절: qty는 정수여야 해요: '3'"
+    ],
+    [
+      "HTTP 202 → 반영 완료",
+      "HTTP 202 → 접수"
+    ],
+    [
+      "처리: 상품 0 수량 2",
+      "거절: 필수 필드 누락 ['item']"
+    ],
+    [
+      "관대 → 처리: P1 2\n버전 호환: True",
+      "관대 → 처리: P1 2\n엄격 → 거절: 모르는 필드 batch\n버전 호환: False"
+    ],
+    [
+      "응답: None\n판정: 미처리",
+      "응답: None\n판정: 처리됨"
+    ],
+    [
+      "P1 맞춤 7 → 10\nP1 맞춤 7 → 17",
+      "P1 맞춤 7 → 7\nP1 맞춤 7 → 7"
+    ],
+    [
+      "A1 응답: 4\nA2 응답: 5\nA1 응답: 6\n최종 재고: {'P1': 6}",
+      "A1 응답: 4\nA2 응답: 5\nA1 응답: 4\n최종 재고: {'P1': 5}"
+    ],
+    [
+      "['10:00:01', 'C1', '창고 호출']\n['10:00:01', 'C2', '창고 호출']\n['10:00:01', 'C2', '수량 형식 오류']",
+      "['10:00:01', 'C1', '창고 호출']\n['10:00:03', 'C1', '응답 대기 초과']\n['10:00:02', 'C1', '처리 완료']"
+    ],
+    [
+      "시험 수: 1\n계약 위반: []",
+      "시험 수: 3\n계약 위반: [{'item': 'P1', 'qty': 1, 'unit': 'box'}]"
+    ],
+    [
+      "다시 확인까지: 2500 초\n상태: 처리 완료\n재시도 뒤 재고: 5",
+      "다시 확인까지: 2.5 초\n상태: 처리 완료\n재시도 뒤 재고: 5",
+      "다시 확인까지: 2.5 초\n상태: 접수\n재시도 뒤 재고: 5",
+      "다시 확인까지: 2.5 초\n상태: 접수\n재시도 뒤 재고: 4"
+    ]
   ],
   "reject": [
     {
-      "step": 11,
+      "step": 1,
       "replacements": [
         [
-          "\"2.5\"",
-          "\"__오답__\""
+          "pieces = received[\"qty\"] * per_box if received[\"unit\"] == \"box\" else received[\"qty\"]\n",
+          "pieces = received[\"qty\"] * per_box\n"
         ]
       ],
-      "reason": "delay_ms 2500을 초로 바꾼 값은?도 독립적으로 맞아야 해요."
+      "reason": "Always multiplying"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return value if type(value) is int else reject(value)\n",
+          "    return value\n"
+        ]
+      ],
+      "reason": "No check"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "state = {200: \"반영 완료\", 202: \"접수\"}.get(response[\"status\"], \"실패\")\n",
+          "state = \"접수\"\n"
+        ]
+      ],
+      "reason": "Typing the state"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [field for field in required if field not in request]\n",
+          "missing = [field for field in required + optional if field not in request]\n"
+        ]
+      ],
+      "reason": "Optional field checked too"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "receivers = [False, True]\n",
+          "receivers = [False, False]\n"
+        ]
+      ],
+      "reason": "Lenient twice"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "state = warehouse_log.get(request_id, \"미처리\") if response is None else response\n",
+          "state = \"처리됨\"\n"
+        ]
+      ],
+      "reason": "Typing the state"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    stock[item] = value\n",
+          "    stock[item] = 7\n"
+        ]
+      ],
+      "reason": "Typing 7"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "        return done[request_id]\n",
+          "        return stock[item]\n"
+        ]
+      ],
+      "reason": "Returning the current stock"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "trace = [entry for entry in service_log + warehouse_log if entry[1] == target]\n",
+          "trace = [entry for entry in service_log + warehouse_log if entry[1] == \"C1\"]\n"
+        ]
+      ],
+      "reason": "Typing the ID"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "cases += [[{\"qty\": 1, \"unit\": \"ea\"}, \"거절: 누락\"], [{\"item\": \"P1\", \"qty\": 1, \"unit\": \"box\"}, \"거절: 단위\"]]\n",
+          "cases += [[{\"item\": \"P2\", \"qty\": 3, \"unit\": \"ea\"}, \"처리\"], [{\"item\": \"P3\", \"qty\": 2, \"unit\": \"ea\"}, \"처리\"]]\n"
+        ]
+      ],
+      "reason": "More happy cases"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"접수\"",
-          "\"__오답__\""
+          "delay = data[\"delay_ms\"] / 1000\n",
+          "delay = 2.5\n"
         ]
       ],
-      "reason": "202 응답 시점의 상태는 접수인가요, 처리 완료인가요?도 독립적으로 맞아야 해요."
+      "reason": "Typing the seconds"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"유지\"",
-          "\"__오답__\""
+          "state = {200: \"처리 완료\", 202: \"접수\"}.get(data[\"status\"], \"실패\")\n",
+          "state = \"접수\"\n"
         ]
       ],
-      "reason": "같은 업무 요청을 재시도할 때 request_id는 유지하나요, 새로 만드나요?도 독립적으로 맞아야 해요."
+      "reason": "Typing the state"
     }
   ],
   "accept": [
     {
-      "step": 11,
+      "step": 1,
       "replacements": [
         [
-          "\"2.5\"",
-          "\"2.5초\""
+          "pieces = received[\"qty\"] * per_box if received[\"unit\"] == \"box\" else received[\"qty\"]\n",
+          "pieces = received[\"qty\"] * (per_box if received[\"unit\"] == \"box\" else 1)\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Factor"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return value if type(value) is int else reject(value)\n",
+          "    return value if isinstance(value, int) and not isinstance(value, bool) else reject(value)\n"
+        ]
+      ],
+      "reason": "isinstance"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "state = {200: \"반영 완료\", 202: \"접수\"}.get(response[\"status\"], \"실패\")\n",
+          "state = \"반영 완료\" if response[\"status\"] == 200 else \"접수\" if response[\"status\"] == 202 else \"실패\"\n"
+        ]
+      ],
+      "reason": "Chained if"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [field for field in required if field not in request]\n",
+          "missing = [field for field in required if request.get(field) is None]\n"
+        ]
+      ],
+      "reason": "get() is None"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "receivers = [False, True]\n",
+          "receivers = [False] + [True]\n"
+        ]
+      ],
+      "reason": "Concatenation"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "state = warehouse_log.get(request_id, \"미처리\") if response is None else response\n",
+          "state = response if response is not None else warehouse_log.get(request_id, \"미처리\")\n"
+        ]
+      ],
+      "reason": "Reversed condition"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    stock[item] = value\n",
+          "    stock.update({item: value})\n"
+        ]
+      ],
+      "reason": "update"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "        return done[request_id]\n",
+          "        return done.get(request_id)\n"
+        ]
+      ],
+      "reason": "get()"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "trace = [entry for entry in service_log + warehouse_log if entry[1] == target]\n",
+          "trace = [entry for entry in service_log + warehouse_log if target == entry[1]]\n"
+        ]
+      ],
+      "reason": "Swapped comparison"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "cases += [[{\"qty\": 1, \"unit\": \"ea\"}, \"거절: 누락\"], [{\"item\": \"P1\", \"qty\": 1, \"unit\": \"box\"}, \"거절: 단위\"]]\n",
+          "cases.append([{\"qty\": 1, \"unit\": \"ea\"}, \"거절: 누락\"])\ncases.append([{\"item\": \"P1\", \"qty\": 1, \"unit\": \"box\"}, \"거절: 단위\"])\n"
+        ]
+      ],
+      "reason": "append twice"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"접수\"",
-          "\"접수 상태\""
+          "delay = data[\"delay_ms\"] / 1000\n",
+          "delay = data[\"delay_ms\"] / 1000.0\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
-    },
-    {
-      "step": 11,
-      "replacements": [
-        [
-          "\"유지\"",
-          "\"유지한다\""
-        ]
-      ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Float divisor"
     }
   ]
 }

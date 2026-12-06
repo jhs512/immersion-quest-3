@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "15d6657c332fccb56d4a76be67c4a072ab55830031f2e1dd4559bd5e4c5efc06",
+  "entry": [
+    {
+      "action": "say",
+      "text": "비교할 측정의 조건을 맞추는 문제예요.",
+      "target": "text:candidate 줄을 고쳐 baseline과 자료 행 수(rows)가 같은 새 코드 측정을 고르세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "10행 측정과 비교해 개선이 1498ms로 나왔어요. 같은 조건이 False예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "candidate = next(r for r in runs if r[\"code\"] == \"new\")\n",
+      "after": "candidate = next(r for r in runs if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"])\n",
+      "say": "행 수가 같은 새 코드 측정을 골라요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "같은 100만 행에서 개선은 600ms예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 처음 찾은 새 코드 측정을 쓰면 순서에 따라 10행 측정과 비교하게 돼요.",
+      "target": "code:r[\"rows\"] == baseline[\"rows\"]"
+    }
+  ]
+}

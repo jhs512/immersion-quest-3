@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "1493e0c97d883bd207bf4adb9e64cd3b06cba13ea9b73f5e995de74fdda9ee41",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 바뀐 성능 요구의 종류, 검증 한도, 다시 할 시험을 한 프로그램에서 고쳐요.",
+      "target": "text:바뀐 성능 요구의 종류, 검증 한도, 다시 할 시험을 한 프로그램에서 고쳐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        11,
+        19
+      ]
+    },
+    {
+      "action": "say",
+      "text": "R2가 기능 요구로, 한도는 옛 2초로, 시험은 T1로 나왔어요. 셋 다 틀렸어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "kind = \"기능\"\n",
+      "after": "kind = \"비기능\" if any(w in reqs[changed] for w in quality_words) else \"기능\"\n",
+      "say": "요구 문장에 품질 조건 낱말이 있는지 봐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        11,
+        11
+      ]
+    },
+    {
+      "action": "say",
+      "text": "R2는 비기능 요구예요. 「95%가 2초 이내」는 성능 조건이죠.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "ok = p95 <= 2.0\n",
+      "after": "ok = p95 <= limit\n",
+      "say": "2.0 대신 바뀐 한도 limit와 비교해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        16
+      ]
+    },
+    {
+      "action": "say",
+      "text": "95% 응답은 1.4초라 1초 한도를 넘어요. 충족이 False예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "retest = links[\"R1\"]\n",
+      "after": "retest = links[changed]\n",
+      "say": "추적표에서 바뀐 요구 R2의 시험을 골라요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        19,
+        19
+      ]
+    },
+    {
+      "action": "say",
+      "text": "다시 할 시험은 T2예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 한도 숫자만 고치고 연결된 시험을 그대로 두면 옛 기준으로 통과했다고 잘못 보고해요.",
+      "target": "code:retest = links[changed]"
+    }
+  ]
+}

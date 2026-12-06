@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "1281b160a46b64764e440acdaea1868e554cca9007b7fba10d3285b47fb51c19",
+  "entry": [
+    {
+      "action": "say",
+      "text": "상충하는 업무 규칙을 찾는 문제예요.",
+      "target": "text:conflicts 줄을 고쳐 같은 대상에 서로 다른 결론이 있는 대상(상충)을 찾으세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "상충이 없어 그대로 구현한다고 나왔어요. 찾지 않았거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "conflicts = []\n",
+      "after": "conflicts = sorted({t for t, r, _ in rules for t2, r2, _ in rules if t == t2 and r != r2})\n",
+      "say": "같은 대상에 다른 결론이 있는 짝을 찾아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "음수 정정이 상충이에요. 담당자와 확정할 일로 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 최근 문서를 따르면 상충이 숨어요. 다른 문서를 믿은 사용자에게 오류가 돼요.",
+      "target": "code:if t == t2 and r != r2"
+    }
+  ]
+}

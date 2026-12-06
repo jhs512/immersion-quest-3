@@ -2,78 +2,247 @@
   "course": "tests/fixtures/player-pilot/오/course.json",
   "lesson": "courses/redesigned/engineer-requirements.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "확인 가능한 조건: 각 응답 1.0초 이내\n요구 충족: True",
+      "확인 가능한 조건: 각 응답 1.0초 이내\n요구 충족: False"
+    ],
+    [
+      "수량 정정 → 기능 요구\n응답 시간 → 기능 요구",
+      "수량 정정 → 기능 요구\n응답 시간 → 비기능 요구"
+    ],
+    [
+      "상충하는 대상: []\n다음 할 일: 그대로 구현",
+      "상충하는 대상: ['음수 정정']\n다음 할 일: 담당자와 하나의 조건으로 확정"
+    ],
+    [
+      "추적 연결: {'T1': 'R1', 'T3': 'R3'}\n테스트 없는 요구: []",
+      "추적 연결: {'T1': 'R1', 'T3': 'R3'}\n테스트 없는 요구: ['R2 음수 정정 거절']"
+    ],
+    [
+      "유스케이스 행위자: ['관리자', '재고 표', '결제 시스템', '검증 모듈']",
+      "유스케이스 행위자: ['관리자', '결제 시스템']"
+    ],
+    [
+      "반영 → 반영됨\n승인 → 승인됨\n반영 → 반영됨",
+      "반영 → 대기\n승인 → 승인됨\n반영 → 반영됨"
+    ],
+    [
+      "테스트 통과: True\n요구 검증 통과: True\n빠진 필요: ['정정 이력 조회']",
+      "테스트 통과: True\n요구 검증 통과: False\n빠진 필요: ['정정 이력 조회']"
+    ],
+    [
+      "바뀐 요구: R5 이력 조회 기간\n영향 받는 항목: ['설계 D2 조회 기간']",
+      "바뀐 요구: R5 이력 조회 기간\n영향 받는 항목: ['설계 D2 조회 기간', '저장 S1 보관 기간', '시험 T5 기간 경계']"
+    ],
+    [
+      "R2 → 기능 요구\n95% 응답: 1.4 초, 한도 1.0 초 충족: True\n다시 할 시험: ['T1']",
+      "R2 → 비기능 요구\n95% 응답: 1.4 초, 한도 1.0 초 충족: True\n다시 할 시험: ['T1']",
+      "R2 → 비기능 요구\n95% 응답: 1.4 초, 한도 1.0 초 충족: False\n다시 할 시험: ['T1']",
+      "R2 → 비기능 요구\n95% 응답: 1.4 초, 한도 1.0 초 충족: False\n다시 할 시험: ['T2']"
+    ]
   ],
   "reject": [
     {
-      "step": 9,
+      "step": 1,
       "replacements": [
         [
-          "\"비기능 요구\"",
-          "\"__오답__\""
+          "passed = all(t <= limit for t in times)\n",
+          "passed = sum(times) / len(times) <= limit\n"
         ]
       ],
-      "reason": "R2는 기능 요구인가요, 비기능 요구인가요?도 독립적으로 맞아야 해요."
+      "reason": "Average instead of each"
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "passed = all(t <= limit for t in times)\n",
+          "passed = False\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return \"비기능\" if any(word in text for word in quality_words) else \"기능\"\n",
+          "    return \"비기능\"\n"
+        ]
+      ],
+      "reason": "Everything non-functional"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "conflicts = sorted({t for t, r, _ in rules for t2, r2, _ in rules if t == t2 and r != r2})\n",
+          "conflicts = [\"음수 정정\"]\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [r for r in reqs if r.split()[0] not in tests.values()]\n",
+          "missing = [\"R2 음수 정정 거절\"]\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "actors = [name for name, kind in elements if kind in (\"사람\", \"외부 시스템\")]\n",
+          "actors = [name for name, kind in elements if kind != \"DB 테이블\"]\n"
+        ]
+      ],
+      "reason": "Dropping only the table"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    state = transitions.get((state, event), state)\n",
+          "    state = transitions[(state, event)]\n"
+        ]
+      ],
+      "reason": "Crashing on an unknown transition"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "valid = set(needs) <= set(spec)\n",
+          "valid = False\n"
+        ]
+      ],
+      "reason": "Typing the result"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "impact = links[changed]\n",
+          "impact = [\"설계 D2 조회 기간\", \"저장 S1 보관 기간\", \"시험 T5 기간 경계\"]\n"
+        ]
+      ],
+      "reason": "Typing the items"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"1\"",
-          "\"__오답__\""
+          "ok = p95 <= limit\n",
+          "ok = p95 <= 1.0\n"
         ]
       ],
-      "reason": "변경 후 성능시험에서 비교할 응답시간 한도(초)는?도 독립적으로 맞아야 해요."
+      "reason": "Typing the new limit"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"T2\"",
-          "\"__오답__\""
+          "retest = links[changed]\n",
+          "retest = [\"T2\"]\n"
         ]
       ],
-      "reason": "연결표를 따라 우선 수정할 시험 ID는?도 독립적으로 맞아야 해요."
+      "reason": "Typing the test"
     }
   ],
   "accept": [
     {
-      "step": 9,
+      "step": 1,
       "replacements": [
         [
-          "\"비기능 요구\"",
-          "\"비기능\""
+          "passed = all(t <= limit for t in times)\n",
+          "passed = max(times) <= limit\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Maximum"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return \"비기능\" if any(word in text for word in quality_words) else \"기능\"\n",
+          "    for word in quality_words:\n        if word in text:\n            return \"비기능\"\n    return \"기능\"\n"
+        ]
+      ],
+      "reason": "Loop"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "conflicts = sorted({t for t, r, _ in rules for t2, r2, _ in rules if t == t2 and r != r2})\n",
+          "conflicts = sorted(t for t in {t for t, _, _ in rules} if len({r for t2, r, _ in rules if t2 == t}) > 1)\n"
+        ]
+      ],
+      "reason": "Count conclusions"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [r for r in reqs if r.split()[0] not in tests.values()]\n",
+          "missing = [r for r in reqs if not any(v == r.split()[0] for v in tests.values())]\n"
+        ]
+      ],
+      "reason": "any()"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "actors = [name for name, kind in elements if kind in (\"사람\", \"외부 시스템\")]\n",
+          "actors = [name for name, kind in elements if kind not in (\"DB 테이블\", \"내부 모듈\")]\n"
+        ]
+      ],
+      "reason": "Excluding the inside"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    state = transitions.get((state, event), state)\n",
+          "    state = transitions[(state, event)] if (state, event) in transitions else state\n"
+        ]
+      ],
+      "reason": "Membership test"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "valid = set(needs) <= set(spec)\n",
+          "valid = not (set(needs) - set(spec))\n"
+        ]
+      ],
+      "reason": "Empty difference"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "impact = links[changed]\n",
+          "impact = list(links[changed])\n"
+        ]
+      ],
+      "reason": "Copy"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"1\"",
-          "\"1초\""
+          "retest = links[changed]\n",
+          "retest = list(links[changed])\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
-    },
-    {
-      "step": 9,
-      "replacements": [
-        [
-          "\"T2\"",
-          "\"t2\""
-        ]
-      ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Copy of the linked tests"
     }
   ]
 }

@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "6c06e6d9d872601df0e22415328a78fd75403a59706b0fc16520545fddd83b4a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "시간 초과와 미처리를 구별하는 문제예요.",
+      "target": "text:state 줄을 고쳐 응답이 없으면 창고 기록을 조회해 상태를 확정하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "응답이 없어서 미처리로 판정했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "state = \"미처리\" if response is None else response\n",
+      "after": "state = warehouse_log.get(request_id, \"미처리\") if response is None else response\n",
+      "say": "응답이 없으면 창고 기록을 조회해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "창고 기록에는 처리됨이라 판정도 처리됨이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 시간 초과를 미처리로 보고 다시 보내면 같은 출고가 두 번 될 수 있어요.",
+      "target": "code:warehouse_log.get(request_id, \"미처리\")"
+    }
+  ]
+}

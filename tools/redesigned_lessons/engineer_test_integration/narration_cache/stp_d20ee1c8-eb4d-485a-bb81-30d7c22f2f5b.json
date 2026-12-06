@@ -1,0 +1,64 @@
+{
+  "by": "hand",
+  "source_sha256": "37bc435fe6dd7779940cacb800ae286f4d662efde67e2993548feefb0b658c52",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 없는 결제 모듈을 스텁으로 대신하고 분기 커버리지를 따로 구해요.",
+      "target": "text:없는 결제 모듈을 스텁으로 대신하고 분기 커버리지를 따로 구해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        28,
+        35
+      ]
+    },
+    {
+      "action": "say",
+      "text": "결제 응답이 None이라 승인 여부를 알 수 없어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return None\n",
+      "after": "    return \"승인\"\n",
+      "say": "스텁이 고정 응답 승인을 돌려주게 해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        28,
+        35
+      ]
+    },
+    {
+      "action": "say",
+      "text": "주문이 승인됐어요. 문장도 분기도 100%로 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "branch = statement\n",
+      "after": "branch = len(outcomes) * 100 // 4\n",
+      "say": "지난 분기 결과 수를 4로 나눠요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        34,
+        35
+      ]
+    },
+    {
+      "action": "say",
+      "text": "문장은 100%인데 분기는 50%예요. 두 if의 거짓 쪽은 안 지났어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 모든 문장을 실행했다고 분기 커버리지도 100%는 아니에요. 거짓 결과는 따로 지나야 해요.",
+      "target": "code:len(outcomes) * 100 // 4"
+    }
+  ]
+}

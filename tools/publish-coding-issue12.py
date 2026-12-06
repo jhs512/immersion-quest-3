@@ -30,9 +30,9 @@ remaining.RUNTIME = 'fe496069af688851f8106e06f0a315dfc04900d0'
 remaining.BASELINE = remaining.RUNTIME
 remaining.LESSONS = {
     'aice-associate': ['aice-selection', 'aice-quality', 'aice-regression', 'aice-models', 'aice-tuning', 'aice-training'],
-    # 정보처리기사 batch 2 of 4 (db-storage·sql-change). Batch 1 (engineer-os·network·build) is published:
-    # course commit 72f034a2, tags engineer-os-9, engineer-network-8, engineer-build-7.
-    'engineer-practical': ['engineer-db-storage', 'engineer-sql-change'],
+    # 정보처리기사 batch 3 of 4 (requirements·interfaces·test-cases·test-integration). Published so far:
+    # batch 1 (os·network·build) course commit 72f034a2, batch 2 (db-storage·sql-change) course commit d962302e.
+    'engineer-practical': ['engineer-requirements', 'engineer-interfaces', 'engineer-test-cases', 'engineer-test-integration'],
 }
 remaining.COURSE = {}
 # The public engineer course has 62 lessons; this repository's app bundle has 30. The other 32 (bottom-up
@@ -47,7 +47,7 @@ remaining.CHALLENGE_MOVES = {}
 remaining.PUBLISHED = {}
 remaining.SUMMARY = {
     'aice-associate': '마지막으로 남은 AICE 선택 문제 7개도 직접 코드를 고쳐 실행하는 문제로 바꿨어요.',
-    'engineer-practical': '데이터베이스 설계·저장과 SQL 변경 2수업의 용어·판단·권한 문제 21개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
+    'engineer-practical': '요구 분석·인터페이스·테스트 케이스·통합 테스트 4수업의 판단·용어 문제 40개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
 }
 remaining.DETAILS = {
     'aice-associate': ['선택·품질·회귀·모델·튜닝·학습 개선 6수업에서 해석을 고르던 7문제를 코드로 바꿨어요. 상관의 방향, 관측값 없는 열의 확인, '
@@ -56,12 +56,14 @@ remaining.DETAILS = {
                        '채점은 실제 파이썬·pandas·scikit-learn 실행 결과로 해요. 다른 준비 자료로도 다시 실행해 결과를 글자로 적은 답은 통과하지 못해요.',
                        '이제 AICE 과정에 보기를 고르는 문제가 없어요.',
                        '본질이 바뀐 문제는 새 문제로 열려요. 이전 문제의 완료 기록은 이전 버전에 남아요.'],
-    'engineer-practical': ['데이터베이스 설계·저장 19문제: 함수 종속, 후보키의 최소성, 1NF·2NF·3NF 분해, BCNF·4NF·5NF 판단, 무손실 분해, '
-                           '조인 종속을 작은 Python 모델로, 인덱스·실행 계획·뷰·함수·트리거·되돌리기는 실제 SQLite로 한 줄을 고쳐 확인해요.',
-                           '마지막 도전은 주문 표의 부분 종속, product_id 선두 인덱스, 수량 변경 감사 트리거를 한 프로그램에서 고쳐요.',
-                           'SQL 변경 2문제: GRANT·REVOKE는 SQLite가 실행하지 못해서 작은 Python 권한 모델로 필요한 권한만 주고 회수하고, '
-                           '해설에서 PostgreSQL 문장(GRANT SELECT ON stocks TO reporter; 등)을 함께 보여 줘요.',
-                           '시험 용어는 문제·출력·해설에 그대로 나와요. 채점은 실제 Python·SQLite 실행 결과로 하고, 다른 준비 값으로도 다시 실행해 결과를 적은 답은 통과하지 못해요.',
+    'engineer-practical': ['요구 분석 9문제: 측정 가능한 조건, 기능·비기능 요구, 상충 규칙, 요구와 테스트의 추적, 유스케이스 행위자, 상태 머신, '
+                           '요구 검증, 변경 영향을 작은 Python 모델로 판정해요. 마지막 도전은 바뀐 성능 요구의 95% 응답과 다시 할 시험을 찾아요.',
+                           '인터페이스 11문제: 단위 변환, 자료형 계약, 202 접수와 200 완료, 필수 필드, 새 필드의 호환성, 시간 초과, 멱등한 맞춤, '
+                           '요청 ID로 중복 반영 막기, 상관 ID, 계약의 실패 사례를 코드로 확인해요.',
+                           '테스트 케이스 9문제: 테스트 오라클, 동등 분할, 경곗값, 잘못된 기대값, 실패와 결함, 재현 기록, 회귀 테스트를 코드로 시험해요.',
+                           '통합 테스트 11문제: 통합 테스트, 스텁, 드라이버, 실제 지연, 실행 중 기록한 문장·분기 커버리지, 순환 복잡도, '
+                           '같은 조건 비교, 병목 측정을 직접 실행해요.',
+                           '시험 용어는 문제·출력·해설에 그대로 나와요. 채점은 실제 Python 실행 결과로 하고, 다른 준비 값으로도 다시 실행해 결과를 적은 답은 통과하지 못해요.',
                            '본질이 바뀐 문제는 새 문제로 열려요. 이전 문제의 완료 기록은 이전 버전에 남아요.'],
 }
 remaining.REASON = ('사용자 결정(이슈 #12, 2026-10-26): 「전체적으로 객관식 다 빼」. 남은 해석 선택 문제도 학생이 직접 코드를 '
