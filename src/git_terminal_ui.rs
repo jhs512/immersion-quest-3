@@ -187,15 +187,18 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
         // the readiness signal; shell exercises still wait for their prompt.
         let ready=if is_vim {format!("window.{bridge_name}.vimState('{owner}')?.state")}else{format!("window.{bridge_name}.text('{owner}').split('\\n').some(line=>line.trimEnd().endsWith('$'))")};
         let gate=if is_java&&!demo{"document.querySelector('.repository-task')?.dataset.predictBeforeRun==='true'"}else{"false"};
-        let script=format!("(async()=>{{window.{bridge_name}.mount(event=>{{if(event.kind==='input'&&event.data.includes('\\r')){{event.source=document.querySelector('[data-java-editor=\"{owner}\"]')?.value;if({gate}&&!document.querySelector('.repository-task input[type=radio]:checked')){{const pending=event.data.replaceAll('\\r','');if(pending)dioxus.send({{...event,data:pending}});dioxus.send({{kind:'prediction_required'}});return;}}}}dioxus.send(event)}},()=>{{}},'{owner}');dioxus.send({{kind:'mounted',data:document.getElementById('{host}')?'host':'no host'}});const deadline=Date.now()+45000;while(!({ready})){{if(Date.now()>deadline){{dioxus.send({{kind:'startup_error',data:'no prompt in '+window.{bridge_name}.text('{owner}').length+' characters'}});return;}}await new Promise(resolve=>setTimeout(resolve,30));}}dioxus.send({{kind:'ready'}});{}}})().catch(error=>dioxus.send({{kind:'startup_error',data:String(error?.message||error)}}))",if demo {
+        let script=format!("(async()=>{{window.{bridge_name}.mount(event=>{{if(event.kind==='input'&&event.data.includes('\\r')){{event.source=document.querySelector('[data-java-editor=\"{owner}\"]')?.value;if({gate}&&!document.querySelector('.repository-task input[type=radio]:checked')){{const pending=event.data.replaceAll('\\r','');if(pending)dioxus.send({{...event,data:pending}});dioxus.send({{kind:'prediction_required'}});return;}}}}dioxus.send(event)}},()=>{{}},'{owner}');dioxus.send({{kind:'mounted',data:document.getElementById('{host}')?'host':'no host'}});const slow=Date.now()+45000;let warned=false;while(!({ready})){{if(!document.querySelector('[data-terminal-session=\"{owner}\"]'))return;if(!warned&&Date.now()>slow){{warned=true;dioxus.send({{kind:'startup_slow',data:'no prompt in '+window.{bridge_name}.text('{owner}').length+' characters'}});}}await new Promise(resolve=>setTimeout(resolve,30));}}dioxus.send({{kind:'ready'}});{}}})().catch(error=>dioxus.send({{kind:'startup_error',data:String(error?.message||error)}}))",if demo {
             "window.molipGitTutor={next:0,pending:new Map(),command(args){return new Promise(resolve=>{const token=++this.next;this.pending.set(token,resolve);dioxus.send({kind:'command',args,token});});},graph(){return new Promise(resolve=>{const token=++this.next;this.pending.set(token,resolve);dioxus.send({kind:'graph',token});});},resolve(token,value){this.pending.get(token)?.(value);this.pending.delete(token);},dispose(){for(const resolve of this.pending.values())resolve(false);this.pending.clear();}};"
         }else{""});
         let script=script.replace("window.molipGitTutor={next:",&format!("window.molipGitTutor={{owner:'{owner}',next:"));
         let command_owner=owner.clone();
         mark("mount script sent");
         let mut bridge=document::eval(&script);let input_owned=owned.clone();let command_practice=practice.clone();
-        spawn(async move {while let Ok(event)=bridge.recv::<Input>().await {
-            if ["mounted","ready","startup_error"].contains(&event.kind.as_str()) {mark(&format!("{} {}",event.kind,event.data));}
+        spawn(async move {let mut announced=false;while let Ok(event)=bridge.recv::<Input>().await {
+            // A command entered in this live shell means the terminal is in use, even if the prompt
+            // check has not seen the prompt yet: grading reads the practice, not the screen.
+            if !demo&&!is_vim&&!announced&&event.kind=="input"&&event.data.contains('\r')&&input_owned.lock().unwrap_or_else(|e|e.into_inner()).as_ref().is_some_and(|s|s.shell.is_some()) {announced=true;onready.call(command_practice.clone());}
+            if ["mounted","ready","startup_slow","startup_error"].contains(&event.kind.as_str()) {mark(&format!("{} {}",event.kind,event.data));}
             if is_compose&&event.kind=="input"&&event.data.contains('\r') {
                 // Record the files for this command and refresh the verdict the docker compose guard reads.
                 let source=command_practice.clone();
@@ -203,10 +206,13 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
             }
             if event.kind=="prediction_required"{error.set("실행 결과를 먼저 예상해 보기를 고르세요. 선택한 뒤 Enter로 실행할 수 있어요.".into());continue;}
             if event.kind=="startup_error" {error.set("터미널을 준비하지 못했어요. 초기화해 다시 여세요.".into());continue;}
+            // A late prompt is not a failure: the wait goes on, and the step becomes submittable as
+            // soon as the prompt shows (issue #19 — a one-shot 45-second wait left 제출 disabled for good).
+            if event.kind=="startup_slow" {error.set(SLOW_START.into());continue;}
             // Replay state that may have arrived before xterm mounted. This is a
             // one-time handshake, not a continuous stream of unchanged UI state.
             if event.kind=="mounted" {if graph_enabled{graph_requested.store(true,std::sync::atomic::Ordering::Relaxed);}if is_vim {document::eval(&format!("window.{bridge_name}?.updateVimState({},'{command_owner}')",serde_json::to_string(&*vim_live.peek()).unwrap()));}continue;}
-            if event.kind=="ready" {onready.call(command_practice.clone());if is_vim {document::eval(&format!("window.{bridge_name}?.updateVimState({},'{command_owner}')",serde_json::to_string(&*vim_live.peek()).unwrap()));}continue;}
+            if event.kind=="ready" {if !announced {announced=true;onready.call(command_practice.clone());}if *error.peek()==SLOW_START {error.set(String::new());}if is_vim {document::eval(&format!("window.{bridge_name}?.updateVimState({},'{command_owner}')",serde_json::to_string(&*vim_live.peek()).unwrap()));}continue;}
             if event.kind=="graph"&&demo {
                 let source=command_practice.clone();let graph_owner=command_owner.clone();
                 spawn(async move {
@@ -323,6 +329,9 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
         }
     }if !error().is_empty(){p {role:"status","{error}"}}}}
 }
+
+/// Shown while the readiness check still waits for the first prompt (see `startup_slow`).
+const SLOW_START:&str="터미널 준비가 늦어지고 있어요. 프롬프트($)가 보이면 바로 이어서 할 수 있어요. 계속 비어 있으면 초기화해 다시 여세요.";
 
 /// The editor's highlighting for a lesson file.
 fn editor_language(name:&str)->&'static str {

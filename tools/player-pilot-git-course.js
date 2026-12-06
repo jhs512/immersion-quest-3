@@ -19,7 +19,8 @@
   await click('← 코스 수업 목록');
   // Counts include each lesson's appended final challenge (92b37e2a). The former GitHub PR lesson (풀) is now the
   // local GitLab MR lesson: its terminal starts the Docker GitLab lab, which release runners do not have, so it is
-  // verified by tests/gitlab_platform.rs (structure and, with the local lab, real MR runs) instead of here.
+  // verified by tests/gitlab_platform.rs (structure and, with the local lab, real MR runs) and, in the real player,
+  // by tests/player_gitlab_mr_native.rs instead of here.
   for(const [version,revision,count] of [['l','git-branch-',15],['굳','git-branch-advanced-',6]]){
    await click(`버전 ${version}`);
    await wait(()=>document.querySelector('.lesson-card')?.textContent.includes(revision),revision);

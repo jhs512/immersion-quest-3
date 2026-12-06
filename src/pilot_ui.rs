@@ -48,6 +48,10 @@ pub fn PilotPlayer(window_controls: Element) -> Element {
             format!("window.mq3AutoReviewPhase={};{}",serde_json::to_string(&std::env::var("MOLIP_AUTO_REVIEW_PHASE").unwrap_or_default()).unwrap(),include_str!("../tools/player-pilot-auto-review.js"))
         } else if std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref()==Some("bash-basics") {
             include_str!("../tools/player-pilot-bash.js").to_owned()
+        } else if std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref()==Some("gitlab-mr") {
+            let row=molip_quest::lesson_registry::find("github-pr").unwrap();
+            let lesson:serde_json::Value=serde_json::from_str(row.lesson).unwrap();
+            format!("window.mq3GitlabPilot={};{}",serde_json::json!({"version":row.pilot.to_string(),"revision":row.revision,"tasks":lesson["tasks"]}),include_str!("../tools/player-pilot-gitlab-mr.js"))
         } else if std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref()==Some("terminal-restore") {
             include_str!("../tools/player-pilot-terminal-restore.js").to_owned()
         } else if std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref()==Some("auto-state") {
@@ -68,7 +72,7 @@ pub fn PilotPlayer(window_controls: Element) -> Element {
         let mut progress_lock:Option<rusqlite::Connection>=None;
         // aice-plots: eleven matplotlib coding steps, each run by the teacher and graded several times.
         // The TensorFlow lessons start TensorFlow for every teacher run and graded case of their coding steps.
-        let budget=if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("auto-review"|"auto-state")){1500}else if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("aice-plots"|"aice-tensorflow"|"aice-neural-regression"|"aice-neural-classification"|"aice-training"|"aice-integration"|"rust-values"|"rust-flow-functions"|"rust-ownership-borrowing"|"rust-data-results")){1200}else if std::env::var("MOLIP_PILOT_SELF_TEST").ok().is_some_and(|mode|mode.starts_with("cloud-")){5400}else{480};
+        let budget=if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("auto-review"|"auto-state")){1500}else if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("aice-plots"|"aice-tensorflow"|"aice-neural-regression"|"aice-neural-classification"|"aice-training"|"aice-integration"|"rust-values"|"rust-flow-functions"|"rust-ownership-borrowing"|"rust-data-results")){1200}else if std::env::var("MOLIP_PILOT_SELF_TEST").ok().is_some_and(|mode|mode.starts_with("cloud-")||mode=="gitlab-mr"){5400}else{480};
         let result = match tokio::time::timeout(std::time::Duration::from_secs(budget), async {
             loop {
                 let message=bridge.recv::<serde_json::Value>().await?;
@@ -80,12 +84,12 @@ pub fn PilotPlayer(window_controls: Element) -> Element {
                     continue;
                 }
                 // Progress lines, so a stuck or failed run shows where it was (auto-state.log).
-                if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("auto-state"|"vim-narration"))&&message["control"]=="log" {
+                if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("auto-state"|"vim-narration"|"gitlab-mr"))&&message["control"]=="log" {
                     println!("[pilot {:.1}s] {}",message["t"].as_f64().unwrap_or(0.0)/1000.0,message["line"].as_str().unwrap_or(""));
                     continue;
                 }
                 // A real screenshot of this window, kept as evidence (Windows only).
-                if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("auto-review"|"auto-state"|"sql-browser"))&&message["control"]=="capture" {
+                if matches!(std::env::var("MOLIP_PILOT_SELF_TEST").ok().as_deref(),Some("auto-review"|"auto-state"|"sql-browser"|"gitlab-mr"))&&message["control"]=="capture" {
                     let name=message["name"].as_str().unwrap_or("screen").chars().filter(|c|c.is_ascii_alphanumeric()||*c=='-').collect::<String>();
                     let out=std::path::Path::new("target/admin-review/screens").join(format!("{name}.png"));
                     let pid=std::process::id().to_string();
