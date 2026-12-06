@@ -1,0 +1,53 @@
+# Experiment for issue #13 (not for main): repeat the native Git course check on the macOS release
+# runner and keep every run's practice-terminal stage marks, to place the intermittent readiness stall.
+name: macOS Git terminal readiness experiment
+on:
+  push:
+    branches: [experiment/13-mac-git-terminal]
+permissions:
+  contents: read
+concurrency:
+  group: mac-git-terminal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-arm64
+          save-if: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the native check
+        run: cargo test --locked --test player_git_course_native --no-run
+      - name: Repeat the native Git course check
+        run: |
+          python -m pip install edge-tts==7.3.1
+          export MOLIP_PYTHON="$(which python)"
+          mkdir -p target/exp
+          for i in $(seq 1 12); do
+            start=$(date +%s)
+            cargo test --locked --test player_git_course_native -- --ignored --nocapture --test-threads=1 > target/exp/test-$i.log 2>&1; rc=$?
+            cp target/pilot-git-course-native.log target/exp/app-$i.log 2>/dev/null || true
+            cp target/pilot-native-result.json target/exp/result-$i.json 2>/dev/null || true
+            echo "shard ${{ matrix.shard }} run $i rc=$rc secs=$(( $(date +%s) - start ))" | tee -a target/exp/summary.txt
+            grep "^practice terminal" target/exp/app-$i.log | head -12 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-git-terminal-${{ matrix.shard }}
+          path: target/exp
