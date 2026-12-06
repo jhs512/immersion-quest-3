@@ -1,0 +1,59 @@
+# Experiment for issue #13 (not for main): repeat the native Git course check on the macOS release
+# runner and keep every run's practice-terminal stage marks, to place the intermittent readiness stall.
+name: macOS Git terminal readiness experiment (after fix)
+on:
+  push:
+    branches: [experiment/13-after]
+permissions:
+  contents: read
+concurrency:
+  group: mac-git-terminal-after-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-arm64
+          save-if: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the native checks
+        run: cargo test --locked --test player_toolbar_native --test player_course_identity_native --test player_lesson_link_native --test progress_exit_process --test player_loading_native --test player_java_launch_native --test player_java_arguments_native --test player_git_course_native --test player_terminal_early_native --test player_bash_native --test player_async_progress_native --test player_course_guide_native --test player_content_submit_native --no-run
+      - name: Run the release job's native WebView step once on this fresh runner
+        run: |
+          set +e
+          export MOLIP_NODE="$(command -v node)"
+          python -m pip install edge-tts==7.3.1
+          export MOLIP_PYTHON="$(which python)"
+          mkdir -p target/exp
+          cargo test --locked --test player_toolbar_native --test player_course_identity_native --test player_lesson_link_native --test progress_exit_process --test player_loading_native --test player_java_launch_native --test player_java_arguments_native --test player_git_course_native --test player_terminal_early_native --test player_bash_native --test player_async_progress_native --test player_course_guide_native --test player_content_submit_native -- --ignored --nocapture --test-threads=1 > target/exp/test.log 2>&1; rc=$?
+          cp target/pilot-*.json target/mq3-bash-native-process.log target/pilot-git-course-native.log target/pilot-terminal-early-native.log target/exp/ 2>/dev/null || true
+          grep -E "^test .* \.\.\. |test result" target/exp/test.log || true
+          echo "shard ${{ matrix.shard }} rc=$rc" | tee target/exp/summary.txt
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-git-terminal-${{ matrix.shard }}
+          path: target/exp
