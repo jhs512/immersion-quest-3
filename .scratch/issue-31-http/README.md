@@ -118,4 +118,9 @@
 - `build-redesigned-git.py --check`, 과정 묶음 `--check`, `narrate.py --check`, `build-kpc-course.py`, Python 테스트 6종이 통과했다.
 - 발음 검토: 이 수업의 새 항목 12개에 결정을 남겼다. `pronunciation-review.test.mjs`의 나머지 실패는 main에 있던 항목이다.
 - CI: player-pilot `web` 그룹에서 `web_api_origin_tests`를 돌린다. principles-runtime CI에는 브라우저가 없어 `LATER_ORDER`에 넣지 않았다. 수업 사례는 player-pilot `core`의 lesson-cases 단계에서 java-react처럼 관리 브라우저로 돈다.
+- CI 실행 47669993873(web·core 그룹, `lesson_cases=cors-*`):
+  - 「Check authored file-backed lesson cases」 단계가 windows-latest와 macos-15-intel에서 `PASS cors-origins`.
+  - `web_api_origin_tests` 두 테스트가 windows-latest, macos-15, macos-15-intel에서 ok.
+  - 실패 단계: core는 A와 같은 기존 실패다. web의 「Preserve the live React webpage while the tutor demonstrates」는 `java_react_restore_student_state`가 `Timed out: 이름 저장 후 시작`(화면 「Your app is being rebuilt」)으로 실패했다.
+  - 이 마지막 실패는 B 변경이 없는 A 브랜치(0e41a1c9)에서도 Windows 로컬로 똑같이 재현된다. 그래서 B 때문이 아니다.
 - 코디네이터 결정대로 게시·릴리스하지 않았다. 다음 앱 변경 PR들과 묶어 머지·릴리스한 뒤 형식 5를 받는 공개 앱에서 게시한다.
