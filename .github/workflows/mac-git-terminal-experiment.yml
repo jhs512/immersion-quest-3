@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     runs-on: macos-15
     timeout-minutes: 120
     env:
@@ -39,22 +39,17 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build the native checks
-        run: cargo test --locked --test player_bash_native --test player_git_course_native --no-run
-      - name: Repeat the native Bash and Git checks
+        run: cargo test --locked --test player_toolbar_native --test player_course_identity_native --test player_lesson_link_native --test progress_exit_process --test player_loading_native --test player_java_launch_native --test player_java_arguments_native --test player_git_course_native --test player_bash_native --test player_async_progress_native --test player_course_guide_native --test player_content_submit_native --no-run
+      - name: Run the release job's native WebView step once on this fresh runner
         run: |
+          export MOLIP_NODE="$(command -v node)"
           python -m pip install edge-tts==7.3.1
           export MOLIP_PYTHON="$(which python)"
           mkdir -p target/exp
-          for i in $(seq 1 15); do
-            for t in player_bash_native player_git_course_native; do
-              rm -f target/mq3-bash-native-process.log target/pilot-git-course-native.log target/pilot-native-result.json
-              start=$(date +%s)
-              cargo test --locked --test $t -- --ignored --nocapture --test-threads=1 > target/exp/$t-test-$i.log 2>&1; rc=$?
-              cp target/mq3-bash-native-process.log target/exp/$t-app-$i.log 2>/dev/null || cp target/pilot-git-course-native.log target/exp/$t-app-$i.log 2>/dev/null || true
-              cp target/pilot-native-result.json target/exp/$t-result-$i.json 2>/dev/null || true
-              echo "shard ${{ matrix.shard }} $t run $i rc=$rc secs=$(( $(date +%s) - start ))" | tee -a target/exp/summary.txt
-            done
-          done
+          cargo test --locked --test player_toolbar_native --test player_course_identity_native --test player_lesson_link_native --test progress_exit_process --test player_loading_native --test player_java_launch_native --test player_java_arguments_native --test player_git_course_native --test player_bash_native --test player_async_progress_native --test player_course_guide_native --test player_content_submit_native -- --ignored --nocapture --test-threads=1 > target/exp/test.log 2>&1; rc=$?
+          cp target/pilot-*.json target/mq3-bash-native-process.log target/pilot-git-course-native.log target/exp/ 2>/dev/null || true
+          grep -E "^test .* \.\.\. |test result" target/exp/test.log || true
+          echo "shard ${{ matrix.shard }} rc=$rc" | tee target/exp/summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
