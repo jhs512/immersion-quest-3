@@ -1,0 +1,83 @@
+{
+  "by": "hand",
+  "source_sha256": "7384ba5c454fc3ed2b83d3aa3649c6aad25ae90adce5f89b7f506df2c090c398",
+  "entry": [
+    {
+      "action": "say",
+      "text": "no-cache 문서를 0초, 1초, 2초에 읽는 경우예요.",
+      "target": "text:입력 no-cache get 0 get 1 get 2로 실행하면 세 GET이 모두 200이고 연결도 3개예요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "action": "say",
+      "text": "세 GET이 모두 200이에요. 본문은 18바이트를 보냈고 연결은 3개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "먼저 연결이요. 요청마다 새 클라이언트를 만들고 있어요.",
+      "target": "code:HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();"
+    },
+    {
+      "action": "patch_code",
+      "before": "        URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            String cachedBody = null;\n",
+      "after": "        URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            // 클라이언트는 하나만 만들어 연결을 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            String cachedBody = null;\n",
+      "say": "반복문 위에서 클라이언트를 한 번 만들어요."
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳(1): 요청마다 새 클라이언트를 만들어요.\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n",
+      "after": "",
+      "say": "반복문 안의 클라이언트 줄은 지워요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "action": "say",
+      "text": "연결 수가 1이 됐어요. 그런데 아직 세 GET이 모두 200이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "no로 시작하면 저장하지 않아서 no-cache 응답도 버리고 있어요.",
+      "target": "code:boolean store = !cacheControl.startsWith(\"no-\");"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳(2): 이 응답을 저장해도 되는지 정해요.\n                boolean store = !cacheControl.startsWith(\"no-\");\n",
+      "after": "            // no-store만 저장 금지예요. no-cache는 저장하되 쓸 때마다 서버에 확인(304)하라는 뜻이에요.\n                boolean store = !cacheControl.equals(\"no-store\");\n",
+      "say": "no-store일 때만 저장하지 않아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 1초와 2초 GET이 304예요. 본문은 6바이트만 보냈어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. no-cache를 저장 금지로 읽기 쉬워요. 그러면 확인만 하면 될 본문을 매번 다시 받아요.",
+      "target": "text:no-cache는 이름과 달리 「저장 금지」가 아니에요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "ff5a090c340dcdee54683bda694c87b14baa12f7eb09ae0e877ecea25759cee4",
+  "entry": [
+    {
+      "action": "say",
+      "text": "무엇이 왜 잘못됐는지 오류 본문에 담는 문제예요.",
+      "target": "text:어긴 필드와 이유를 오류 본문에 담으세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        118,
+        118
+      ]
+    },
+    {
+      "action": "say",
+      "text": "빈 제목도 긴 제목도 message가 같아요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "메시지를 글자로 정해 두었거든요.",
+      "target": "code:\"입력이 잘못됐어요\""
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 어떤 필드가 왜 잘못됐는지 알려 주지 않아요.\n        return new ErrorBody(\"INVALID\", \"입력이 잘못됐어요\");",
+      "after": "        // 검증에 실패한 필드 하나를 꺼내요. 필드 이름과 제약에 적은 message가 들어 있어요.\n        FieldError error = e.getBindingResult().getFieldError();\n        return new ErrorBody(\"INVALID\", error.getField() + \": \" + error.getDefaultMessage());",
+      "say": "어긴 필드를 꺼내 이름과 메시지를 담아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        119,
+        119
+      ]
+    },
+    {
+      "action": "say",
+      "text": "빈 제목은 제목을 입력하세요, 긴 제목은 20자까지라고 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "제약에 적은 message가 그대로 본문에 왔어요.",
+      "target": "text:getDefaultMessage()가 제약의 message예요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 메시지를 글자로 적어 두면 긴 제목에도 입력하라는 말이 나가요.",
+      "target": "code:error.getDefaultMessage()"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

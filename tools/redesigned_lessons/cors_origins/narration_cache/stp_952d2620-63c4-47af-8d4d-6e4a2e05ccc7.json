@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "ec023934b6ce8d8288c9eb65e4a31c870cf32cf49e646d443381eeed1a9316e6",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모를 하나 더해 PUT으로 저장하는 경우예요. 모든 응답에 페이지 출처는 이미 허락했어요.",
+      "target": "text:모든 응답에는 이미 Access-Control-Allow-Origin이 있어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "저장 버튼을 누르자 서버가 받은 건 PUT이 아니라 OPTIONS예요. 콘솔은 PUT 메서드를 허락하지 않았다고 해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "미리 묻는 요청에 204로만 답하고 무엇을 허락하는지는 알리지 않아요.",
+      "target": "code:    // 고칠 곳: 허락할 메서드와 요청 헤더를 알려요."
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 허락할 메서드와 요청 헤더를 알려요.\n",
+      "after": "    response.setHeader('Access-Control-Allow-Methods', 'PUT');\n",
+      "say": "먼저 PUT 메서드를 허락해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이번엔 오류가 바뀌었어요. content-type 요청 헤더를 허락하지 않았대요. 여전히 PUT은 오지 않았어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    response.setHeader('Access-Control-Allow-Methods', 'PUT');\n",
+      "after": "    response.setHeader('Access-Control-Allow-Methods', 'PUT');\n    response.setHeader('Access-Control-Allow-Headers', 'Content-Type');\n",
+      "say": "Content-Type 요청 헤더도 허락해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 OPTIONS 다음에 PUT이 와서 204로 답했어요. 화면에는 저장했어요와 우유 사기가 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 허락 헤더를 PUT의 응답에 붙이기 쉬워요. 브라우저는 OPTIONS의 답을 보고 PUT을 보낼지 정해서, PUT은 아예 서버에 오지 않아요.",
+      "target": "text:브라우저는 본 요청 전에 같은 주소로 OPTIONS 요청을 보내 미리 물어요(preflight)."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

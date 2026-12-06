@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "921822c0e41887b12710143f13d0aab0aa57536941bc480af3f03416040dadb4",
+  "entry": [
+    {
+      "action": "say",
+      "text": "빈 제목을 서버 오류가 아닌 요청 오류로 거절하는 문제예요.",
+      "target": "text:빈 제목을 500이 아닌 400으로 거절하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "action": "say",
+      "text": "요가는 200이에요. 공백 제목은 500 Internal Server Error고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "직접 던진 IllegalArgumentException은 서버 오류로 나가요.",
+      "target": "code:throw new IllegalArgumentException"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 빈 제목을 직접 검사해 예외를 던져요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@RequestBody MemoRequest request) {\n        if (request.title() == null || request.title().isBlank()) throw new IllegalArgumentException(\"제목이 비었어요\");\n",
+      "after": "    // @Valid가 붙은 매개변수는 메서드가 불리기 전에 레코드의 제약을 검사해요.\n    // 제약을 어기면 메서드는 불리지 않고 400 Bad Request로 거절돼요.\n    @PostMapping(\"/memos\")\n    MemoResponse add(@Valid @RequestBody MemoRequest request) {\n",
+      "say": "Valid를 붙이고 직접 검사하던 줄을 지워요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        71,
+        71
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 공백 제목이 400 Bad Request예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "빈 제목은 보낸 쪽 잘못이니 400이 맞아요.",
+      "target": "text:빈 제목은 보낸 쪽 잘못이니 400 Bad Request가 맞아요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 직접 검사만 지우고 Valid를 빼먹으면 빈 제목이 200으로 저장돼요.",
+      "target": "code:@Valid @RequestBody"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "course": "tests/fixtures/player-pilot/캐/course.json",
+  "lesson": "courses/redesigned/http-reuse-cache.json",
+  "expected_outputs": [
+    [
+      "요청 1: 200 연결 #1\n요청 2: 200 연결 #2\n요청 3: 200 연결 #3\n연결 수 3",
+      "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1"
+    ],
+    [
+      "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1",
+      "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3"
+    ],
+    [
+      "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 []\n서버가 보낸 본문 합계 6바이트",
+      "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트"
+    ],
+    [
+      "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 12바이트",
+      "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트"
+    ],
+    [
+      "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트",
+      "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트"
+    ],
+    [
+      "0초 GET 200 · 문서 [초안]\n5초 GET 304 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번",
+      "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번"
+    ],
+    [
+      "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 3",
+      "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1",
+      "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri).build(),",
+          "HttpClient fresh = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n                HttpResponse<String> response = fresh.send(HttpRequest.newBuilder(uri).build(),"
+        ]
+      ],
+      "reason": "위에서 하나를 만들어도 요청을 보내는 데 새 클라이언트를 쓰면 요청마다 새 연결이 생겨요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "HttpRequest.newBuilder(uri).build()",
+          "HttpRequest.newBuilder(uri).header(\"Connection\", \"keep-alive\").build()"
+        ],
+        [
+          "            // 클라이언트 하나를 반복문 밖에서 만들어요. 응답이 끝난 연결을 보관했다가 다음 요청에 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for (int i = 1; i <= count; i++) {\n",
+          "            for (int i = 1; i <= count; i++) {\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n"
+        ]
+      ],
+      "reason": "연결 유지는 헤더로 켜는 것이 아니에요. HttpClient는 Connection 헤더를 막아 요청이 오류로 끝나요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "            if (draining) {\n",
+          "            exchange.getResponseHeaders().set(\"Connection\", \"close\");\n            if (draining) {\n"
+        ],
+        [
+          "                exchange.getResponseHeaders().set(\"Connection\", \"close\");\n",
+          ""
+        ]
+      ],
+      "reason": "모든 응답에 close를 붙이면 평소에도 요청마다 새 연결을 맺어요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "exchange.getResponseHeaders().set(\"Connection\", \"close\");",
+          "exchange.getResponseHeaders().set(\"Keep-Alive\", \"timeout=0\");"
+        ]
+      ],
+      "reason": "Keep-Alive 헤더는 연결을 닫으라는 신호가 아니에요. 클라이언트는 연결을 계속 다시 써요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "                String shown = response.statusCode() == 304 ? cachedBody : response.body();",
+          "                String shown = response.statusCode() == 304 ? client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()).body() : response.body();"
+        ]
+      ],
+      "reason": "304를 실패로 보고 태그 없이 다시 받으면 서버가 같은 본문을 또 보내요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "boolean same = etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"));",
+          "boolean same = etag == exchange.getRequestHeaders().getFirst(\"If-None-Match\");"
+        ]
+      ],
+      "reason": "==는 같은 객체인지 비교해요. 글자가 같은 태그도 다르다고 봐서 304가 나오지 않아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "boolean same = etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"));",
+          "boolean same = exchange.getRequestHeaders().containsKey(\"If-None-Match\");"
+        ]
+      ],
+      "reason": "태그를 보냈다는 것만으로 304를 주면 문서가 바뀐 뒤에도 낡은 문서를 보여 줘요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        String etag = \"\\\"v\" + version + \"\\\"\";",
+          "        String etag = \"\\\"\" + System.nanoTime() + \"\\\"\";"
+        ]
+      ],
+      "reason": "요청마다 새 태그를 주면 304가 나오지 않아 같은 본문을 매번 다시 보내요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        String etag = \"\\\"v\" + version + \"\\\"\";",
+          "        String etag = \"\\\"\" + doc.length() + \"\\\"\";"
+        ]
+      ],
+      "reason": "글자 수도 길이예요. 길이가 같은 수정을 놓쳐 낡은 문서를 304로 줘요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "boolean fresh = cachedBody != null && now - checkedAt < maxAge;",
+          "boolean fresh = now - checkedAt < maxAge;"
+        ]
+      ],
+      "reason": "가진 본문이 없는 첫 GET도 나이 0이라 새것으로 봐서 빈 문서를 보여 줘요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "boolean fresh = cachedBody != null && now - checkedAt < maxAge;",
+          "boolean fresh = cachedBody != null && now - checkedAt <= maxAge;"
+        ]
+      ],
+      "reason": "나이가 max-age와 같으면 이미 새것이 아니에요. 10초 GET은 서버에 확인해야 해요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "                boolean store = !cacheControl.equals(\"no-store\");",
+          "                boolean store = true;"
+        ]
+      ],
+      "reason": "no-store 응답도 저장하면 다음 GET에 태그를 보내 304를 받아요. 저장하지 말라는 지시를 어겨요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "                boolean store = !cacheControl.equals(\"no-store\");",
+          "                boolean store = !cacheControl.equals(\"no-cache\");"
+        ]
+      ],
+      "reason": "no-cache를 저장 금지로 읽으면 확인만 하면 될 본문을 매번 다시 받아요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "                HttpResponse<String> response = client.send(",
+          "                HttpClient perRequest = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n                HttpResponse<String> response = perRequest.send("
+        ]
+      ],
+      "reason": "요청마다 새 클라이언트로 보내면 결과는 맞아도 연결 수가 요청 수만큼 늘어요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for",
+          "            HttpClient client = HttpClient.newBuilder()\n                    .version(HttpClient.Version.HTTP_1_1)\n                    .build();\n            for"
+        ]
+      ],
+      "reason": "빌더를 여러 줄로 나눠 써도 클라이언트 하나를 만드는 것은 같아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "exchange.getResponseHeaders().set(\"Connection\", \"close\");",
+          "exchange.getResponseHeaders().add(\"Connection\", \"close\");"
+        ]
+      ],
+      "reason": "add로 붙여도 이 응답에는 Connection 헤더가 하나뿐이라 같아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "                String shown = response.statusCode() == 304 ? cachedBody : response.body();",
+          "            String shown = cachedBody;"
+        ]
+      ],
+      "reason": "200이면 바로 위에서 cachedBody를 받은 본문으로 바꾸므로 언제나 cachedBody를 보여 줘도 같아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "boolean same = etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"));",
+          "boolean same = java.util.Objects.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"), etag);"
+        ]
+      ],
+      "reason": "Objects.equals도 두 문자열을 글자로 비교하고 null도 다뤄요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        String etag = \"\\\"v\" + version + \"\\\"\";",
+          "        String etag = \"\\\"\" + Integer.toHexString(doc.hashCode()) + \"\\\"\";"
+        ]
+      ],
+      "reason": "문서 내용으로 계산한 값도 수정과 함께 바뀌어요. 이 입력들에서는 판과 같은 결과예요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "boolean fresh = cachedBody != null && now - checkedAt < maxAge;",
+          "boolean fresh = cachedEtag != null && maxAge > now - checkedAt;"
+        ]
+      ],
+      "reason": "200을 받으면 본문과 태그를 함께 기억하므로 태그로 확인해도 같고, 부등식을 뒤집어 써도 같아요."
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "                boolean store = !cacheControl.equals(\"no-store\");",
+          "                boolean store = !\"no-store\".equals(cacheControl);"
+        ]
+      ],
+      "reason": "비교하는 순서를 바꿔도 no-store일 때만 false예요."
+    }
+  ]
+}

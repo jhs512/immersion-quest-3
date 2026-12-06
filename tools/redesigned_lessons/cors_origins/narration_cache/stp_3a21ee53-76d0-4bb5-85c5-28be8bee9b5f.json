@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "95d4a95219dd5dba5b8e1df185a68dbbba70b43b4d9320691925c739a66307a4",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 화면이 다른 출처의 API에서 메모를 불러오는 코드예요.",
+      "target": "text:메모 화면은 API 출처의 /api/notes에서 메모 목록을 불러와요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "서버 줄을 보면 페이지 출처에서 온 GET에 200으로 답했어요. 그런데 콘솔에는 CORS policy 오류가 있고, 화면은 불러오지 못했어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "서버는 답했어요. 응답을 화면에 넘기지 않은 건 브라우저예요. 이 응답에는 읽어도 되는 출처가 없어요.",
+      "target": "code:    // 고칠 곳: 이 응답을 읽어도 되는 출처를 브라우저에 알려요."
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 이 응답을 읽어도 되는 출처를 브라우저에 알려요.\n",
+      "after": "    // 페이지 출처의 화면이 이 응답을 읽어도 된다고 알려요.\n    response.setHeader('Access-Control-Allow-Origin', process.env.PAGE_ORIGIN);\n",
+      "say": "응답에 Access-Control-Allow-Origin으로 페이지 출처를 적어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 콘솔 오류가 없고 화면에 첫 메모와 장보기가 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 서버가 자기 출처를 적으면 된다고 생각하기 쉬워요. 이 헤더에는 응답을 읽을 화면의 출처를 적어야 해요.",
+      "target": "text:응답의 Access-Control-Allow-Origin이 그 출처와 같아야 응답을 화면의 코드에 넘겨요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

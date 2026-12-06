@@ -1,0 +1,738 @@
+{
+  "schema_version": 2,
+  "id": "lsn_db1c960e-e6b9-4608-a397-5ec4d417a5da",
+  "revision": "http-reuse-cache-1",
+  "title": "연결 재사용과 캐시 검증 · 다시 받지 않아도 되는 응답",
+  "description": "한 프로그램 안의 문서 서버와 클라이언트를 고쳐요. 연결을 다시 쓰는지, 본문을 다시 받는지, 서버에 다시 묻는지를 각각 출력으로 세요.",
+  "objectives": [
+    "요청마다 새 TCP 연결을 맺는 것과 한 연결을 다시 쓰는 것(keep-alive)을 서버가 본 연결 수로 구별하고, Connection: close가 재사용을 멈추게 하는 것을 확인해요.",
+    "ETag와 If-None-Match로 서버가 본문 없이 304를 보내는 조건을 만들고, 304를 받은 클라이언트가 가진 본문을 쓰게 해요. 문서가 바뀌면 태그도 바뀌어야 하는 이유를 반례로 봐요.",
+    "Cache-Control의 max-age·no-cache·no-store가 「묻지 않고 쓰기」「쓸 때마다 확인하기」「저장하지 않기」 중 무엇인지 요청 수와 받은 바이트로 구별해요."
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc9112#section-9.3",
+    "https://docs.oracle.com/en/java/javase/25/docs/api/java.net.http/java/net/http/HttpClient.html",
+    "https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2",
+    "https://www.rfc-editor.org/rfc/rfc9110#section-8.8.3",
+    "https://www.rfc-editor.org/rfc/rfc9111#section-5.2.2"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_ea8eb2b9-cdc3-4e27-8306-5dfcd6ef418e",
+      "title": "연결을 다시 써요",
+      "objectives": [
+        "요청 여러 번이 TCP 연결 몇 개를 쓰는지 서버가 본 연결 수로 세고, 재사용을 켜고 끄는 쪽이 어디인지 구별해요."
+      ],
+      "units": [
+        {
+          "id": "unt_4d737dd5-6fd6-4624-ba81-3c8ae817d6dc",
+          "title": "한 클라이언트, 한 연결",
+          "objectives": [
+            "같은 HttpClient로 보낸 요청은 연결을 다시 쓰고, 클라이언트를 새로 만들면 새 연결이 생긴다는 것을 설명해요.",
+            "서버가 Connection: close로 답하면 클라이언트가 다음 요청에 새 연결을 맺는다는 것을 확인해요."
+          ],
+          "premise": "한 자바 프로그램이 루프백의 빈 포트에 HTTP 서버를 띄우고, 같은 프로그램의 HttpClient로 요청을 보내요. 서버는 클라이언트 쪽 포트로 연결에 번호를 붙여 응답 본문에 적어요.",
+          "steps": [
+            {
+              "id": "stp_456ee477-bb08-4c78-bb51-5d209279a222",
+              "objectives": [
+                "HttpClient 하나가 응답이 끝난 연결을 보관했다가 다음 요청에 다시 쓴다는 것을 연결 수로 확인해요."
+              ]
+            },
+            {
+              "id": "stp_654b52c3-8c9a-4b0a-a9c4-2a0e3a924f39",
+              "objectives": [
+                "응답 헤더 Connection: close가 그 응답 뒤에 연결을 닫게 해, 다음 요청이 새 연결을 맺는다는 것을 확인해요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_1991ad49-c642-4e72-8b96-dc14990fb56b",
+      "title": "바뀌지 않았으면 본문을 다시 받지 않아요",
+      "objectives": [
+        "ETag·If-None-Match·304로 본문 없이 「그대로예요」를 주고받고, 태그가 문서의 변화를 따라가야 한다는 것을 확인해요."
+      ],
+      "units": [
+        {
+          "id": "unt_a6dbfde6-c4ef-48c8-9ef5-ab8f931f1630",
+          "title": "ETag와 304",
+          "objectives": [
+            "304를 받은 클라이언트가 가진 본문을 쓰고, 서버가 태그를 비교해 304를 보내게 해요.",
+            "길이처럼 문서와 함께 바뀌지 않는 값으로 만든 태그가 낡은 문서를 주는 반례를 보고, 판으로 태그를 만들어요."
+          ],
+          "premise": "문서 서버는 문서 하나와 판(버전)을 가져요. 응답에 ETag를 붙이고, 클라이언트는 받은 본문과 태그를 기억했다가 다음 GET에 If-None-Match로 보내요. 입력의 get은 문서 읽기, edit 글자는 다른 사람의 수정이에요.",
+          "steps": [
+            {
+              "id": "stp_5bf8635f-a142-4bb6-aa6b-fc404033138e",
+              "objectives": [
+                "304 Not Modified는 본문 없이 「가진 것이 최신이에요」라는 뜻임을 확인하고, 클라이언트가 기억한 본문을 써요."
+              ]
+            },
+            {
+              "id": "stp_e913506c-4277-4fec-9e05-82bc354fe764",
+              "objectives": [
+                "서버가 If-None-Match의 태그를 지금 ETag와 비교해, 같을 때만 본문 없이 304로 답하게 해요."
+              ]
+            },
+            {
+              "id": "stp_baba582e-0132-41ca-ada6-3ced4b45a668",
+              "objectives": [
+                "ETag는 문서가 바뀔 때마다 달라져야 한다는 것을 반례로 확인하고, 수정마다 오르는 판으로 태그를 만들어요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_2e2d68d1-d581-41ee-91c9-e2630896eabf",
+      "title": "언제 서버에 다시 물을지 정해요",
+      "objectives": [
+        "Cache-Control의 max-age·no-cache·no-store가 각각 요청을 건너뛰는지, 확인하는지, 저장하지 않는지 요청 수로 구별하고 앞의 연결 재사용과 묶어요."
+      ],
+      "units": [
+        {
+          "id": "unt_eb769a0c-6f75-4bc2-b406-9bd508a771ca",
+          "title": "Cache-Control max-age",
+          "objectives": [
+            "max-age 동안은 서버에 묻지 않고 가진 본문을 쓰고, 지나면 ETag로 확인한다는 것을 요청 수로 확인해요."
+          ],
+          "premise": "서버는 모든 응답에 입력으로 받은 Cache-Control 값을 붙여요. 시간은 실제 시계가 아니라 입력에 적은 초예요. get 5는 5초에 읽는다는 뜻이에요.",
+          "steps": [
+            {
+              "id": "stp_0112600b-7ba8-4ce8-a6ee-0b79a36ef2a6",
+              "objectives": [
+                "max-age는 확인한 뒤 그 초 동안 요청 없이 써도 된다는 뜻임을 확인하고, 새것인지 판단하는 조건을 써요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_294c5c6e-b4cf-4310-aa1d-48cdd0e6a892",
+          "title": "도전: 문서 보기 앱의 캐시",
+          "objectives": [
+            "연결 재사용, ETag 확인, Cache-Control 세 지시를 한 클라이언트에 함께 지켜요."
+          ],
+          "premise": "서버 응답의 Cache-Control은 max-age=N, no-cache, no-store 중 하나예요. 앱은 서버가 받은 요청 수, 보낸 본문 바이트, 연결 수를 마지막 줄에 보여 줘요.",
+          "steps": [
+            {
+              "id": "stp_da64457f-9691-43eb-944c-4a19dad1f01b",
+              "objectives": [
+                "no-cache는 저장하되 쓸 때마다 304로 확인하고, no-store는 저장하지 않는다는 차이를 요청·바이트·연결 수로 확인하며 클라이언트를 하나로 써요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_456ee477-bb08-4c78-bb51-5d209279a222",
+      "title": "요청마다 새 연결을 맺는 클라이언트를 고치세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 보낼 요청 수예요. 입력 `3`으로 실행하면 요청 세 번에 연결 3개가 생겨요.\n\n응답 본문의 `연결 #번호`는 서버가 클라이언트 쪽 포트로 센 TCP 연결 번호예요. 포트가 같으면 같은 연결이에요.\n\n**알아두세요**\n\nHTTP/1.1은 따로 닫지 않으면 응답이 끝난 연결을 다음 요청에 다시 써요(keep-alive, 지속 연결). 연결을 보관하는 곳은 HttpClient 객체마다 따로 있어요. 이 수업은 `.version(HttpClient.Version.HTTP_1_1)`로 HTTP/1.1만 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 요청마다 `연결 #` 번호가 어떻게 바뀌는지 보세요.\n2. `HttpClient client` 줄을 `for` 반복문 위로 옮겨 클라이언트를 한 번만 만드세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpServer;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Scanner;\n\n// 한 프로그램 안에서 서버와 클라이언트를 함께 띄워요. 서버는 루프백(127.0.0.1)의 빈 포트에서 기다려요.\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int count = in.nextInt();\n        // 서버가 본 TCP 연결: 클라이언트 쪽 포트 → 연결 번호. 포트가 같으면 같은 연결이에요.\n        Map<Integer, Integer> connections = new LinkedHashMap<>();\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/\", exchange -> {\n            int port = exchange.getRemoteAddress().getPort();\n            int number = connections.computeIfAbsent(port, p -> connections.size() + 1);\n            byte[] body = (\"연결 #\" + number).getBytes(StandardCharsets.UTF_8);\n            exchange.sendResponseHeaders(200, body.length);\n            exchange.getResponseBody().write(body);\n            exchange.close();\n        });\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/\");\n            for (int i = 1; i <= count; i++) {\n                // 고칠 곳: 요청마다 새 클라이언트를 만들어요.\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n                HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());\n                System.out.println(\"요청 \" + i + \": \" + response.statusCode() + \" \" + response.body());\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"연결 수 \" + connections.size());\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpServer;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Scanner;\n\n// 한 프로그램 안에서 서버와 클라이언트를 함께 띄워요. 서버는 루프백(127.0.0.1)의 빈 포트에서 기다려요.\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int count = in.nextInt();\n        // 서버가 본 TCP 연결: 클라이언트 쪽 포트 → 연결 번호. 포트가 같으면 같은 연결이에요.\n        Map<Integer, Integer> connections = new LinkedHashMap<>();\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/\", exchange -> {\n            int port = exchange.getRemoteAddress().getPort();\n            int number = connections.computeIfAbsent(port, p -> connections.size() + 1);\n            byte[] body = (\"연결 #\" + number).getBytes(StandardCharsets.UTF_8);\n            exchange.sendResponseHeaders(200, body.length);\n            exchange.getResponseBody().write(body);\n            exchange.close();\n        });\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/\");\n            // 클라이언트 하나를 반복문 밖에서 만들어요. 응답이 끝난 연결을 보관했다가 다음 요청에 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for (int i = 1; i <= count; i++) {\n                HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());\n                System.out.println(\"요청 \" + i + \": \" + response.statusCode() + \" \" + response.body());\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"연결 수 \" + connections.size());\n    }\n}\n",
+      "tests": [
+        {
+          "input": "3",
+          "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n연결 수 1"
+        },
+        {
+          "input": "1",
+          "expected": "요청 1: 200 연결 #1\n연결 수 1"
+        },
+        {
+          "input": "5",
+          "expected": "요청 1: 200 연결 #1\n요청 2: 200 연결 #1\n요청 3: 200 연결 #1\n요청 4: 200 연결 #1\n요청 5: 200 연결 #1\n연결 수 1"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 HTTP 요청을 보낼 때 연결과 본문을 언제 다시 쓰는지 배워요."
+        },
+        {
+          "action": "say",
+          "text": "먼저 요청 여러 번이 연결 몇 개를 쓰는지 세요. 그다음 ETag와 304로 본문을 아끼고, 마지막엔 Cache-Control로 서버에 언제 물을지 정해요."
+        },
+        {
+          "action": "say",
+          "text": "요청마다 새 연결을 맺는 클라이언트를 고치는 문제예요.",
+          "target": "text:요청마다 새 연결을 맺는 클라이언트를 고치세요#1"
+        },
+        {
+          "action": "say",
+          "text": "요청을 세 번 보내는 코드예요. 서버는 연결마다 번호를 붙여 돌려줘요.",
+          "target": "text:입력 3으로 실행하면 요청 세 번에 연결 3개가 생겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            42,
+            42
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 #1, #2, #3이 나왔어요. 연결 수도 3이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "반복문 안에서 요청마다 새 클라이언트를 만들고 있어요. 새 클라이언트는 보관한 연결이 없죠.",
+          "target": "code:HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();"
+        },
+        {
+          "action": "patch_code",
+          "before": "        for (int i = 1; i <= count; i++) {\n                // 고칠 곳: 요청마다 새 클라이언트를 만들어요.\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n",
+          "after": "        // 클라이언트 하나를 반복문 밖에서 만들어요. 응답이 끝난 연결을 보관했다가 다음 요청에 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for (int i = 1; i <= count; i++) {\n",
+          "say": "클라이언트를 반복문 위로 옮겨 한 번만 만들어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            42,
+            42
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 세 요청이 모두 연결 #1이에요. 연결 수는 1이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "응답이 끝난 연결을 클라이언트가 보관했다가 다음 요청에 다시 쓴 거예요.",
+          "target": "text:HTTP/1.1은 따로 닫지 않으면 응답이 끝난 연결을 다음 요청에 다시 써요(keep-alive, 지속 연결)."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 요청에 Connection: keep-alive 헤더를 붙이면 된다고 생각하기 쉬워요. HttpClient는 그 헤더를 막아 요청이 오류로 끝나요.",
+          "target": "code:HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_654b52c3-8c9a-4b0a-a9c4-2a0e3a924f39",
+      "title": "점검 중에는 응답마다 연결을 닫게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n첫 입력은 `점검` 또는 `평소`, 둘째 입력은 요청 수예요. 서버를 내리기 전 점검 중에는 클라이언트가 연결을 붙잡고 있지 않게 해야 해요.\n\n클라이언트는 하나라서 지금은 점검 중에도 연결 1개를 계속 써요.\n\n**알아두세요**\n\n응답 헤더 `Connection: close`는 「이 응답을 보낸 뒤 연결을 닫아요」라는 뜻이에요. 클라이언트는 그 연결을 보관하지 않고, 다음 요청에 새 연결을 맺어요. 헤더는 `exchange.getResponseHeaders().set(이름, 값)`으로 붙여요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 입력 `점검 3`의 `연결 #` 번호와 `Connection` 값을 보세요.\n2. `if (draining)` 블록 안 `고칠 곳` 자리에 응답 헤더 `Connection: close`를 붙이는 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpServer;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Scanner;\n\n// 서버를 점검하려고 내리기 전이에요. 점검 중에는 클라이언트가 연결을 붙잡고 있지 않게 해야 해요.\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean draining = in.next().equals(\"점검\");\n        int count = in.nextInt();\n        // 서버가 본 TCP 연결: 클라이언트 쪽 포트 → 연결 번호\n        Map<Integer, Integer> connections = new LinkedHashMap<>();\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/\", exchange -> {\n            int port = exchange.getRemoteAddress().getPort();\n            int number = connections.computeIfAbsent(port, p -> connections.size() + 1);\n            byte[] body = (\"연결 #\" + number).getBytes(StandardCharsets.UTF_8);\n            if (draining) {\n                // 고칠 곳: 이 응답을 보낸 뒤 연결을 닫는다고 알려요.\n            }\n            exchange.sendResponseHeaders(200, body.length);\n            exchange.getResponseBody().write(body);\n            exchange.close();\n        });\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/\");\n            // 클라이언트는 하나예요. 앞 스텝처럼 연결을 다시 쓰려고 해요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for (int i = 1; i <= count; i++) {\n                HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());\n                String connection = response.headers().firstValue(\"Connection\").orElse(\"없음\");\n                System.out.println(\"요청 \" + i + \": \" + response.body() + \" · Connection \" + connection);\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"연결 수 \" + connections.size());\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpServer;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Scanner;\n\n// 서버를 점검하려고 내리기 전이에요. 점검 중에는 클라이언트가 연결을 붙잡고 있지 않게 해야 해요.\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean draining = in.next().equals(\"점검\");\n        int count = in.nextInt();\n        // 서버가 본 TCP 연결: 클라이언트 쪽 포트 → 연결 번호\n        Map<Integer, Integer> connections = new LinkedHashMap<>();\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/\", exchange -> {\n            int port = exchange.getRemoteAddress().getPort();\n            int number = connections.computeIfAbsent(port, p -> connections.size() + 1);\n            byte[] body = (\"연결 #\" + number).getBytes(StandardCharsets.UTF_8);\n            if (draining) {\n                // 응답 헤더 Connection: close는 「이 응답 뒤에 연결을 닫아요」라는 뜻이에요. 클라이언트는 다음 요청에 새 연결을 열어요.\n                exchange.getResponseHeaders().set(\"Connection\", \"close\");\n            }\n            exchange.sendResponseHeaders(200, body.length);\n            exchange.getResponseBody().write(body);\n            exchange.close();\n        });\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/\");\n            // 클라이언트는 하나예요. 앞 스텝처럼 연결을 다시 쓰려고 해요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            for (int i = 1; i <= count; i++) {\n                HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());\n                String connection = response.headers().firstValue(\"Connection\").orElse(\"없음\");\n                System.out.println(\"요청 \" + i + \": \" + response.body() + \" · Connection \" + connection);\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"연결 수 \" + connections.size());\n    }\n}\n",
+      "tests": [
+        {
+          "input": "점검 3",
+          "expected": "요청 1: 연결 #1 · Connection close\n요청 2: 연결 #2 · Connection close\n요청 3: 연결 #3 · Connection close\n연결 수 3"
+        },
+        {
+          "input": "평소 3",
+          "expected": "요청 1: 연결 #1 · Connection 없음\n요청 2: 연결 #1 · Connection 없음\n요청 3: 연결 #1 · Connection 없음\n연결 수 1"
+        },
+        {
+          "input": "점검 1",
+          "expected": "요청 1: 연결 #1 · Connection close\n연결 수 1"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "점검 중에는 응답마다 연결을 닫게 하는 문제예요.",
+          "target": "text:점검 중에는 응답마다 연결을 닫게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "점검 중에 요청을 세 번 보내는 경우예요. 클라이언트는 하나예요.",
+          "target": "text:서버를 내리기 전 점검 중에는 클라이언트가 연결을 붙잡고 있지 않게 해야 해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            47,
+            47
+          ]
+        },
+        {
+          "action": "say",
+          "text": "세 요청이 모두 연결 #1이고, Connection 값은 없음이에요. 점검 중인데도 연결을 계속 붙잡고 있어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "점검 중일 때 들어가는 블록이 비어 있어요.",
+          "target": "code:if (draining) {"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 이 응답을 보낸 뒤 연결을 닫는다고 알려요.\n",
+          "after": "                // 응답 헤더 Connection: close는 「이 응답 뒤에 연결을 닫아요」라는 뜻이에요. 클라이언트는 다음 요청에 새 연결을 열어요.\n                exchange.getResponseHeaders().set(\"Connection\", \"close\");\n",
+          "say": "점검 중에는 응답에 Connection: close를 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            48,
+            48
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 연결 #1, #2, #3이에요. 응답마다 Connection close가 왔죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서버가 닫는다고 알리니 클라이언트가 다음 요청에 새 연결을 맺었어요.",
+          "target": "text:클라이언트는 그 연결을 보관하지 않고, 다음 요청에 새 연결을 맺어요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. if 밖에 이 줄을 쓰기 쉬워요. 그러면 평소에도 요청마다 새 연결을 맺어 재사용이 사라져요.",
+          "target": "code:if (draining) {"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_5bf8635f-a142-4bb6-aa6b-fc404033138e",
+      "title": "304를 받으면 가진 문서를 보여 주세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 `get get`은 문서를 두 번 읽어요. 두 번째 GET은 304이고 받은 본문은 0바이트인데, 문서 칸이 비어 나와요.\n\n서버는 이미 태그를 비교해 304로 답해요. 이번에는 클라이언트를 고쳐요.\n\n**알아두세요**\n\n클라이언트가 If-None-Match로 가진 태그를 보내고 그 태그가 지금 ETag와 같으면, 서버는 304 Not Modified로 답해요. 304에는 본문이 없어요. 클라이언트는 기억해 둔 본문을 그대로 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 GET 줄의 상태 코드, 받은 본문 바이트, 문서 칸을 비교하세요.\n2. `String shown` 줄을 상태 코드가 304면 `cachedBody`, 아니면 `response.body()`를 쓰도록 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 문서 서버와, 받은 문서를 기억해 두는 클라이언트예요.\nclass Main {\n    // 서버의 문서와 판(버전)이에요. 문서를 고칠 때마다 판이 1 올라요.\n    // volatile: 서버 스레드와 main이 함께 읽고 써서 바뀐 값을 바로 보게 해요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    // 서버가 지금까지 보낸 본문 바이트 수\n    static volatile int sentBytes = 0;\n\n    // 서버: 문서를 주고, 지금 판을 ETag로 알려요.\n    static void serve(HttpExchange exchange) throws IOException {\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        // 클라이언트가 보낸 태그가 지금 태그와 같으면 본문 없이 304로 답해요.\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            // 클라이언트가 기억하는 것: 마지막으로 200으로 받은 본문과 그 ETag\n            String cachedBody = null;\n            String cachedEtag = null;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    // 다른 사람이 서버의 문서를 고쳤어요.\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    // 가진 본문의 태그를 보내 「이것과 같으면 본문을 다시 보내지 마세요」라고 물어요.\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                int received = response.body().getBytes(StandardCharsets.UTF_8).length;\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n                // 고칠 곳: 화면에 보여 줄 본문을 골라요.\n                String shown = response.body();\n            System.out.println(\"GET \" + response.statusCode() + \" · 받은 본문 \" + received + \"바이트 · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 보낸 본문 합계 \" + sentBytes + \"바이트\");\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 문서 서버와, 받은 문서를 기억해 두는 클라이언트예요.\nclass Main {\n    // 서버의 문서와 판(버전)이에요. 문서를 고칠 때마다 판이 1 올라요.\n    // volatile: 서버 스레드와 main이 함께 읽고 써서 바뀐 값을 바로 보게 해요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    // 서버가 지금까지 보낸 본문 바이트 수\n    static volatile int sentBytes = 0;\n\n    // 서버: 문서를 주고, 지금 판을 ETag로 알려요.\n    static void serve(HttpExchange exchange) throws IOException {\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        // 클라이언트가 보낸 태그가 지금 태그와 같으면 본문 없이 304로 답해요.\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            // 클라이언트가 기억하는 것: 마지막으로 200으로 받은 본문과 그 ETag\n            String cachedBody = null;\n            String cachedEtag = null;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    // 다른 사람이 서버의 문서를 고쳤어요.\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    // 가진 본문의 태그를 보내 「이것과 같으면 본문을 다시 보내지 마세요」라고 물어요.\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                int received = response.body().getBytes(StandardCharsets.UTF_8).length;\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n                // 304면 본문이 비어 와요. 내가 가진 본문이 아직 최신이라는 뜻이니 그것을 보여 줘요.\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n            System.out.println(\"GET \" + response.statusCode() + \" · 받은 본문 \" + received + \"바이트 · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 보낸 본문 합계 \" + sentBytes + \"바이트\");\n    }\n}\n",
+      "tests": [
+        {
+          "input": "get get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트"
+        },
+        {
+          "input": "get get edit 최종본 get get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트"
+        },
+        {
+          "input": "get get get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "304를 받으면 가진 문서를 보여 주는 문제예요.",
+          "target": "text:304를 받으면 가진 문서를 보여 주세요#1"
+        },
+        {
+          "action": "say",
+          "text": "같은 문서를 두 번 읽는 경우예요.",
+          "target": "text:입력 get get은 문서를 두 번 읽어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            78,
+            78
+          ]
+        },
+        {
+          "action": "say",
+          "text": "첫 GET은 200이고 6바이트를 받았어요. 두 번째는 304, 0바이트인데 문서 칸이 비었어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "304에는 본문이 없어요. 그런데 이 줄은 응답 본문을 그대로 보여 줘요.",
+          "target": "code:String shown = response.body();"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: 화면에 보여 줄 본문을 골라요.\n                String shown = response.body();\n",
+          "after": "            // 304면 본문이 비어 와요. 내가 가진 본문이 아직 최신이라는 뜻이니 그것을 보여 줘요.\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n",
+          "say": "304면 기억한 본문을, 아니면 받은 본문을 보여 줘요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            78,
+            78
+          ]
+        },
+        {
+          "action": "say",
+          "text": "두 번째 GET도 문서 초안이 나와요. 서버가 보낸 본문은 합계 6바이트예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 304를 실패로 보고 태그 없이 다시 받기 쉬워요. 그러면 문서는 맞게 나와도 서버가 본문을 또 보내요.",
+          "target": "text:304에는 본문이 없어요."
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_e913506c-4277-4fec-9e05-82bc354fe764",
+      "title": "태그가 같으면 서버가 304로 답하게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n클라이언트는 앞 스텝에서 고친 대로 태그를 보내고 304를 처리해요. 이번에는 서버를 고쳐요.\n\n입력 `get get`으로 실행하면 두 GET 모두 200이고, 서버가 같은 본문을 두 번 보내요.\n\n**알아두세요**\n\n요청 헤더는 `exchange.getRequestHeaders().getFirst(\"If-None-Match\")`로 읽어요. 보낸 태그가 없으면 null이에요. 서버는 지금 판으로 만든 `etag`와 이 값이 같을 때만 304로 답해야 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 GET의 상태 코드와 서버가 보낸 합계를 보세요.\n2. `boolean same` 줄을 `etag`와 요청의 `If-None-Match` 값을 `equals`로 비교하는 코드로 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 문서 서버와, 받은 문서를 기억해 두는 클라이언트예요. 이번에는 서버를 고쳐요.\nclass Main {\n    // 서버의 문서와 판(버전)이에요. 문서를 고칠 때마다 판이 1 올라요.\n    // volatile: 서버 스레드와 main이 함께 읽고 써서 바뀐 값을 바로 보게 해요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    // 서버가 지금까지 보낸 본문 바이트 수\n    static volatile int sentBytes = 0;\n\n    // 서버: 문서를 주고, 지금 판을 ETag로 알려요.\n    static void serve(HttpExchange exchange) throws IOException {\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        // 고칠 곳: 클라이언트가 보낸 If-None-Match가 지금 태그와 같은지 확인해요.\n        boolean same = false;\n        if (same) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            // 클라이언트가 기억하는 것: 마지막으로 200으로 받은 본문과 그 ETag\n            String cachedBody = null;\n            String cachedEtag = null;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    // 다른 사람이 서버의 문서를 고쳤어요.\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    // 가진 본문의 태그를 보내 「이것과 같으면 본문을 다시 보내지 마세요」라고 물어요.\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                int received = response.body().getBytes(StandardCharsets.UTF_8).length;\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n            // 304면 본문이 비어 와요. 내가 가진 본문이 아직 최신이라는 뜻이니 그것을 보여 줘요.\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n            System.out.println(\"GET \" + response.statusCode() + \" · 받은 본문 \" + received + \"바이트 · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 보낸 본문 합계 \" + sentBytes + \"바이트\");\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 문서 서버와, 받은 문서를 기억해 두는 클라이언트예요. 이번에는 서버를 고쳐요.\nclass Main {\n    // 서버의 문서와 판(버전)이에요. 문서를 고칠 때마다 판이 1 올라요.\n    // volatile: 서버 스레드와 main이 함께 읽고 써서 바뀐 값을 바로 보게 해요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    // 서버가 지금까지 보낸 본문 바이트 수\n    static volatile int sentBytes = 0;\n\n    // 서버: 문서를 주고, 지금 판을 ETag로 알려요.\n    static void serve(HttpExchange exchange) throws IOException {\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        // 클라이언트가 보낸 태그와 지금 태그를 글자로 비교해요. 문자열은 ==가 아니라 equals로 비교해요.\n        boolean same = etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"));\n        if (same) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            // 클라이언트가 기억하는 것: 마지막으로 200으로 받은 본문과 그 ETag\n            String cachedBody = null;\n            String cachedEtag = null;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    // 다른 사람이 서버의 문서를 고쳤어요.\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    // 가진 본문의 태그를 보내 「이것과 같으면 본문을 다시 보내지 마세요」라고 물어요.\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                int received = response.body().getBytes(StandardCharsets.UTF_8).length;\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n            // 304면 본문이 비어 와요. 내가 가진 본문이 아직 최신이라는 뜻이니 그것을 보여 줘요.\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n            System.out.println(\"GET \" + response.statusCode() + \" · 받은 본문 \" + received + \"바이트 · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 보낸 본문 합계 \" + sentBytes + \"바이트\");\n    }\n}\n",
+      "tests": [
+        {
+          "input": "get get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n서버가 보낸 본문 합계 6바이트"
+        },
+        {
+          "input": "get edit 최종본 get get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트"
+        },
+        {
+          "input": "get get edit 메모 get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [메모]\nGET 200 · 받은 본문 6바이트 · 문서 [메모]\n서버가 보낸 본문 합계 12바이트"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "태그가 같으면 서버가 304로 답하게 하는 문제예요.",
+          "target": "text:태그가 같으면 서버가 304로 답하게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "이번엔 서버 쪽이에요. 같은 문서를 두 번 읽어 볼게요.",
+          "target": "text:입력 get get으로 실행하면 두 GET 모두 200이고, 서버가 같은 본문을 두 번 보내요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "action": "say",
+          "text": "두 GET 모두 200이에요. 서버가 보낸 본문은 합계 12바이트고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "same이 늘 false라서 304로 가는 블록에 들어가지 않아요.",
+          "target": "code:boolean same = false;"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 클라이언트가 보낸 If-None-Match가 지금 태그와 같은지 확인해요.\n        boolean same = false;\n",
+          "after": "        // 클라이언트가 보낸 태그와 지금 태그를 글자로 비교해요. 문자열은 ==가 아니라 equals로 비교해요.\n        boolean same = etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"));\n",
+          "say": "요청의 If-None-Match를 지금 태그와 equals로 비교해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "action": "say",
+          "text": "두 번째 GET이 304, 0바이트가 됐어요. 합계는 6바이트로 줄었어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 문자열을 ==로 비교하기 쉬워요. 글자가 같아도 다른 객체라 false가 되고 304가 나오지 않아요.",
+          "target": "code:etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_baba582e-0132-41ca-ada6-3ced4b45a668",
+      "title": "길이가 같은 수정도 다시 받게 태그를 고치세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n다른 팀의 서버는 문서의 바이트 수로 ETag를 만들어요. 입력 `get edit 최종 get`은 초안을 최종으로 고친 뒤 다시 읽어요.\n\n초안과 최종은 둘 다 6바이트예요. 고친 뒤 GET이 304로 낡은 초안을 보여 줘요.\n\n**알아두세요**\n\nETag는 「이 표현을 나타내는 표시」라서 표현이 바뀌면 달라져야 해요. 무엇으로 만들지는 서버가 정해요. 이 서버에는 문서를 고칠 때마다 1씩 오르는 `version`이 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 고친 뒤 GET의 상태 코드와 문서 칸을 보세요.\n2. `String etag` 줄을 `version`으로 태그를 만드는 `\"\\\"v\" + version + \"\\\"\"`로 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 다른 팀이 만든 문서 서버예요. 판 대신 다른 값으로 ETag를 만들었어요.\nclass Main {\n    // 서버의 문서와 판(버전)이에요. 문서를 고칠 때마다 판이 1 올라요.\n    // volatile: 서버 스레드와 main이 함께 읽고 써서 바뀐 값을 바로 보게 해요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    // 서버가 지금까지 보낸 본문 바이트 수\n    static volatile int sentBytes = 0;\n\n    // 서버: 문서를 주고, 문서를 나타내는 태그를 ETag로 알려요.\n    static void serve(HttpExchange exchange) throws IOException {\n        // 고칠 곳: 문서가 바뀌면 태그도 바뀌어야 해요. 지금은 문서의 바이트 수로 태그를 만들어요.\n        String etag = \"\\\"\" + doc.getBytes(StandardCharsets.UTF_8).length + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        // 클라이언트가 보낸 태그가 지금 태그와 같으면 본문 없이 304로 답해요.\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            // 클라이언트가 기억하는 것: 마지막으로 200으로 받은 본문과 그 ETag\n            String cachedBody = null;\n            String cachedEtag = null;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    // 다른 사람이 서버의 문서를 고쳤어요.\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    // 가진 본문의 태그를 보내 「이것과 같으면 본문을 다시 보내지 마세요」라고 물어요.\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                int received = response.body().getBytes(StandardCharsets.UTF_8).length;\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n            // 304면 본문이 비어 와요. 내가 가진 본문이 아직 최신이라는 뜻이니 그것을 보여 줘요.\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n            System.out.println(\"GET \" + response.statusCode() + \" · 받은 본문 \" + received + \"바이트 · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 보낸 본문 합계 \" + sentBytes + \"바이트\");\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 다른 팀이 만든 문서 서버예요. 판 대신 다른 값으로 ETag를 만들었어요.\nclass Main {\n    // 서버의 문서와 판(버전)이에요. 문서를 고칠 때마다 판이 1 올라요.\n    // volatile: 서버 스레드와 main이 함께 읽고 써서 바뀐 값을 바로 보게 해요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    // 서버가 지금까지 보낸 본문 바이트 수\n    static volatile int sentBytes = 0;\n\n    // 서버: 문서를 주고, 문서를 나타내는 태그를 ETag로 알려요.\n    static void serve(HttpExchange exchange) throws IOException {\n        // 문서를 고칠 때마다 오르는 판으로 태그를 만들어요. 길이가 같은 수정도 태그가 달라져요.\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        // 클라이언트가 보낸 태그가 지금 태그와 같으면 본문 없이 304로 답해요.\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            // 클라이언트가 기억하는 것: 마지막으로 200으로 받은 본문과 그 ETag\n            String cachedBody = null;\n            String cachedEtag = null;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    // 다른 사람이 서버의 문서를 고쳤어요.\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    // 가진 본문의 태그를 보내 「이것과 같으면 본문을 다시 보내지 마세요」라고 물어요.\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                int received = response.body().getBytes(StandardCharsets.UTF_8).length;\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n            // 304면 본문이 비어 와요. 내가 가진 본문이 아직 최신이라는 뜻이니 그것을 보여 줘요.\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n            System.out.println(\"GET \" + response.statusCode() + \" · 받은 본문 \" + received + \"바이트 · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 보낸 본문 합계 \" + sentBytes + \"바이트\");\n    }\n}\n",
+      "tests": [
+        {
+          "input": "get edit 최종 get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [최종]\nGET 200 · 받은 본문 6바이트 · 문서 [최종]\n서버가 보낸 본문 합계 12바이트"
+        },
+        {
+          "input": "get get edit 최종본 get get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\nGET 304 · 받은 본문 0바이트 · 문서 [초안]\n수정 [최종본]\nGET 200 · 받은 본문 9바이트 · 문서 [최종본]\nGET 304 · 받은 본문 0바이트 · 문서 [최종본]\n서버가 보낸 본문 합계 15바이트"
+        },
+        {
+          "input": "get edit abcdef get edit 초안 get",
+          "expected": "GET 200 · 받은 본문 6바이트 · 문서 [초안]\n수정 [abcdef]\nGET 200 · 받은 본문 6바이트 · 문서 [abcdef]\n수정 [초안]\nGET 200 · 받은 본문 6바이트 · 문서 [초안]\n서버가 보낸 본문 합계 18바이트"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "길이가 같은 수정도 다시 받게 태그를 고치는 문제예요.",
+          "target": "text:길이가 같은 수정도 다시 받게 태그를 고치세요#1"
+        },
+        {
+          "action": "say",
+          "text": "초안을 같은 6바이트인 최종으로 고친 뒤 다시 읽는 경우예요.",
+          "target": "text:초안과 최종은 둘 다 6바이트예요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "action": "say",
+          "text": "수정 최종 다음 GET이 304예요. 문서 칸은 낡은 초안이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "태그를 바이트 수로 만들어서 수정 전후 태그가 둘 다 6이에요.",
+          "target": "code:String etag = \"\\\"\" + doc.getBytes(StandardCharsets.UTF_8).length + \"\\\"\";"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 문서가 바뀌면 태그도 바뀌어야 해요. 지금은 문서의 바이트 수로 태그를 만들어요.\n        String etag = \"\\\"\" + doc.getBytes(StandardCharsets.UTF_8).length + \"\\\"\";\n",
+          "after": "        // 문서를 고칠 때마다 오르는 판으로 태그를 만들어요. 길이가 같은 수정도 태그가 달라져요.\n        String etag = \"\\\"v\" + version + \"\\\"\";\n",
+          "say": "수정마다 오르는 판으로 태그를 만들어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            79,
+            79
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 고친 뒤 GET이 200이고 문서는 최종이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 낡은 문서가 무서워 요청마다 새 태그를 주기 쉬워요. 그러면 304가 한 번도 안 나와 매번 본문을 다시 받아요.",
+          "target": "text:ETag는 「이 표현을 나타내는 표시」라서 표현이 바뀌면 달라져야 해요."
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_0112600b-7ba8-4ce8-a6ee-0b79a36ef2a6",
+      "title": "max-age 동안은 서버에 묻지 말고 쓰세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 `max-age=10 get 0 get 5 get 12`는 0초, 5초, 12초에 문서를 읽어요. 지금은 5초에도 서버에 물어 요청이 3번이에요.\n\n`checkedAt`은 서버에 마지막으로 확인한 시각이에요. 200이든 304든 확인하면 그 시각으로 바뀌어요.\n\n**알아두세요**\n\n`Cache-Control: max-age=10`은 받은 뒤 10초 동안 그 응답이 새것(fresh)이라는 뜻이에요. 확인한 뒤 지난 시간(나이)이 max-age보다 작으면 서버에 묻지 않고 가진 본문을 써요. 나이가 max-age가 되면 ETag로 다시 확인해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 5초 GET 줄과 서버가 받은 요청 수를 보세요.\n2. `boolean fresh` 줄을 가진 본문이 있고 `now - checkedAt`이 `maxAge`보다 작을 때 true가 되도록 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 문서 서버와 클라이언트예요. 시간은 입력의 「초」로 흘러가요.\nclass Main {\n    // 서버의 문서와 판, 그리고 모든 응답에 붙일 Cache-Control 값이에요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    static volatile String cacheControl = \"\";\n    // 서버가 받은 요청 수\n    static volatile int requests = 0;\n\n    // 서버: Cache-Control과 ETag를 붙여 답하고, 태그가 같으면 304로 답해요.\n    static void serve(HttpExchange exchange) throws IOException {\n        requests++;\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        exchange.getResponseHeaders().set(\"Cache-Control\", cacheControl);\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        cacheControl = in.next();\n        // max-age=10이면 받은 뒤 10초 동안은 서버에 묻지 않고 써도 된다는 뜻이에요.\n        int maxAge = Integer.parseInt(cacheControl.substring(\"max-age=\".length()));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            String cachedBody = null;\n            String cachedEtag = null;\n            // 서버에 마지막으로 확인한 시각(초). 200이든 304든 확인하면 다시 새것이 돼요.\n            int checkedAt = 0;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                int now = in.nextInt();\n                // 고칠 곳: 가진 본문이 있고 확인한 지 maxAge초가 안 지났으면 서버에 묻지 않아요.\n                boolean fresh = false;\n                if (fresh) {\n                    System.out.println(now + \"초 GET 요청 안 함 · 문서 [\" + cachedBody + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n                checkedAt = now;\n                System.out.println(now + \"초 GET \" + response.statusCode() + \" · 문서 [\" + cachedBody + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 받은 요청 \" + requests + \"번\");\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\n\n// 문서 서버와 클라이언트예요. 시간은 입력의 「초」로 흘러가요.\nclass Main {\n    // 서버의 문서와 판, 그리고 모든 응답에 붙일 Cache-Control 값이에요.\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    static volatile String cacheControl = \"\";\n    // 서버가 받은 요청 수\n    static volatile int requests = 0;\n\n    // 서버: Cache-Control과 ETag를 붙여 답하고, 태그가 같으면 304로 답해요.\n    static void serve(HttpExchange exchange) throws IOException {\n        requests++;\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        exchange.getResponseHeaders().set(\"Cache-Control\", cacheControl);\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        cacheControl = in.next();\n        // max-age=10이면 받은 뒤 10초 동안은 서버에 묻지 않고 써도 된다는 뜻이에요.\n        int maxAge = Integer.parseInt(cacheControl.substring(\"max-age=\".length()));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            String cachedBody = null;\n            String cachedEtag = null;\n            // 서버에 마지막으로 확인한 시각(초). 200이든 304든 확인하면 다시 새것이 돼요.\n            int checkedAt = 0;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                int now = in.nextInt();\n                // 가진 본문이 있고, 확인한 뒤 지난 시간(나이)이 maxAge보다 작으면 아직 새것이에요.\n                boolean fresh = cachedBody != null && now - checkedAt < maxAge;\n                if (fresh) {\n                    System.out.println(now + \"초 GET 요청 안 함 · 문서 [\" + cachedBody + \"]\");\n                    continue;\n                }\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                if (response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n                checkedAt = now;\n                System.out.println(now + \"초 GET \" + response.statusCode() + \" · 문서 [\" + cachedBody + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 받은 요청 \" + requests + \"번\");\n    }\n}\n",
+      "tests": [
+        {
+          "input": "max-age=10 get 0 get 5 get 12",
+          "expected": "0초 GET 200 · 문서 [초안]\n5초 GET 요청 안 함 · 문서 [초안]\n12초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번"
+        },
+        {
+          "input": "max-age=10 get 0 get 10 get 15 get 21",
+          "expected": "0초 GET 200 · 문서 [초안]\n10초 GET 304 · 문서 [초안]\n15초 GET 요청 안 함 · 문서 [초안]\n21초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번"
+        },
+        {
+          "input": "max-age=10 get 0 edit 최종 get 3 get 11",
+          "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종]\n3초 GET 요청 안 함 · 문서 [초안]\n11초 GET 200 · 문서 [최종]\n서버가 받은 요청 2번"
+        },
+        {
+          "input": "max-age=0 get 0 get 1",
+          "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n서버가 받은 요청 2번"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "max-age 동안은 서버에 묻지 말고 쓰는 문제예요.",
+          "target": "text:max-age 동안은 서버에 묻지 말고 쓰세요#1"
+        },
+        {
+          "action": "say",
+          "text": "max-age=10인 문서를 0초, 5초, 12초에 읽는 경우예요.",
+          "target": "text:입력 max-age=10 get 0 get 5 get 12는 0초, 5초, 12초에 문서를 읽어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            85,
+            85
+          ]
+        },
+        {
+          "action": "say",
+          "text": "5초 GET도 304로 서버에 물었어요. 서버가 받은 요청은 3번이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "fresh가 늘 false라서 한 번도 건너뛰지 않아요.",
+          "target": "code:boolean fresh = false;"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: 가진 본문이 있고 확인한 지 maxAge초가 안 지났으면 서버에 묻지 않아요.\n                boolean fresh = false;\n",
+          "after": "            // 가진 본문이 있고, 확인한 뒤 지난 시간(나이)이 maxAge보다 작으면 아직 새것이에요.\n                boolean fresh = cachedBody != null && now - checkedAt < maxAge;\n",
+          "say": "가진 본문이 있고 나이가 maxAge보다 작으면 새것이에요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            85,
+            85
+          ]
+        },
+        {
+          "action": "say",
+          "text": "5초 GET은 요청 안 함이고, 12초 GET만 304로 확인했어요. 요청은 2번이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. cachedBody != null을 빼기 쉬워요. 그러면 0초 첫 GET도 나이 0이라 새것으로 보고 빈 문서를 보여 줘요.",
+          "target": "code:cachedBody != null"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_da64457f-9691-43eb-944c-4a19dad1f01b",
+      "title": "세 가지 Cache-Control을 지키고 연결을 다시 쓰세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 `no-cache get 0 get 1 get 2`로 실행하면 세 GET이 모두 200이고 연결도 3개예요.\n\nno-cache는 저장해도 되지만 쓰기 전에 서버에 확인하라는 뜻이에요. 그래서 두 번째부터는 304여야 해요. no-store는 저장하지 말라는 뜻이라 매번 200이 맞아요.\n\n**알아두세요**\n\n`no-cache`는 이름과 달리 「저장 금지」가 아니에요. 저장하되 쓸 때마다 ETag로 확인하라는 뜻이에요(max-age 0과 같아요). 저장 금지는 `no-store`예요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 세 GET의 상태 코드와 마지막 줄의 요청·본문·연결 수를 보세요.\n2. `고칠 곳(1)`의 `HttpClient client` 줄을 `while` 반복문 위로 옮겨 클라이언트를 한 번만 만드세요.\n3. `고칠 곳(2)`의 `boolean store` 줄을 `cacheControl`이 `no-store`일 때만 false가 되도록 고치세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Scanner;\n\n// 문서 보기 앱이에요. 연결 재사용, ETag 확인, Cache-Control을 모두 지켜야 해요.\nclass Main {\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    static volatile String cacheControl = \"\";\n    static volatile int requests = 0;\n    static volatile int sentBytes = 0;\n    // 서버가 본 TCP 연결: 클라이언트 쪽 포트 → 연결 번호\n    static final Map<Integer, Integer> connections = new LinkedHashMap<>();\n\n    static void serve(HttpExchange exchange) throws IOException {\n        requests++;\n        connections.computeIfAbsent(exchange.getRemoteAddress().getPort(), p -> connections.size() + 1);\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        exchange.getResponseHeaders().set(\"Cache-Control\", cacheControl);\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        // max-age=N, no-cache, no-store 중 하나예요.\n        cacheControl = in.next();\n        int maxAge = cacheControl.startsWith(\"max-age=\") ? Integer.parseInt(cacheControl.substring(\"max-age=\".length())) : 0;\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            String cachedBody = null;\n            String cachedEtag = null;\n            int checkedAt = 0;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                int now = in.nextInt();\n                boolean fresh = cachedBody != null && now - checkedAt < maxAge;\n                if (fresh) {\n                    System.out.println(now + \"초 GET 요청 안 함 · 문서 [\" + cachedBody + \"]\");\n                    continue;\n                }\n                // 고칠 곳(1): 요청마다 새 클라이언트를 만들어요.\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n                // 고칠 곳(2): 이 응답을 저장해도 되는지 정해요.\n                boolean store = !cacheControl.startsWith(\"no-\");\n                if (store && response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n                checkedAt = now;\n                System.out.println(now + \"초 GET \" + response.statusCode() + \" · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 받은 요청 \" + requests + \"번 · 보낸 본문 \" + sentBytes + \"바이트 · 연결 수 \" + connections.size());\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Scanner;\n\n// 문서 보기 앱이에요. 연결 재사용, ETag 확인, Cache-Control을 모두 지켜야 해요.\nclass Main {\n    static volatile String doc = \"초안\";\n    static volatile int version = 1;\n    static volatile String cacheControl = \"\";\n    static volatile int requests = 0;\n    static volatile int sentBytes = 0;\n    // 서버가 본 TCP 연결: 클라이언트 쪽 포트 → 연결 번호\n    static final Map<Integer, Integer> connections = new LinkedHashMap<>();\n\n    static void serve(HttpExchange exchange) throws IOException {\n        requests++;\n        connections.computeIfAbsent(exchange.getRemoteAddress().getPort(), p -> connections.size() + 1);\n        String etag = \"\\\"v\" + version + \"\\\"\";\n        exchange.getResponseHeaders().set(\"ETag\", etag);\n        exchange.getResponseHeaders().set(\"Cache-Control\", cacheControl);\n        if (etag.equals(exchange.getRequestHeaders().getFirst(\"If-None-Match\"))) {\n            exchange.sendResponseHeaders(304, -1);\n            exchange.close();\n            return;\n        }\n        byte[] body = doc.getBytes(StandardCharsets.UTF_8);\n        sentBytes += body.length;\n        exchange.sendResponseHeaders(200, body.length);\n        exchange.getResponseBody().write(body);\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        // max-age=N, no-cache, no-store 중 하나예요.\n        cacheControl = in.next();\n        int maxAge = cacheControl.startsWith(\"max-age=\") ? Integer.parseInt(cacheControl.substring(\"max-age=\".length())) : 0;\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/doc\", Main::serve);\n        server.start();\n        // try-finally: 요청 중에 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            // 클라이언트는 하나만 만들어 연결을 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            String cachedBody = null;\n            String cachedEtag = null;\n            int checkedAt = 0;\n            while (in.hasNext()) {\n                String command = in.next();\n                if (command.equals(\"edit\")) {\n                    doc = in.next();\n                    version++;\n                    System.out.println(\"수정 [\" + doc + \"]\");\n                    continue;\n                }\n                int now = in.nextInt();\n                boolean fresh = cachedBody != null && now - checkedAt < maxAge;\n                if (fresh) {\n                    System.out.println(now + \"초 GET 요청 안 함 · 문서 [\" + cachedBody + \"]\");\n                    continue;\n                }\n                    HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                if (cachedEtag != null) {\n                    request.header(\"If-None-Match\", cachedEtag);\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                String shown = response.statusCode() == 304 ? cachedBody : response.body();\n                // no-store만 저장 금지예요. no-cache는 저장하되 쓸 때마다 서버에 확인(304)하라는 뜻이에요.\n                boolean store = !cacheControl.equals(\"no-store\");\n                if (store && response.statusCode() == 200) {\n                    cachedBody = response.body();\n                    cachedEtag = response.headers().firstValue(\"ETag\").orElse(null);\n                }\n                checkedAt = now;\n                System.out.println(now + \"초 GET \" + response.statusCode() + \" · 문서 [\" + shown + \"]\");\n            }\n        } finally {\n            server.stop(0);\n        }\n        System.out.println(\"서버가 받은 요청 \" + requests + \"번 · 보낸 본문 \" + sentBytes + \"바이트 · 연결 수 \" + connections.size());\n    }\n}\n",
+      "tests": [
+        {
+          "input": "no-cache get 0 get 1 get 2",
+          "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 304 · 문서 [초안]\n2초 GET 304 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 6바이트 · 연결 수 1"
+        },
+        {
+          "input": "no-store get 0 get 1 get 2",
+          "expected": "0초 GET 200 · 문서 [초안]\n1초 GET 200 · 문서 [초안]\n2초 GET 200 · 문서 [초안]\n서버가 받은 요청 3번 · 보낸 본문 18바이트 · 연결 수 1"
+        },
+        {
+          "input": "max-age=5 get 0 get 3 edit 최종본 get 4 get 6",
+          "expected": "0초 GET 200 · 문서 [초안]\n3초 GET 요청 안 함 · 문서 [초안]\n수정 [최종본]\n4초 GET 요청 안 함 · 문서 [초안]\n6초 GET 200 · 문서 [최종본]\n서버가 받은 요청 2번 · 보낸 본문 15바이트 · 연결 수 1"
+        },
+        {
+          "input": "no-cache get 0 edit 최종본 get 1 get 2",
+          "expected": "0초 GET 200 · 문서 [초안]\n수정 [최종본]\n1초 GET 200 · 문서 [최종본]\n2초 GET 304 · 문서 [최종본]\n서버가 받은 요청 3번 · 보낸 본문 15바이트 · 연결 수 1"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "세 가지 Cache-Control을 지키고 연결을 다시 쓰는 문제예요.",
+          "target": "text:세 가지 Cache-Control을 지키고 연결을 다시 쓰세요#1"
+        },
+        {
+          "action": "say",
+          "text": "no-cache 문서를 0초, 1초, 2초에 읽는 경우예요.",
+          "target": "text:입력 no-cache get 0 get 1 get 2로 실행하면 세 GET이 모두 200이고 연결도 3개예요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        {
+          "action": "say",
+          "text": "세 GET이 모두 200이에요. 본문은 18바이트를 보냈고 연결은 3개예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "먼저 연결이요. 요청마다 새 클라이언트를 만들고 있어요.",
+          "target": "code:HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();"
+        },
+        {
+          "action": "patch_code",
+          "before": "        URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            String cachedBody = null;\n",
+          "after": "        URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/doc\");\n            // 클라이언트는 하나만 만들어 연결을 다시 써요.\n            HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n            String cachedBody = null;\n",
+          "say": "반복문 위에서 클라이언트를 한 번 만들어요."
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳(1): 요청마다 새 클라이언트를 만들어요.\n                HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();\n",
+          "after": "",
+          "say": "반복문 안의 클라이언트 줄은 지워요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 수가 1이 됐어요. 그런데 아직 세 GET이 모두 200이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "no로 시작하면 저장하지 않아서 no-cache 응답도 버리고 있어요.",
+          "target": "code:boolean store = !cacheControl.startsWith(\"no-\");"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳(2): 이 응답을 저장해도 되는지 정해요.\n                boolean store = !cacheControl.startsWith(\"no-\");\n",
+          "after": "            // no-store만 저장 금지예요. no-cache는 저장하되 쓸 때마다 서버에 확인(304)하라는 뜻이에요.\n                boolean store = !cacheControl.equals(\"no-store\");\n",
+          "say": "no-store일 때만 저장하지 않아요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 1초와 2초 GET이 304예요. 본문은 6바이트만 보냈어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. no-cache를 저장 금지로 읽기 쉬워요. 그러면 확인만 하면 될 본문을 매번 다시 받아요.",
+          "target": "text:no-cache는 이름과 달리 「저장 금지」가 아니에요."
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}
