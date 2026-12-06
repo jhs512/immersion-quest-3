@@ -1,0 +1,623 @@
+{
+  "schema_version": 2,
+  "id": "lsn_672c82f5-f87b-443d-943a-27381434bba0",
+  "revision": "sql-engine-differences-1",
+  "title": "같은 SQL, 다른 엔진 · MySQL과 PostgreSQL이 다르게 답해요",
+  "description": "같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해 같은 일을 해요. 두 엔진의 줄이 갈리는 곳을 찾아 코드에서 규칙을 명시해요.",
+  "objectives": [
+    "같은 SQL·JDBC 코드가 MySQL과 PostgreSQL에서 다른 답을 내는 지점(문자열 비교, 생성 키, 오류 코드, 경고, 격리 기본값)을 실제 두 엔진의 출력으로 비교해요.",
+    "엔진의 기본값에 기대지 않고 코드에서 규칙을 명시해 두 엔진이 같은 결과를 내게 해요."
+  ],
+  "sources": [
+    "https://dev.mysql.com/doc/refman/8.4/en/charset-collation-names.html",
+    "https://dev.mysql.com/doc/connector-j/en/connector-j-usagenotes-last-insert-id.html",
+    "https://www.postgresql.org/docs/18/errcodes-appendix.html",
+    "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_b5cadb1d-197f-4285-b2df-b498d4af4ae2",
+      "title": "두 엔진에 같은 코드를 보내요",
+      "objectives": [
+        "같은 코드가 두 엔진에서 다른 답을 내는 지점을 찾아 코드에서 규칙을 명시해요."
+      ],
+      "units": [
+        {
+          "id": "unt_c3259db9-1657-4e67-8de3-4c6743ef7daf",
+          "title": "값을 비교하고 번호를 받아요",
+          "objectives": [
+            "문자열 비교와 생성 키가 엔진·드라이버마다 다르게 동작하는 것을 보고 맞춰요."
+          ],
+          "premise": "같은 Main.java가 MySQL과 PostgreSQL에 차례로 접속해요. 줄 앞의 엔진 이름이 어느 엔진의 결과인지 알려 줘요.",
+          "steps": [
+            {
+              "id": "stp_d166acc9-a9ef-4c4b-96f2-a6becbb760a4",
+              "objectives": [
+                "같은 = 비교도 엔진의 기본 비교 규칙(콜레이션)에 따라 대소문자를 다르게 다룬다는 것을 실행 결과로 확인해요."
+              ]
+            },
+            {
+              "id": "stp_ceba07bb-dc20-4e8b-8bf5-638c4cb728ea",
+              "objectives": [
+                "자동 증가 번호는 INSERT를 실행할 때 생성 키를 요청해야 JDBC로 돌려받는다는 것을 확인해요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_a9fea5f2-7020-484a-bd66-4142ac200d31",
+          "title": "오류와 경고를 읽어요",
+          "objectives": [
+            "같은 실패를 엔진마다 다른 코드·경고로 알려 주는 것을 보고 같은 처리로 묶어요."
+          ],
+          "premise": "두 엔진에 같은 입력을 보내고, 엔진이 거절하면 SQLSTATE를 출력해요.",
+          "steps": [
+            {
+              "id": "stp_39cd9425-4f4c-4b85-977f-cbcf86c36864",
+              "objectives": [
+                "같은 제약 위반도 엔진마다 SQLSTATE 코드가 다르고, 앞 두 글자(분류)로 묶어 처리할 수 있다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_5d5b7b39-be83-496c-b19c-9b1b979c743f",
+              "objectives": [
+                "MySQL은 일부 잘못된 계산을 오류 대신 경고(SQLWarning)와 NULL로 넘긴다는 것을 보고, 경고를 읽어 처리해요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_3b15356c-ba87-464d-9f2c-ebbe36f80165",
+          "title": "기본값에 기대지 않아요",
+          "objectives": [
+            "격리 수준의 기본값 차이를 보고, 앞의 차이를 한 가입 흐름에 함께 적용해요."
+          ],
+          "premise": "엔진의 기본값은 다를 수 있어요. 필요한 규칙은 코드에 적어요.",
+          "steps": [
+            {
+              "id": "stp_02fcb916-26a4-4ddf-99bb-492c8bffed93",
+              "objectives": [
+                "격리 수준의 기본값이 MySQL(REPEATABLE READ)과 PostgreSQL(READ COMMITTED)에서 달라, 기본값에 기대면 결과가 갈린다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_070a6ca8-598a-4d66-a4bb-cace0b8e5724",
+              "objectives": [
+                "생성 키 요청과 SQLSTATE 분류를 한 가입 흐름에 함께 적용해 두 엔진이 같은 결과를 내게 해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_d166acc9-a9ef-4c4b-96f2-a6becbb760a4",
+      "title": "두 엔진이 대소문자를 가리지 않고 같은 수를 세게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해요.\n\n표에는 Kim, kim, KIM, Lee 네 행이 있어요. 입력한 아이디와 같은 회원을 세요.\n\n로그인 아이디는 대소문자를 가리지 않기로 했어요. 그래서 kim을 넣으면 두 엔진 모두 3명이 나와야 해요.\n\n**알아두세요**\n\nMySQL 8.4의 기본 비교 규칙(콜레이션, utf8mb4_0900_ai_ci)은 대소문자를 가리지 않아요. PostgreSQL은 글자를 그대로 비교해요. 두 엔진에서 같은 규칙을 쓰려면 비교하는 양쪽을 `LOWER()`로 똑같이 바꿔요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 엔진의 줄을 비교하세요.\n2. `WHERE name = ?`를 `WHERE LOWER(name) = LOWER(?)`로 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 실험용 member 표만 지우고 같은 네 행으로 다시 만들어요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(name VARCHAR(20))\");\n            s.execute(\"INSERT INTO member VALUES ('Kim'), ('kim'), ('KIM'), ('Lee')\");\n        }\n    }\n\n    // 입력한 아이디와 같은 회원이 몇 명인지 세요.\n    static String run(Connection c, String engine, String id) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                \"SELECT COUNT(*) FROM member WHERE name = ?\")) {\n            p.setString(1, id);\n            try (ResultSet r = p.executeQuery()) {\n                r.next();\n                return \"같은 아이디 \" + r.getInt(1) + \"명\";\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 실험용 member 표만 지우고 같은 네 행으로 다시 만들어요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(name VARCHAR(20))\");\n            s.execute(\"INSERT INTO member VALUES ('Kim'), ('kim'), ('KIM'), ('Lee')\");\n        }\n    }\n\n    // 입력한 아이디와 같은 회원이 몇 명인지 세요.\n    static String run(Connection c, String engine, String id) throws SQLException {\n        try (PreparedStatement p = c.prepareStatement(\n                // 두 엔진 모두 소문자로 바꿔 비교해요. 엔진의 기본 비교 규칙에 기대지 않아요.\n                \"SELECT COUNT(*) FROM member WHERE LOWER(name) = LOWER(?)\")) {\n            p.setString(1, id);\n            try (ResultSet r = p.executeQuery()) {\n                r.next();\n                return \"같은 아이디 \" + r.getInt(1) + \"명\";\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "kim",
+          "expected": "MySQL 같은 아이디 3명\nPostgreSQL 같은 아이디 3명"
+        },
+        {
+          "input": "LEE",
+          "expected": "MySQL 같은 아이디 1명\nPostgreSQL 같은 아이디 1명"
+        },
+        {
+          "input": "park",
+          "expected": "MySQL 같은 아이디 0명\nPostgreSQL 같은 아이디 0명"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 같은 SQL이 엔진마다 다르게 답하는 곳을 찾아요."
+        },
+        {
+          "action": "say",
+          "text": "한 코드가 두 엔진에 차례로 접속해요. 줄이 갈리면 원인이 된 기본값을 찾아 코드에서 규칙을 정해요."
+        },
+        {
+          "action": "say",
+          "text": "같은 SQL을 두 엔진에 보내 회원 수를 세는 문제예요.",
+          "target": "text:두 엔진이 대소문자를 가리지 않고 같은 수를 세게 하세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "kim을 넣었는데 MySQL은 3명, PostgreSQL은 1명이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "MySQL의 기본 비교는 대소문자를 가리지 않거든요.",
+          "target": "text:MySQL 8.4의 기본 비교 규칙"
+        },
+        {
+          "action": "say",
+          "text": "그럼 PostgreSQL의 ILIKE를 써 볼까요?",
+          "target": "code:WHERE name = ?"
+        },
+        {
+          "action": "patch_code",
+          "before": "\"SELECT COUNT(*) FROM member WHERE name = ?\")) {",
+          "after": "\"SELECT COUNT(*) FROM member WHERE name ILIKE ?\")) {",
+          "say": "PostgreSQL에서 대소문자를 무시하는 ILIKE로 바꿔요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. ILIKE는 PostgreSQL에만 있어요. MySQL은 문법 오류예요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "\"SELECT COUNT(*) FROM member WHERE name ILIKE ?\")) {",
+          "after": "// 두 엔진 모두 소문자로 바꿔 비교해요. 엔진의 기본 비교 규칙에 기대지 않아요.\n                \"SELECT COUNT(*) FROM member WHERE LOWER(name) = LOWER(?)\")) {",
+          "say": "양쪽을 LOWER로 바꿔 두 엔진이 같은 규칙으로 비교하게 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 두 엔진 모두 같은 아이디 3명이에요.",
+          "target": "output"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  mysql:\n    image: mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69\n    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}\n    tmpfs: [/var/lib/mysql]\n    ports: [\"127.0.0.1::3306\"]\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uroot\", \"-plab\"]\n      interval: 1s\n      timeout: 3s\n      retries: 90\n  postgres:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: 두 DB 엔진을 띄우고, 같은 Main.java가 두 엔진에 차례로 접속해요.\nset -e\ndocker compose up -d --wait mysql postgres >/dev/null 2>&1\nexport MQ3_MYSQL_URL=\"jdbc:mysql://$(docker compose port mysql 3306)/lab\"\nexport MQ3_PG_URL=\"jdbc:postgresql://$(docker compose port postgres 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "mysql-connector-j",
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69",
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_ceba07bb-dc20-4e8b-8bf5-638c4cb728ea",
+      "title": "두 엔진에서 새 회원이 받은 번호를 받아 오세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해요.\n\n입력은 먼저 가입한 회원 수와 새 회원 이름이에요. 새 회원을 넣은 바로 뒤에 다른 회원이 한 명 더 가입해요.\n\n새 회원이 받은 번호를 두 엔진 모두에서 출력해야 해요. 자동 번호 문법은 엔진마다 달라 준비 코드가 골라 줘요.\n\n**알아두세요**\n\nJDBC는 생성 키(getGeneratedKeys)를 미리 요청한 INSERT에서만 돌려줘요. `prepareStatement`의 두 번째 인수로 `Statement.RETURN_GENERATED_KEYS`를 넘기세요. 요청하지 않으면 MySQL 드라이버는 오류를 내고, PostgreSQL 드라이버는 빈 결과를 줘요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 엔진의 줄을 비교하세요.\n2. `prepareStatement`에 두 번째 인수 `Statement.RETURN_GENERATED_KEYS`를 넘기세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 번호를 자동으로 매기는 문법은 엔진마다 달라서, 준비 코드가 엔진별로 골라요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        String id = engine.equals(\"MySQL\") ? \"INT AUTO_INCREMENT\" : \"INT GENERATED ALWAYS AS IDENTITY\";\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(id \" + id + \" PRIMARY KEY, name VARCHAR(20))\");\n        }\n    }\n\n    // 입력: 먼저 가입한 회원 수와 새 회원 이름. 새 회원이 받은 번호를 알려 줘요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        String[] parts = input.split(\" \");\n        try (Statement s = c.createStatement()) {\n            for (int i = 0; i < Integer.parseInt(parts[0]); i++) {\n                s.executeUpdate(\"INSERT INTO member(name) VALUES ('먼저 온 회원')\");\n            }\n        }\n        try (PreparedStatement p = c.prepareStatement(\n                \"INSERT INTO member(name) VALUES (?)\")) {\n            p.setString(1, parts[1]);\n            p.executeUpdate();\n            // 바로 뒤에 다른 회원이 가입해요.\n            try (Statement s = c.createStatement()) {\n                s.executeUpdate(\"INSERT INTO member(name) VALUES ('다음 회원')\");\n            }\n            // DB가 방금 내 행에 붙인 번호를 받아요.\n            try (ResultSet keys = p.getGeneratedKeys()) {\n                if (!keys.next()) {\n                    return \"받은 번호 없음\";\n                }\n                return parts[1] + \" 번호 \" + keys.getLong(1);\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 번호를 자동으로 매기는 문법은 엔진마다 달라서, 준비 코드가 엔진별로 골라요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        String id = engine.equals(\"MySQL\") ? \"INT AUTO_INCREMENT\" : \"INT GENERATED ALWAYS AS IDENTITY\";\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(id \" + id + \" PRIMARY KEY, name VARCHAR(20))\");\n        }\n    }\n\n    // 입력: 먼저 가입한 회원 수와 새 회원 이름. 새 회원이 받은 번호를 알려 줘요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        String[] parts = input.split(\" \");\n        try (Statement s = c.createStatement()) {\n            for (int i = 0; i < Integer.parseInt(parts[0]); i++) {\n                s.executeUpdate(\"INSERT INTO member(name) VALUES ('먼저 온 회원')\");\n            }\n        }\n        try (PreparedStatement p = c.prepareStatement(\n                // 생성 키를 돌려 달라고 미리 말해 둬요.\n                \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            p.setString(1, parts[1]);\n            p.executeUpdate();\n            // 바로 뒤에 다른 회원이 가입해요.\n            try (Statement s = c.createStatement()) {\n                s.executeUpdate(\"INSERT INTO member(name) VALUES ('다음 회원')\");\n            }\n            // DB가 방금 내 행에 붙인 번호를 받아요.\n            try (ResultSet keys = p.getGeneratedKeys()) {\n                if (!keys.next()) {\n                    return \"받은 번호 없음\";\n                }\n                return parts[1] + \" 번호 \" + keys.getLong(1);\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "3 park",
+          "expected": "MySQL park 번호 4\nPostgreSQL park 번호 4"
+        },
+        {
+          "input": "0 lee",
+          "expected": "MySQL lee 번호 1\nPostgreSQL lee 번호 1"
+        },
+        {
+          "input": "5 choi",
+          "expected": "MySQL choi 번호 6\nPostgreSQL choi 번호 6"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "새 회원이 받은 번호를 두 엔진에서 받아 오는 문제예요.",
+          "target": "text:두 엔진에서 새 회원이 받은 번호를 받아 오세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "MySQL은 오류, PostgreSQL은 받은 번호 없음이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "두 엔진 모두 번호를 요청하지 않아서예요.",
+          "target": "text:JDBC는 생성 키(getGeneratedKeys)를 미리 요청한 INSERT에서만 돌려줘요."
+        },
+        {
+          "action": "say",
+          "text": "드라이버마다 반응만 달랐던 거예요.",
+          "target": "code:p.getGeneratedKeys()"
+        },
+        {
+          "action": "patch_code",
+          "before": "\"INSERT INTO member(name) VALUES (?)\")) {",
+          "after": "// 생성 키를 돌려 달라고 미리 말해 둬요.\n                \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {",
+          "say": "INSERT를 준비할 때 생성 키를 요청해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 두 엔진 모두 park 번호 4가 나와요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "바로 뒤 가입자의 번호 5가 아니라 내 번호예요.",
+          "target": "code:INSERT INTO member(name) VALUES ('다음 회원')"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 생성 키 열 이름은 엔진마다 달라요. 첫 열로 읽어요.",
+          "target": "code:keys.getLong(1)"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  mysql:\n    image: mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69\n    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}\n    tmpfs: [/var/lib/mysql]\n    ports: [\"127.0.0.1::3306\"]\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uroot\", \"-plab\"]\n      interval: 1s\n      timeout: 3s\n      retries: 90\n  postgres:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: 두 DB 엔진을 띄우고, 같은 Main.java가 두 엔진에 차례로 접속해요.\nset -e\ndocker compose up -d --wait mysql postgres >/dev/null 2>&1\nexport MQ3_MYSQL_URL=\"jdbc:mysql://$(docker compose port mysql 3306)/lab\"\nexport MQ3_PG_URL=\"jdbc:postgresql://$(docker compose port postgres 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "mysql-connector-j",
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69",
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_39cd9425-4f4c-4b85-977f-cbcf86c36864",
+      "title": "두 엔진의 중복 오류를 같은 거절로 처리하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해요.\n\n입력한 이름들을 차례로 저장해요. 이미 있는 이름은 UNIQUE 제약에 걸려요.\n\n제약에 걸린 이름은 「거절」로 적고 다음 이름으로 넘어가야 해요. 다른 오류는 숨기지 않아요.\n\n**알아두세요**\n\nSQLSTATE는 SQL 표준 오류 코드예요. 앞 두 글자가 분류이고 23은 제약 위반이에요. 중복 이름에 PostgreSQL은 23505를, MySQL은 23000을 보내요. 22001(값이 너무 김)처럼 다른 분류의 오류는 그대로 올려요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 엔진의 줄을 비교하세요.\n2. `\"23505\".equals(e.getSQLState())`를 `e.getSQLState().startsWith(\"23\")`으로 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 이름이 겹치면 안 되는(UNIQUE) 실험용 member 표예요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(name VARCHAR(20) UNIQUE)\");\n        }\n    }\n\n    // 입력한 이름들을 차례로 저장하고, 규칙에 어긋난 이름은 거절해요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        List<String> results = new ArrayList<>();\n        for (String name : input.split(\" \")) {\n            try (PreparedStatement p = c.prepareStatement(\"INSERT INTO member(name) VALUES (?)\")) {\n                p.setString(1, name);\n                p.executeUpdate();\n                results.add(\"저장 \" + name);\n            } catch (SQLException e) {\n                // 제약 위반이면 이 이름만 거절하고 다음 이름으로 넘어가요. 다른 오류는 그대로 올려요.\n                if (\"23505\".equals(e.getSQLState())) {\n                    results.add(\"거절 \" + name);\n                } else {\n                    throw e;\n                }\n            }\n        }\n        return String.join(\", \", results);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 이름이 겹치면 안 되는(UNIQUE) 실험용 member 표예요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(name VARCHAR(20) UNIQUE)\");\n        }\n    }\n\n    // 입력한 이름들을 차례로 저장하고, 규칙에 어긋난 이름은 거절해요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        List<String> results = new ArrayList<>();\n        for (String name : input.split(\" \")) {\n            try (PreparedStatement p = c.prepareStatement(\"INSERT INTO member(name) VALUES (?)\")) {\n                p.setString(1, name);\n                p.executeUpdate();\n                results.add(\"저장 \" + name);\n            } catch (SQLException e) {\n                // 제약 위반이면 이 이름만 거절하고 다음 이름으로 넘어가요. 다른 오류는 그대로 올려요.\n                // SQLSTATE의 앞 두 글자 23은 「제약 위반」 분류예요. 두 엔진이 같이 써요.\n                if (e.getSQLState().startsWith(\"23\")) {\n                    results.add(\"거절 \" + name);\n                } else {\n                    throw e;\n                }\n            }\n        }\n        return String.join(\", \", results);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "park lee park",
+          "expected": "MySQL 저장 park, 저장 lee, 거절 park\nPostgreSQL 저장 park, 저장 lee, 거절 park"
+        },
+        {
+          "input": "kim kim kim",
+          "expected": "MySQL 저장 kim, 거절 kim, 거절 kim\nPostgreSQL 저장 kim, 거절 kim, 거절 kim"
+        },
+        {
+          "input": "park abcdefghijklmnopqrstuvwxyz",
+          "expected": "MySQL 오류 22001\nPostgreSQL 오류 22001"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "중복 이름을 두 엔진에서 똑같이 거절하는 문제예요.",
+          "target": "text:두 엔진의 중복 오류를 같은 거절로 처리하세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "PostgreSQL은 거절 park인데, MySQL은 오류 23000이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "코드가 PostgreSQL의 23505만 보고 있거든요.",
+          "target": "code:\"23505\".equals(e.getSQLState())"
+        },
+        {
+          "action": "say",
+          "text": "앞 두 글자 23은 두 엔진 모두 제약 위반이에요.",
+          "target": "text:앞 두 글자가 분류이고 23은 제약 위반이에요."
+        },
+        {
+          "action": "patch_code",
+          "before": "if (\"23505\".equals(e.getSQLState())) {",
+          "after": "// SQLSTATE의 앞 두 글자 23은 「제약 위반」 분류예요. 두 엔진이 같이 써요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "say": "오류 코드의 분류 23으로 묶어 검사해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 두 엔진 모두 저장, 저장, 거절 순서예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 모든 오류를 거절로 바꾸면 너무 긴 이름도 숨겨져요.",
+          "target": "code:throw e;"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  mysql:\n    image: mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69\n    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}\n    tmpfs: [/var/lib/mysql]\n    ports: [\"127.0.0.1::3306\"]\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uroot\", \"-plab\"]\n      interval: 1s\n      timeout: 3s\n      retries: 90\n  postgres:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: 두 DB 엔진을 띄우고, 같은 Main.java가 두 엔진에 차례로 접속해요.\nset -e\ndocker compose up -d --wait mysql postgres >/dev/null 2>&1\nexport MQ3_MYSQL_URL=\"jdbc:mysql://$(docker compose port mysql 3306)/lab\"\nexport MQ3_PG_URL=\"jdbc:postgresql://$(docker compose port postgres 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "mysql-connector-j",
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69",
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_5d5b7b39-be83-496c-b19c-9b1b979c743f",
+      "title": "MySQL이 경고로 넘긴 0 나누기를 오류로 멈추세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해요.\n\n합계를 수량으로 나눈 단가를 DB가 계산해요. 수량이 0이면 단가를 낼 수 없어요.\n\n수량이 0일 때 두 엔진 모두 단가 대신 오류를 내야 해요.\n\n**알아두세요**\n\nPostgreSQL은 0으로 나누면 오류(22012)를 내요. MySQL은 결과를 NULL로 돌려주고 경고만 남겨요. `getInt`는 NULL을 0으로 읽어서 단가 0처럼 보여요. 경고는 `p.getWarnings()`로 읽어요. `SQLWarning`도 `SQLException`이라 그대로 던질 수 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 엔진의 줄을 비교하세요.\n2. `int price = r.getInt(1);` 다음 줄에 `if (p.getWarnings() != null) throw p.getWarnings();`를 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 이 스텝은 표 없이 계산만 해요.\n    static void prepare(Connection c, String engine) throws SQLException {\n    }\n\n    // 입력: 합계와 수량. DB가 나눈 단가를 받아요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        String[] n = input.split(\" \");\n        try (PreparedStatement p = c.prepareStatement(\"SELECT ? / ?\")) {\n            p.setInt(1, Integer.parseInt(n[0]));\n            p.setInt(2, Integer.parseInt(n[1]));\n            try (ResultSet r = p.executeQuery()) {\n                r.next();\n                int price = r.getInt(1);\n                return \"단가 \" + price;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 이 스텝은 표 없이 계산만 해요.\n    static void prepare(Connection c, String engine) throws SQLException {\n    }\n\n    // 입력: 합계와 수량. DB가 나눈 단가를 받아요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        String[] n = input.split(\" \");\n        try (PreparedStatement p = c.prepareStatement(\"SELECT ? / ?\")) {\n            p.setInt(1, Integer.parseInt(n[0]));\n            p.setInt(2, Integer.parseInt(n[1]));\n            try (ResultSet r = p.executeQuery()) {\n                r.next();\n                int price = r.getInt(1);\n                // MySQL은 0으로 나누면 오류 대신 경고를 남기고 NULL을 돌려줘요.\n                // 경고(SQLWarning)는 문장에 붙어요. 있으면 오류처럼 던져요.\n                if (p.getWarnings() != null) throw p.getWarnings();\n                return \"단가 \" + price;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "90 0",
+          "expected": "MySQL 오류 22012\nPostgreSQL 오류 22012"
+        },
+        {
+          "input": "100 4",
+          "expected": "MySQL 단가 25\nPostgreSQL 단가 25"
+        },
+        {
+          "input": "0 0",
+          "expected": "MySQL 오류 22012\nPostgreSQL 오류 22012"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "수량이 0일 때 두 엔진 모두 멈추게 하는 문제예요.",
+          "target": "text:MySQL이 경고로 넘긴 0 나누기를 오류로 멈추세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "PostgreSQL은 오류 22012인데, MySQL은 단가 0이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "MySQL은 NULL과 경고만 남겼고, getInt가 0으로 읽었어요.",
+          "target": "code:int price = r.getInt(1);"
+        },
+        {
+          "action": "patch_code",
+          "before": "                int price = r.getInt(1);\n",
+          "after": "                int price = r.getInt(1);\n                // MySQL은 0으로 나누면 오류 대신 경고를 남기고 NULL을 돌려줘요.\n                // 경고(SQLWarning)는 문장에 붙어요. 있으면 오류처럼 던져요.\n                if (p.getWarnings() != null) throw p.getWarnings();\n",
+          "say": "문장 p에 경고가 있으면 오류처럼 던져요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 MySQL도 오류 22012예요. 경고의 코드도 같았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 경고는 ResultSet이 아니라 문장 p에서 읽어요.",
+          "target": "code:if (p.getWarnings() != null)"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  mysql:\n    image: mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69\n    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}\n    tmpfs: [/var/lib/mysql]\n    ports: [\"127.0.0.1::3306\"]\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uroot\", \"-plab\"]\n      interval: 1s\n      timeout: 3s\n      retries: 90\n  postgres:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: 두 DB 엔진을 띄우고, 같은 Main.java가 두 엔진에 차례로 접속해요.\nset -e\ndocker compose up -d --wait mysql postgres >/dev/null 2>&1\nexport MQ3_MYSQL_URL=\"jdbc:mysql://$(docker compose port mysql 3306)/lab\"\nexport MQ3_PG_URL=\"jdbc:postgresql://$(docker compose port postgres 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "mysql-connector-j",
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69",
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_02fcb916-26a4-4ddf-99bb-492c8bffed93",
+      "title": "두 엔진의 격리 수준을 직접 정해 같은 잔액을 다시 읽으세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해요.\n\n한 트랜잭션에서 잔액을 읽고, 그 사이 다른 연결이 잔액을 바꿔 확정한 뒤, 다시 읽어요.\n\n한 트랜잭션 안에서는 두 엔진 모두 두 조회가 같은 잔액이어야 해요.\n\n**알아두세요**\n\n격리 수준의 기본값은 MySQL이 REPEATABLE READ, PostgreSQL이 READ COMMITTED예요. `setTransactionIsolation`으로 트랜잭션을 시작하기 전에 직접 정하세요. 격리 수준의 뜻은 격리·잠금 수업에서 다뤘어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 엔진의 줄을 비교하세요.\n2. `c.setAutoCommit(false);` 앞 줄에 `c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);`를 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 실험용 account 표만 지우고 잔액 100인 행 하나로 다시 만들어요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS account\");\n            s.execute(\"CREATE TABLE account(id INT PRIMARY KEY, balance INT)\");\n            s.execute(\"INSERT INTO account VALUES (1, 100)\");\n        }\n    }\n\n    static int balance(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT balance FROM account WHERE id = 1\")) {\n            r.next();\n            return r.getInt(1);\n        }\n    }\n\n    // 입력: 다른 연결이 바꿀 잔액. 한 트랜잭션에서 잔액을 두 번 읽어요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        try (Connection other = open(engine)) {\n            c.setAutoCommit(false);\n            int first = balance(c);\n            // 그 사이 다른 연결이 잔액을 바꾸고 바로 확정해요.\n            other.createStatement().executeUpdate(\"UPDATE account SET balance = \" + input + \" WHERE id = 1\");\n            int again = balance(c);\n            c.commit();\n            return \"첫 조회 \" + first + \", 다시 조회 \" + again;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 실험용 account 표만 지우고 잔액 100인 행 하나로 다시 만들어요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS account\");\n            s.execute(\"CREATE TABLE account(id INT PRIMARY KEY, balance INT)\");\n            s.execute(\"INSERT INTO account VALUES (1, 100)\");\n        }\n    }\n\n    static int balance(Connection c) throws SQLException {\n        try (ResultSet r = c.createStatement().executeQuery(\"SELECT balance FROM account WHERE id = 1\")) {\n            r.next();\n            return r.getInt(1);\n        }\n    }\n\n    // 입력: 다른 연결이 바꿀 잔액. 한 트랜잭션에서 잔액을 두 번 읽어요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        try (Connection other = open(engine)) {\n            // 기본값에 맡기지 않고, 트랜잭션을 시작하기 전에 격리 수준을 정해요.\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n            c.setAutoCommit(false);\n            int first = balance(c);\n            // 그 사이 다른 연결이 잔액을 바꾸고 바로 확정해요.\n            other.createStatement().executeUpdate(\"UPDATE account SET balance = \" + input + \" WHERE id = 1\");\n            int again = balance(c);\n            c.commit();\n            return \"첫 조회 \" + first + \", 다시 조회 \" + again;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "150",
+          "expected": "MySQL 첫 조회 100, 다시 조회 100\nPostgreSQL 첫 조회 100, 다시 조회 100"
+        },
+        {
+          "input": "80",
+          "expected": "MySQL 첫 조회 100, 다시 조회 100\nPostgreSQL 첫 조회 100, 다시 조회 100"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "한 트랜잭션에서 두 번 읽은 잔액을 비교하는 문제예요.",
+          "target": "text:두 엔진의 격리 수준을 직접 정해 같은 잔액을 다시 읽으세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "MySQL은 100, 100인데 PostgreSQL은 100, 150이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "격리 수준을 정하지 않아 엔진의 기본값을 썼거든요.",
+          "target": "text:격리 수준의 기본값은 MySQL이 REPEATABLE READ"
+        },
+        {
+          "action": "patch_code",
+          "before": "            c.setAutoCommit(false);\n",
+          "after": "            // 기본값에 맡기지 않고, 트랜잭션을 시작하기 전에 격리 수준을 정해요.\n            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);\n            c.setAutoCommit(false);\n",
+          "say": "트랜잭션을 시작하기 전에 격리 수준을 직접 정해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 두 엔진 모두 100을 두 번 읽어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 첫 조회 뒤에 바꾸면 PostgreSQL은 오류를 내요.",
+          "target": "code:c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  mysql:\n    image: mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69\n    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}\n    tmpfs: [/var/lib/mysql]\n    ports: [\"127.0.0.1::3306\"]\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uroot\", \"-plab\"]\n      interval: 1s\n      timeout: 3s\n      retries: 90\n  postgres:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: 두 DB 엔진을 띄우고, 같은 Main.java가 두 엔진에 차례로 접속해요.\nset -e\ndocker compose up -d --wait mysql postgres >/dev/null 2>&1\nexport MQ3_MYSQL_URL=\"jdbc:mysql://$(docker compose port mysql 3306)/lab\"\nexport MQ3_PG_URL=\"jdbc:postgresql://$(docker compose port postgres 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "mysql-connector-j",
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69",
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    },
+    {
+      "id": "stp_070a6ca8-598a-4d66-a4bb-cace0b8e5724",
+      "title": "두 엔진에서 가입 번호와 중복 거절을 함께 처리하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요. 같은 Java 코드가 MySQL과 PostgreSQL에 차례로 접속해요.\n\n도전 문제예요. 입력한 이름을 차례로 가입시켜요. 가입하면 받은 번호를, 이름이 겹치면 거절을 적어요.\n\n두 엔진의 줄이 같아야 해요. 준비 코드에는 앞에서 본 엔진 차이가 두 군데 숨어 있어요.\n\n**알아두세요**\n\n생성 키는 요청한 INSERT에서만 받아요. 제약 위반은 SQLSTATE 앞 두 글자 23으로 묶어요. 거절된 INSERT도 자동 번호를 하나 써요. 그래서 번호에 빈칸이 생겨요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 엔진의 줄을 비교하세요.\n2. MySQL 줄의 오류가 사라지도록 생성 키를 요청하세요.\n3. 두 엔진 모두 겹친 이름을 거절로 적게 오류 검사를 고치세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "docker",
+      "starter_code": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 이름이 겹치면 안 되는 회원 표예요. 자동 번호 문법만 엔진별로 골라요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        String id = engine.equals(\"MySQL\") ? \"INT AUTO_INCREMENT\" : \"INT GENERATED ALWAYS AS IDENTITY\";\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(id \" + id + \" PRIMARY KEY, name VARCHAR(20) UNIQUE)\");\n        }\n    }\n\n    // 입력한 이름을 차례로 가입시켜요. 가입하면 받은 번호를, 이름이 겹치면 거절을 적어요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        List<String> results = new ArrayList<>();\n        for (String name : input.split(\" \")) {\n            try (PreparedStatement p = c.prepareStatement(\n                    \"INSERT INTO member(name) VALUES (?)\")) {\n                p.setString(1, name);\n                p.executeUpdate();\n                try (ResultSet keys = p.getGeneratedKeys()) {\n                    keys.next();\n                    results.add(name + \" \" + keys.getLong(1) + \"번\");\n                }\n            } catch (SQLException e) {\n                if (\"23505\".equals(e.getSQLState())) {\n                    results.add(\"거절 \" + name);\n                } else {\n                    throw e;\n                }\n            }\n        }\n        return String.join(\", \", results);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "solution": "import java.sql.*;\nimport java.util.*;\n\nclass Main {\n    // 같은 Java 코드로 두 엔진에 접속해요. 주소는 lab.sh가 환경 변수로 넘겨요.\n    static Connection open(String engine) throws SQLException {\n        if (engine.equals(\"MySQL\")) {\n            return DriverManager.getConnection(System.getenv(\"MQ3_MYSQL_URL\"), \"root\", \"lab\");\n        }\n        return DriverManager.getConnection(System.getenv(\"MQ3_PG_URL\"), \"postgres\", \"lab\");\n    }\n\n    // 이름이 겹치면 안 되는 회원 표예요. 자동 번호 문법만 엔진별로 골라요.\n    static void prepare(Connection c, String engine) throws SQLException {\n        String id = engine.equals(\"MySQL\") ? \"INT AUTO_INCREMENT\" : \"INT GENERATED ALWAYS AS IDENTITY\";\n        try (Statement s = c.createStatement()) {\n            s.execute(\"DROP TABLE IF EXISTS member\");\n            s.execute(\"CREATE TABLE member(id \" + id + \" PRIMARY KEY, name VARCHAR(20) UNIQUE)\");\n        }\n    }\n\n    // 입력한 이름을 차례로 가입시켜요. 가입하면 받은 번호를, 이름이 겹치면 거절을 적어요.\n    static String run(Connection c, String engine, String input) throws SQLException {\n        List<String> results = new ArrayList<>();\n        for (String name : input.split(\" \")) {\n            try (PreparedStatement p = c.prepareStatement(\n                    // 생성 키를 돌려 달라고 미리 말해 둬요.\n                    \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n                p.setString(1, name);\n                p.executeUpdate();\n                try (ResultSet keys = p.getGeneratedKeys()) {\n                    keys.next();\n                    results.add(name + \" \" + keys.getLong(1) + \"번\");\n                }\n            } catch (SQLException e) {\n                // 23은 두 엔진이 함께 쓰는 「제약 위반」 분류예요.\n                if (e.getSQLState().startsWith(\"23\")) {\n                    results.add(\"거절 \" + name);\n                } else {\n                    throw e;\n                }\n            }\n        }\n        return String.join(\", \", results);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String input = new Scanner(System.in).nextLine().trim();\n        // 두 엔진에 차례로 같은 일을 시키고, 줄 앞에 엔진 이름을 붙여요.\n        for (String engine : List.of(\"MySQL\", \"PostgreSQL\")) {\n            try (Connection c = open(engine)) {\n                prepare(c, engine);\n                System.out.println(engine + \" \" + run(c, engine, input));\n            } catch (SQLException e) {\n                // 엔진이 거절하면 표준 오류 코드(SQLSTATE)를 출력해요.\n                System.out.println(engine + \" 오류 \" + e.getSQLState());\n            }\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "park lee park kim",
+          "expected": "MySQL park 1번, lee 2번, 거절 park, kim 4번\nPostgreSQL park 1번, lee 2번, 거절 park, kim 4번"
+        },
+        {
+          "input": "a b c",
+          "expected": "MySQL a 1번, b 2번, c 3번\nPostgreSQL a 1번, b 2번, c 3번"
+        },
+        {
+          "input": "x x x y",
+          "expected": "MySQL x 1번, 거절 x, 거절 x, y 4번\nPostgreSQL x 1번, 거절 x, 거절 x, y 4번"
+        },
+        {
+          "input": "park abcdefghijklmnopqrstuvwxyz",
+          "expected": "MySQL 오류 22001\nPostgreSQL 오류 22001"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "두 엔진에서 가입 번호와 중복 거절을 함께 처리하는 문제예요.",
+          "target": "text:두 엔진에서 가입 번호와 중복 거절을 함께 처리하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "가입 번호와 중복 거절을 두 엔진에서 맞추는 도전이에요.",
+          "target": "text:두 엔진의 줄이 같아야 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "MySQL은 오류이고, PostgreSQL도 첫 가입에서 멈췄어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "번호를 요청하지 않아 생성 키가 비어 있거든요.",
+          "target": "code:\"INSERT INTO member(name) VALUES (?)\")) {"
+        },
+        {
+          "action": "patch_code",
+          "before": "                    \"INSERT INTO member(name) VALUES (?)\")) {",
+          "after": "                    // 생성 키를 돌려 달라고 미리 말해 둬요.\n                    \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {",
+          "say": "생성 키를 요청해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "PostgreSQL은 맞았는데 MySQL은 오류 23000이에요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "                if (\"23505\".equals(e.getSQLState())) {",
+          "after": "                // 23은 두 엔진이 함께 쓰는 「제약 위반」 분류예요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+          "say": "제약 위반을 분류 23으로 묶어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "두 엔진 모두 park 1번, lee 2번, 거절, kim 4번이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 거절된 가입도 번호 하나를 써 버려요.",
+          "target": "text:거절된 INSERT도 자동 번호를 하나 써요."
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "entry_file": "Main.java",
+      "files": {
+        "compose.yaml": "services:\n  mysql:\n    image: mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69\n    environment: {MYSQL_ROOT_PASSWORD: lab, MYSQL_DATABASE: lab}\n    tmpfs: [/var/lib/mysql]\n    ports: [\"127.0.0.1::3306\"]\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\", \"-uroot\", \"-plab\"]\n      interval: 1s\n      timeout: 3s\n      retries: 90\n  postgres:\n    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5\n    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}\n    tmpfs: [/var/lib/postgresql]\n    ports: [\"127.0.0.1::5432\"]\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-h\", \"127.0.0.1\", \"-U\", \"postgres\", \"-d\", \"lab\"]\n      interval: 1s\n      timeout: 1s\n      retries: 60\n",
+        "lab.sh": "# 제공 실습: 두 DB 엔진을 띄우고, 같은 Main.java가 두 엔진에 차례로 접속해요.\nset -e\ndocker compose up -d --wait mysql postgres >/dev/null 2>&1\nexport MQ3_MYSQL_URL=\"jdbc:mysql://$(docker compose port mysql 3306)/lab\"\nexport MQ3_PG_URL=\"jdbc:postgresql://$(docker compose port postgres 5432)/lab\"\n\"$MQ3_JAVA\" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 --class-path \"$MQ3_CLASSPATH\" Main.java\n"
+      },
+      "libraries": [
+        "mysql-connector-j",
+        "postgresql-jdbc"
+      ],
+      "docker_images": [
+        "mysql:8.4@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69",
+        "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5"
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 두 엔진의 줄이 갈리는 곳을 봐요. 원인이 된 기본값을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요."
+}

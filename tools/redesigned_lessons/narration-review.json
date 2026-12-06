@@ -14805,6 +14805,66 @@
    },
    "findings": []
   },
+  "stp_02fcb916-26a4-4ddf-99bb-492c8bffed93": {
+   "lesson": "sql-engine-differences",
+   "state": "reviewed",
+   "context_sha256": "0e42312fd1f0ff75e25c8bef1c1fb0ee852fa3652184a78aea532dc818df8155",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 첫 조회 뒤에 바꾸면 PostgreSQL은 오류를 내요.": "기록된 오답(첫 조회 뒤에 격리 수준 설정)은 PostgreSQL에서 오류 25001로 거절돼요. MySQL은 다음 트랜잭션에 적용해 오류 없이 넘어가므로 한 엔진만 보고 놓치기 쉬워요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_070a6ca8-598a-4d66-a4bb-cace0b8e5724": {
+   "lesson": "sql-engine-differences",
+   "state": "reviewed",
+   "context_sha256": "6e1f7c34bc1abf2efcd8fb229faf7dcf51c972f1d07d4309a9f97d36ade3eb6a",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 거절된 가입도 번호 하나를 써 버려요.": "실제 두 엔진에서 거절된 park가 3번을 써서 kim이 4번을 받아요. 번호를 가입자 수로 읽는 흔한 오해를 실제 출력으로 짚어요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_39cd9425-4f4c-4b85-977f-cbcf86c36864": {
+   "lesson": "sql-engine-differences",
+   "state": "reviewed",
+   "context_sha256": "de7b97e87be40deb34cb456a0f4633b20dba11143a5ddbdc469cf5f58e16ab2d",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 모든 오류를 거절로 바꾸면 너무 긴 이름도 숨겨져요.": "기록된 오답(모든 SQLException을 거절로 처리)은 22001 입력에서 거절을 출력해 실패해요. 오류를 삼키는 흔한 실수를 짚어요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_5d5b7b39-be83-496c-b19c-9b1b979c743f": {
+   "lesson": "sql-engine-differences",
+   "state": "reviewed",
+   "context_sha256": "46b8498b4ed57888e052e9e4be59265755a44b574a9fe76b406f04d2906006b6",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 경고는 ResultSet이 아니라 문장 p에서 읽어요.": "MySQL 드라이버에서 r.getWarnings()는 null이라 기록된 오답이 단가 0을 그대로 출력해 거절돼요. 경고가 붙는 곳을 헷갈리는 실수예요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_ceba07bb-dc20-4e8b-8bf5-638c4cb728ea": {
+   "lesson": "sql-engine-differences",
+   "state": "reviewed",
+   "context_sha256": "2685839ee85731b1f6feca116317a3fba2b2194e03bc4339b885d06330b6189e",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 생성 키 열 이름은 엔진마다 달라요. 첫 열로 읽어요.": "MySQL 드라이버는 생성 키 열 이름이 GENERATED_KEY라서 getLong(\"id\")가 실패해요. 기록된 오답(열 이름으로 읽기)이 MySQL에서 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_d166acc9-a9ef-4c4b-96f2-a6becbb760a4": {
+   "lesson": "sql-engine-differences",
+   "state": "reviewed",
+   "context_sha256": "d781ce67157b82d608ac11952eed02a2442386918f20611f003dc1408e1c5e59",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. ILIKE는 PostgreSQL에만 있어요. MySQL은 문법 오류예요.": "실제로 ILIKE로 바꿔 실행하면 MySQL 줄이 오류 42000이 되는 것을 해설이 보여 줘요. 한 엔진의 문법만 아는 흔한 실수예요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
   "stp_062e418d-338e-40b8-8924-cafa236a93a9": {
    "lesson": "sql-first",
    "state": "reviewed",
@@ -16209,6 +16269,56 @@
      "status": "fixed"
     }
    ]
+  },
+  "stp_5733d476-cb9e-496a-83fa-cfb52e7a021b": {
+   "lesson": "sql-version-retry",
+   "state": "reviewed",
+   "context_sha256": "0aee72144fd6056ed64c52703c52db283ef730ed4421076a49bda4207b90acfa",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 버전 조건만 붙이면 B와 C는 포기해요.": "해설이 버전 조건만 고친 상태를 실제로 실행해 B와 C가 「포기」하는 출력을 보여 줘요. 기록된 오답(다시 읽기 없음)도 같은 출력으로 거절돼요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_dd371310-898f-4959-9a1c-eb96e040032a": {
+   "lesson": "sql-version-retry",
+   "state": "reviewed",
+   "context_sha256": "c13d97a699651e274c6da208a694e6db312c7bc86e07c8adef385ba2dfedb2e2",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 처음부터 다시 읽으면 충돌 자체가 안 보여요.": "기록된 오답(저장 전마다 다시 읽기)은 첫 시도부터 최신 버전이라 시도 1번으로 끝나 거절돼요. 버전 검사를 무력화하는 흔한 실수예요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_e3ca9c1c-8163-49fe-89ea-4881390a601a": {
+   "lesson": "sql-version-retry",
+   "state": "reviewed",
+   "context_sha256": "9f0acce07fc5908bad215f931c011c20f11d00490a57fb3cd3d1e69e2b43d776",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 충돌은 예외가 아니에요. catch로는 못 잡아요.": "기록된 오답(try/catch SQLException으로 충돌을 잡기)은 예외가 나지 않아 「B 저장했어요」를 출력해 거절돼요. 낙관적 잠금 충돌을 예외로 기대하는 흔한 오해예요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_e99c025e-8041-4ffb-9246-9636fbf633ad": {
+   "lesson": "sql-version-retry",
+   "state": "reviewed",
+   "context_sha256": "4e5ef4ea940529743ee824a16b8311e1bef5cc3a6b8a4df83b2c687a7a702d65",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 저장 직전에 버전을 다시 읽으면 충돌을 놓쳐요.": "기록된 오답(저장 직전에 read(c)로 버전을 다시 읽어 넘기기)은 B가 최신 버전과 맞아 A의 우유를 덮어써 거절돼요. 버전을 「지금 값」으로 착각하는 흔한 실수예요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_fac23fbb-5632-4b18-8b41-13b767a9a3cd": {
+   "lesson": "sql-version-retry",
+   "state": "reviewed",
+   "context_sha256": "14cbf0d08d21c0bcf69a157176b4d707ddf6b5c119c34ff05bbde90cc7239074",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 모든 오류를 다시 시도하면 재고 부족도 세 번 반복해요.": "기록된 오답(모든 SQLException에 continue)은 재고 3, 수량 3 입력에서 23514를 세 번 반복하고 포기해 거절돼요. 재시도 대상을 가리지 않는 흔한 실수예요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
   },
   "stp_1d8dcd15-abe4-4b06-a2e8-99b076356680": {
    "lesson": "sys-buffer-pool",
