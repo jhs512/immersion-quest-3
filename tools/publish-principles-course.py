@@ -1,11 +1,15 @@
 """Publish only the new independent course; never updates an existing different file/tag."""
 import base64
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = 'Molip Quest 3: small Java experiments'
+support_spec = importlib.util.spec_from_file_location('library_set_support', ROOT / 'tools/library_sets/support.py')
+library_sets = importlib.util.module_from_spec(support_spec)
+support_spec.loader.exec_module(library_sets)
 
 
 def gh(path, method='GET', body=None, optional=False):
@@ -29,6 +33,8 @@ def publish(repo, filename, tagged=False):
     assert existing['owner']['login'] == 'jhs512' and existing['description'] == MARKER and not existing['private'], repo
     branch = existing['default_branch']
     raw = (ROOT/'target/principles-course'/filename).read_bytes()
+    # Older apps reject a whole course that names a library set they do not pin.
+    library_sets.require_publishable(filename, raw, gh)
     file = gh(f'repos/{repo}/contents/{filename}', optional=True)
     if file:
         assert base64.b64decode(file['content']) == raw, f'Refusing to overwrite {repo}/{filename}'

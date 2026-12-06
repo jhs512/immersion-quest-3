@@ -1,6 +1,7 @@
 """A course naming a library set waits for a public app release that pins it."""
 import base64
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
@@ -12,7 +13,8 @@ OLD_SOURCE='match name {"h2"=>Some(H2),"postgresql-jdbc"=>Some(POSTGRESQL_JDBC),
 
 
 def fake(release,source):
-    def api(path):
+    def api(path,*args,**kwargs):
+        if path.endswith('/releases/latest'):return dict(release,tag_name='v0.1.0-build.194')
         if '/releases/tags/' in path:return release
         if '/contents/src/library_sets.rs' in path:return {'content':base64.b64encode(source.encode()).decode()}
         raise AssertionError(path)
@@ -47,5 +49,22 @@ class SupportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'installer'):
             support.require_release_supports('windows-only',['h2'],fake(dict(PUBLIC,assets=PUBLIC['assets'][:1]),source))
 
+    def test_shared_publishers_refuse_a_lesson_the_latest_release_cannot_run(self):
+        lesson=json.dumps({'tasks':[{'libraries':['spring-boot-web']}]}).encode()
+        old=fake(PUBLIC,OLD_SOURCE)
+        with self.assertRaisesRegex(ValueError,'does not support library sets: spring-boot-web'):
+            support.require_publishable('lesson.json',lesson,old)
+        self.assertIsNone(support.require_publishable('course.json',lesson,old))
+        self.assertEqual(support.require_publishable('lesson.json',json.dumps({'tasks':[{'libraries':['h2']}]}).encode(),old),'v0.1.0-build.194')
+        self.assertIsNone(support.require_publishable('lesson.json',b'{"tasks":[{}]}',None))
+        # The gate runs before either shared publisher reads or writes the repository: the fake
+        # gh answers only release questions, so any repository call would fail differently.
+        spec=importlib.util.spec_from_file_location('redesigned',Path(__file__).with_name('publish-redesigned-courses.py'))
+        redesigned=importlib.util.module_from_spec(spec);spec.loader.exec_module(redesigned)
+        redesigned.gh=old
+        with self.assertRaisesRegex(ValueError,'does not support'):
+            redesigned.publish_file('jhs512/mq3-lesson-redesigned-x','lesson.json',lesson)
+        principles=Path(__file__).with_name('publish-principles-course.py').read_text(encoding='utf-8')
+        self.assertLess(principles.index('library_sets.require_publishable'),principles.index("gh(f'repos/{repo}/contents/{filename}', optional=True)"))
 
 if __name__=='__main__':unittest.main()

@@ -153,7 +153,7 @@ async fn execute(code: &str, input: &str, checker: Option<&str>, files: &std::co
     // Only app-pinned jars; a stray CLASSPATH from the user's shell is never inherited.
     cmd.env_remove("CLASSPATH");
     let seconds = if classpath.compiled {
-        match compile(directory.path(), code, checker, &classpath.jars).await? {
+        match compile(directory.path(), code, checker, files, &classpath.jars).await? {
             Ok(main) => {
                 spring_launch(&mut cmd, directory.path(), &classpath.jars, &main)?;
                 SPRING_SECONDS
@@ -289,12 +289,13 @@ pub(crate) fn package_name(code: &str) -> Option<String> {
     valid.then(|| name.to_string())
 }
 
-/// Compiles Main.java (and the grading contract) into `.mq-runtime/classes`. `Ok(Err(..))` is a
+/// Compiles Main.java, every prepared `.java` file and the grading contract into `.mq-runtime/classes`. `Ok(Err(..))` is a
 /// compile error to show the learner; the outer `Err` is a broken installation.
 async fn compile(
     directory: &std::path::Path,
     code: &str,
     checker: Option<&str>,
+    files: &std::collections::BTreeMap<String,String>,
     jars: &[PathBuf],
 ) -> Result<Result<String, Execution>, String> {
     let classes = directory.join(".mq-runtime").join("classes");
@@ -310,6 +311,11 @@ async fn compile(
         "-J-Dstdout.encoding=UTF-8", "-J-Dstderr.encoding=UTF-8", "-d",
     ]);
     cmd.arg(&classes).arg("-cp").arg(crate::library_sets::joined(jars)).arg("Main.java");
+    // Prepared sources (`app/Memo.java`) compile with Main, so scanning sees them even when
+    // nothing in Main names them.
+    for name in files.keys().filter(|name| name.ends_with(".java") && *name != "Main.java" && *name != "QuestContract.java") {
+        cmd.arg(name);
+    }
     let main = if let Some(checker) = checker {
         // The contract calls Main.main, so it lives in Main's package.
         let header = package.as_ref().map_or(String::new(), |p| format!("package {p};\n"));

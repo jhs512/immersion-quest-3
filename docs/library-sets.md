@@ -25,13 +25,14 @@ Spring Boot **4.2.0**(2026-11-19 GA). 공식 문서(docs.spring.io/spring-boot/4
 
 컴포넌트 스캔은 디스크의 `.class` 리소스를 읽는다. 소스 실행기(`java Main.java`)는 클래스를 메모리에만 두므로 스캔이 학습자 클래스를 찾지 못한다(탐침 `spring_context_scans_compiled_components`의 대조군). 그래서 `spring-` 묶음이 있으면:
 
-1. 실행마다 새 폴더에 `Main.java`를 쓰고 같은 JDK 25의 `javac --release 25 -parameters -proc:none -d .mq-runtime/classes`로 컴파일한다.
+1. 실행마다 새 폴더에 준비 파일(`task.files`)과 `Main.java`를 쓰고 같은 JDK 25의 `javac --release 25 -parameters -proc:none -d .mq-runtime/classes`로 컴파일한다. 넘기는 소스는 `Main.java`, 준비 파일 중 `.java`로 끝나는 것 전부, 파일 검사용 계약 클래스다(`-sourcepath`는 쓰지 않는다: 아무도 이름을 부르지 않는 `@Component`도 스캔되려면 컴파일돼야 하기 때문).
 2. `java -cp classes:jars -Xmx256m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC <패키지>.Main`으로 실행한다.
 3. 시스템 속성: `server.port=0`, `server.address=127.0.0.1`(루프백 자동 배정, 8080 같은 고정 포트를 쓰지 않음), `spring.main.banner-mode=off`, Boot 로그는 stderr로(채점하는 stdout에는 프로그램이 출력한 것만).
 4. 시간 제한 60초(컴파일 별도 60초). 넘으면 「컨텍스트를 닫았는지」 안내한다.
 
 수업 작성 규칙:
 
+- 클래스를 여러 파일로 나눌 때는 준비 파일에 `app/Memo.java`처럼 패키지 경로대로 두고 `public` 클래스로 쓴다. 준비 파일의 `.java`는 모두 컴파일되고 스캔 대상이다(탐침 `spring_context_compiles_prepared_java_files`). 학습자가 고치는 답안은 `Main.java` 하나다. 소스 실행기 묶음(`h2`, `postgresql-jdbc`, `mysql-connector-j`)은 지금처럼 `Main.java`만 실행하므로 다른 `.java` 준비 파일은 쓰지 않는다.
 - `Main.java` 첫 줄에 `package app;`처럼 패키지를 둔다. 기본 패키지의 `@SpringBootApplication`·`@ComponentScan`은 모든 jar를 훑어 실패한다.
 - `try (var context = SpringApplication.run(Main.class, args)) { ... }`로 컨텍스트를 닫는다. 닫지 않으면 내장 서버가 남아 시간 제한에 걸린다(이 실패 자체가 「조심하세요」 소재다).
 - 실제 포트는 `context.getEnvironment().getProperty("local.server.port")`로 읽고, 같은 JVM에서 `java.net.http.HttpClient`로 `http://127.0.0.1:<포트>`에 요청해 결과를 출력한다.
@@ -58,4 +59,5 @@ Spring Boot **4.2.0**(2026-11-19 GA). 공식 문서(docs.spring.io/spring-boot/4
 
 - 앱이 모르는 묶음 이름이 든 과정은 후보 전체가 거부되고 설치된 과정이 그대로 남는다(`tests/content_updates.rs` `a_course_naming_an_unknown_library_set_keeps_the_installed_course`). 가짜 수업은 보이지 않지만, 새 수업도 보이지 않는다.
 - 그래서 새 묶음을 쓰는 수업은 그 묶음을 고정한 **공개 앱 릴리스 뒤에** 게시한다. 게시 도구는 `tools/library_sets/support.py`의 `require_release_supports(tag, names)`로 릴리스가 공개·안정판이고 두 설치 파일이 있으며 그 태그의 `src/library_sets.rs`가 모든 묶음을 고정하는지 확인한다.
+- 공용 게시 함수 두 곳(`tools/publish-redesigned-courses.py`의 `publish_file`, `tools/publish-principles-course.py`의 `publish`)은 `lesson.json`을 쓰기 전에 `require_publishable`로 **최신 공개 릴리스**가 그 수업의 묶음을 모두 고정했는지 확인하고, 아니면 아무것도 쓰지 않고 멈춘다. 이 두 함수를 거치지 않고 `contents/lesson.json`에 직접 PUT하는 기존 개정 도구(`publish-backend-course`, `publish-certification-foundations`, `publish-coding-conversions`, `publish-coding-remaining`, `publish-coding-trace-reset`, `publish-docker-terminal`, `publish-final-challenges`, `publish-java-values-narration`, `publish-narration-audit`, `publish-sql-task-copy` 등)에는 게이트가 없다. 새 묶음 수업은 공용 함수로 게시하고, 직접 PUT 도구로 묶음을 더하려면 그 도구에도 `require_publishable`을 먼저 넣는다.
 - 릴리스 노트에는 `python3 tools/library_sets/support.py --notes`가 만든 지원 묶음 줄이 들어간다.

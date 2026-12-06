@@ -51,6 +51,21 @@ def require_release_supports(tag,names,api=gh):
         raise ValueError(f'{tag} does not support library sets: {", ".join(missing)}')
 
 
+def require_latest_release_supports(names,api=gh):
+    """Raise unless the latest public release pins `names`; return its tag (None for no sets)."""
+    if not names:return None
+    tag=api(f'repos/{APP}/releases/latest')['tag_name']
+    require_release_supports(tag,names,api)
+    return tag
+
+
+def require_publishable(filename,raw,api=gh):
+    """Gate for the shared lesson publishers: a lesson.json naming library sets is published
+    only when the latest public app release pins every one of them."""
+    if filename!='lesson.json':return None
+    return require_latest_release_supports(lesson_sets([json.loads(raw)]),api)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--notes',action='store_true')

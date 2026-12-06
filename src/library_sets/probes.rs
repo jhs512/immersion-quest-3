@@ -348,3 +348,19 @@ async fn spring_context_saved_files_are_checked_in_the_learners_package() {
     let report=grade("spring-context file not saved",&task,CONTEXT).await;
     assert!(!report.passed);
 }
+
+/// Prepared `.java` files compile with Main: `Greeter` is used by Main's classes, `Clock` is
+/// never named anywhere and is found only by scanning the compiled folder.
+#[tokio::test]
+#[ignore="Needs network for the first download and JDK 25"]
+async fn spring_context_compiles_prepared_java_files() {
+    let mut task=task(&["spring-context"],&[("민수","안녕, 민수\ntrue")]);
+    task.files=std::collections::BTreeMap::from([
+        ("app/Greeter.java".to_string(),"package app;\n\nimport org.springframework.stereotype.Component;\n\n@Component\npublic class Greeter { public String greet(String name) { return \"안녕, \" + name; } }\n".to_string()),
+        ("app/Clock.java".to_string(),"package app;\n\nimport org.springframework.stereotype.Component;\n\n@Component\npublic class Clock {}\n".to_string()),
+    ]);
+    let source=CONTEXT.replace("@Component\nclass Greeter { String greet(String name) { return \"안녕, \" + name; } }\n","")
+        .replace("context.getBean(Greeter.class) == context.getBean(Greeter.class)","context.containsBean(\"clock\")");
+    assert!(!source.contains("class Greeter"));
+    assert_passed(&grade("spring-context prepared files",&task,&source).await);
+}
