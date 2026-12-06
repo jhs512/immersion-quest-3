@@ -2,58 +2,257 @@
   "course": "tests/fixtures/player-pilot/코/course.json",
   "lesson": "courses/redesigned/engineer-ui.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "입력 칸: ['item', 'qty']\n이름 없는 칸: ['item', 'qty']\n라벨 글자: []",
+      "입력 칸: ['item', 'qty']\n이름 없는 칸: []\n라벨 글자: ['상품 ID', '수량(개)']"
+    ],
+    [
+      "입력: '3'\n입력 중에 보이는 안내: ['수량']\n범위가 보이나요: False",
+      "입력: '3'\n입력 중에 보이는 안내: ['수량(1~9개)']\n범위가 보이나요: True"
+    ],
+    [
+      "안내: 실패\n칸과 범위를 알려 주나요: False",
+      "안내: 수량은 1~9개로 입력하세요. 지금 10개예요.\n칸과 범위를 알려 주나요: True"
+    ],
+    [
+      "눌러 본 동선: 입력 → 검토\n저장에 닿나요: False",
+      "눌러 본 동선: 입력 → 검토 → 저장\n저장에 닿나요: True"
+    ],
+    [
+      "Tab 순서: qty\n키보드로 저장에 닿나요: False",
+      "Tab 순서: qty → save\n키보드로 저장에 닿나요: True"
+    ],
+    [
+      "검토 중 → 저장 완료\n접수됨 → 저장 완료\n상태가 구별되나요: False",
+      "검토 중 → 아직 저장 전이에요. 확인 후 접수하세요.\n접수됨 → 접수됐어요.\n상태가 구별되나요: True"
+    ],
+    [
+      "돌아온 입력: {}\n수량만 고친 뒤: {'qty': 3}",
+      "돌아온 입력: {'item': 'P1', 'qty': 10, 'memo': '급함'}\n수량만 고친 뒤: {'item': 'P1', 'qty': 3, 'memo': '급함'}"
+    ],
+    [
+      "확인한 결과: []",
+      "점원 3 → 접수됨\n점원 10 → 오류: 수량은 1~9개\n확인한 결과: ['오류: 수량은 1~9개', '접수됨']"
+    ],
+    [
+      "오류 안내와 연결된 칸: ['memo']\n안내: 입력값을 확인하세요\n돌아온 입력: {}",
+      "오류 안내와 연결된 칸: ['quantity']\n안내: 입력값을 확인하세요\n돌아온 입력: {}",
+      "오류 안내와 연결된 칸: ['quantity']\n안내: 수량은 1~9개예요. 지금 0개예요.\n돌아온 입력: {}",
+      "오류 안내와 연결된 칸: ['quantity']\n안내: 수량은 1~9개예요. 지금 0개예요.\n돌아온 입력: {'quantity': 0, 'memo': '급함'}"
+    ]
   ],
   "reject": [
     {
-      "step": 9,
+      "step": 1,
       "replacements": [
         [
-          "\"quantity\"",
-          "\"__오답__\""
+          "page = '<label for=\"item\">상품 ID</label><input id=\"item\"><label for=\"qty\">수량(개)</label><input id=\"qty\">'\n",
+          "page = '<input id=\"item\" placeholder=\"P1\"><input id=\"qty\" placeholder=\"3\">'\n"
         ]
       ],
-      "reason": "오류 안내를 연결해야 할 입력 필드 이름은?도 독립적으로 맞아야 해요."
+      "reason": "Placeholder only"
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "page = '<label for=\"item\">상품 ID</label><input id=\"item\"><label for=\"qty\">수량(개)</label><input id=\"qty\">'\n",
+          "page = '<label>상품 ID</label><input id=\"item\"><label>수량(개)</label><input id=\"qty\">'\n"
+        ]
+      ],
+      "reason": "Label without for"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "page = '<label for=\"qty\">수량(1~9개)</label><input id=\"qty\">'\n",
+          "page = '<label for=\"qty\">수량</label><input id=\"qty\" placeholder=\"1~9개\"><a href=\"/help\">도움말</a>'\n"
+        ]
+      ],
+      "reason": "Help link only"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    return f\"수량은 1~9개로 입력하세요. 지금 {qty}개예요.\"\n",
+          "    return \"입력값을 확인하세요\"\n"
+        ]
+      ],
+      "reason": "Generic message"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    return f\"수량은 1~9개로 입력하세요. 지금 {qty}개예요.\"\n",
+          "    return \"수량은 1~9개로 입력하세요. 지금 10개예요.\"\n"
+        ]
+      ],
+      "reason": "Typing the value"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "flow = {\"입력\": \"검토\", \"검토\": \"저장\", \"저장\": None}\n",
+          "flow = {\"입력\": \"저장\", \"저장\": None}\n"
+        ]
+      ],
+      "reason": "Skipping review"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "page = '<input id=\"qty\"><button id=\"save\">저장</button>'\n",
+          "page = '<input id=\"qty\"><div id=\"save\" class=\"button dark\">저장</div>'\n"
+        ]
+      ],
+      "reason": "Darker color"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "messages = {\"검토 중\": \"아직 저장 전이에요. 확인 후 접수하세요.\", \"접수됨\": \"접수됐어요.\"}\n",
+          "messages = {\"검토 중\": \"저장 완료\", \"접수됨\": \"접수됐어요.\"}\n"
+        ]
+      ],
+      "reason": "Review still says saved"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    return dict(draft)\n",
+          "    return {\"qty\": draft[\"qty\"]}\n"
+        ]
+      ],
+      "reason": "Only the quantity"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "tries = [3, 10]\n",
+          "tries = [3]\n"
+        ]
+      ],
+      "reason": "Only the success path"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"1\"",
-          "\"__오답__\""
+          "    return f\"수량은 {low}~{high}개예요. 지금 {qty}개예요.\"\n",
+          "    return \"수량은 1~9개예요. 지금 0개예요.\"\n"
         ]
       ],
-      "reason": "오류 안내에서 제시할 허용 최솟값은?도 독립적으로 맞아야 해요."
+      "reason": "Typing the message"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"유지\"",
-          "\"__오답__\""
+          "    return dict(draft)\n",
+          "    return {\"quantity\": draft[\"quantity\"]}\n"
         ]
       ],
-      "reason": "이전 화면으로 갔다 돌아오면 입력값은 유지하나요, 초기화하나요?도 독립적으로 맞아야 해요."
+      "reason": "Only the quantity"
     }
   ],
   "accept": [
     {
+      "step": 1,
+      "replacements": [
+        [
+          "page = '<label for=\"item\">상품 ID</label><input id=\"item\"><label for=\"qty\">수량(개)</label><input id=\"qty\">'\n",
+          "page = \"<label for='item'>상품 ID</label><input id='item'><label for='qty'>수량(개)</label><input id='qty'>\"\n"
+        ]
+      ],
+      "reason": "Single quotes"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "page = '<label for=\"qty\">수량(1~9개)</label><input id=\"qty\">'\n",
+          "page = \"<label for='qty'>수량(1~9개)</label><input id='qty'>\"\n"
+        ]
+      ],
+      "reason": "Single quotes"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    return f\"수량은 1~9개로 입력하세요. 지금 {qty}개예요.\"\n",
+          "    return \"수량은 1~9개로 입력하세요. 지금 \" + str(qty) + \"개예요.\"\n"
+        ]
+      ],
+      "reason": "Concatenation"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "flow = {\"입력\": \"검토\", \"검토\": \"저장\", \"저장\": None}\n",
+          "flow = dict(입력=\"검토\", 검토=\"저장\", 저장=None)\n"
+        ]
+      ],
+      "reason": "dict()"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "page = '<input id=\"qty\"><button id=\"save\">저장</button>'\n",
+          "page = '<input id=\"qty\"><div id=\"save\" class=\"button\" tabindex=\"0\" role=\"button\">저장</div>'\n"
+        ]
+      ],
+      "reason": "tabindex"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "messages = {\"검토 중\": \"아직 저장 전이에요. 확인 후 접수하세요.\", \"접수됨\": \"접수됐어요.\"}\n",
+          "messages = dict(zip([\"검토 중\", \"접수됨\"], [\"아직 저장 전이에요. 확인 후 접수하세요.\", \"접수됐어요.\"]))\n"
+        ]
+      ],
+      "reason": "zip"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    return dict(draft)\n",
+          "    return draft.copy()\n"
+        ]
+      ],
+      "reason": "copy()"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "tries = [3, 10]\n",
+          "tries = list((3, 10))\n"
+        ]
+      ],
+      "reason": "list()"
+    },
+    {
       "step": 9,
       "replacements": [
         [
-          "\"유지\"",
-          "\"유지한다\""
+          "    return dict(draft)\n",
+          "    return draft.copy()\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "copy()"
     }
   ]
 }

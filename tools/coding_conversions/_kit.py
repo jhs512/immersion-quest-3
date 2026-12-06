@@ -248,3 +248,31 @@ def code_step(old, title, objective, core_flow, intro, instruction, todos, start
     if checker:
         spec['checker'] = checker
     return spec
+
+
+def one_line_step(old, title, objective, intro, instruction, starter, before, after, comment, script_says, edit_todo,
+                  caution_target, review, cases=None, reject=(), accept=(), first='print(', last=None, core_flow=None):
+    """A step whose essence is one line the learner rewrites (issue #12 conversions).
+
+    `script_says` = (problem sentence, output before, patch sentence, output after, caution). The narration
+    runs the starter, replaces `before` with `after`, runs again and warns about the real mistake. The
+    solution is the starter with `after` and the explanatory `comment` lines above it."""
+    problem, said_before, said_patch, said_after, caution = script_says
+    indent = before[:len(before) - len(before.lstrip(' '))]
+    solution = starter.replace(before, ''.join(f'{indent}# {line}\n' for line in comment) + after, 1)
+    if starter.count(before) != 1 or solution == starter:
+        raise ValueError(f'{title}: the edited line must appear once in the starter')
+    first_line = instruction.split('. ')[0].rstrip('.') + ('.' if not instruction.split('. ')[0].endswith('.') else '')
+    script = (Script(starter)
+              .say(problem, 'text:' + first_line)
+              .run(first, last)
+              .say(said_before, 'output')
+              .patch(before, after, said_patch)
+              .run(first, last)
+              .say(said_after, 'output'))
+    if caution:
+        script.say(caution, 'code:' + caution_target)
+    todos = ['코드 실행을 눌러 지금 출력을 확인하세요.', edit_todo, '코드 실행을 눌러 바뀐 출력을 확인하세요.', '수정한 코드를 제출하세요.']
+    flow = core_flow or f'{title}. 시작 코드의 결과를 본 뒤 한 줄을 고쳐 다시 실행한다. 채점은 준비 값을 바꾼 사례로도 실행한다.'
+    return code_step(old, title, objective, flow, intro, instruction, todos, starter, solution, script,
+                     {script.actions[-1]['text']: review} if caution else {}, reject=reject, accept=accept, cases=cases)

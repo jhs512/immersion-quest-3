@@ -2,540 +2,649 @@
   "description": "같은 업무 상황의 조건과 대안을 비교해 원리를 판단해요.",
   "tasks": [
     {
-      "id": "stp_c3a4be7e-7ffc-48e1-a27a-99ac605cc900",
-      "title": "한 모듈과 모듈 사이를 구별해요",
-      "goal": "서비스와 창고의 자료 전달을 함께 확인해요.\n어떤 관점의 검사일까요?",
+      "id": "stp_ec4460bd-dfc5-4064-81a8-ca47621ab083",
+      "title": "대역 대신 실제 창고와 연결해 검사하세요",
+      "goal": "서비스는 대역 창고로 따로 검사했을 때 통과했어요. 이제 실제 창고 모듈과의 자료 전달을 확인해요.\n\n단위 테스트는 모듈 하나를 따로 검사해요. 통합 테스트는 두 모듈을 연결해 인터페이스로 오가는 자료를 검사해요. `a is b`는 두 이름이 같은 함수를 가리키는지 확인해요.\n\nwarehouse 줄을 고쳐 대역 대신 실제 창고 모듈과 연결해 검사하세요. 채점은 다른 수량으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `warehouse = fake_warehouse`를 `warehouse = real_warehouse`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "integration",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "unit",
-            "text": "서비스 하나의 함수를 따로 검사하는 단위 테스트예요"
-          },
-          {
-            "id": "integration",
-            "text": "두 모듈의 연결을 보는 통합 테스트예요"
-          }
-        ],
-        "answer": "integration"
-      },
-      "narration": [
+      "starter_code": "def service_order(item, qty, warehouse):\n    # 서비스 모듈이 창고 모듈에 보내는 메시지예요.\n    return warehouse({\"item\": item, \"qty\": str(qty)})\n\n\ndef real_warehouse(msg):\n    # 실제 창고 모듈은 수량을 정수로 받아요.\n    return \"출고\" if isinstance(msg[\"qty\"], int) else \"거절: 수량 형식\"\n\n\ndef fake_warehouse(msg):\n    # 서비스만 따로 검사할 때 쓰던 대역이에요.\n    return \"출고\"\n\n\nqty = 2\n# 이 줄을 고쳐 대역 대신 실제 창고 모듈과 연결해 검사하세요.\nwarehouse = fake_warehouse\nprint(\"검사 종류:\", \"통합 테스트\" if warehouse is real_warehouse else \"단위 테스트(창고는 대역)\")\nprint(\"결과:\", service_order(\"P1\", qty, warehouse))\n",
+      "solution": "def service_order(item, qty, warehouse):\n    # 서비스 모듈이 창고 모듈에 보내는 메시지예요.\n    return warehouse({\"item\": item, \"qty\": str(qty)})\n\n\ndef real_warehouse(msg):\n    # 실제 창고 모듈은 수량을 정수로 받아요.\n    return \"출고\" if isinstance(msg[\"qty\"], int) else \"거절: 수량 형식\"\n\n\ndef fake_warehouse(msg):\n    # 서비스만 따로 검사할 때 쓰던 대역이에요.\n    return \"출고\"\n\n\nqty = 2\n# 이 줄을 고쳐 대역 대신 실제 창고 모듈과 연결해 검사하세요.\n# 실제 창고 모듈을 연결해야 두 모듈 사이의 자료 형식 문제가 드러나요.\nwarehouse = real_warehouse\nprint(\"검사 종류:\", \"통합 테스트\" if warehouse is real_warehouse else \"단위 테스트(창고는 대역)\")\nprint(\"결과:\", service_order(\"P1\", qty, warehouse))\n",
+      "tests": [
         {
-          "action": "say",
-          "text": "모듈 하나 안의 검사와 모듈 사이의 연결 검사를 구별하는 문제예요.",
-          "target": "text:어떤 관점의 검사일까요?"
-        },
-        {
-          "action": "say",
-          "text": "모듈 자체의 동작과 모듈 사이 자료·호출의 연결을 구별해요.",
-          "target": "answer:integration"
-        },
-        {
-          "action": "say",
-          "text": "어느 경계를 실제로 연결하는지 명시해요.",
-          "target": "text:서비스와 창고의 자료 전달을 함께 확인해요."
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 테스트 이름보다 실제 확인한 범위를 봐요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "integration"
-        }
-      ]
-    },
-    {
-      "id": "stp_ed94e52a-d348-4d55-8c79-6fd9a84084bd",
-      "title": "아직 없는 하위 모듈을 대신해요",
-      "goal": "상위 서비스부터 연결하는데 창고가 아직 없어요.\n하위에서 고정 응답을 주는 대역은 무엇일까요?",
-      "language": "python",
-      "starter_code": "",
-      "solution": "stub",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "stub",
-            "text": "스텁이에요"
-          },
-          {
-            "id": "driver",
-            "text": "드라이버예요"
-          }
-        ],
-        "answer": "stub"
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "상위부터 통합할 때 아직 없는 하위를 대신하는 대역의 이름을 고르는 문제예요.",
-          "target": "text:하위에서 고정 응답을 주는 대역은 무엇일까요?"
-        },
-        {
-          "action": "say",
-          "text": "상위에서 호출할 하위 부분을 대신해 정해 둔 응답을 주는 스텁을 둘 수 있어요.",
-          "target": "answer:stub"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 대역이 통과했다고 실제 창고와의 연결까지 확인한 것은 아니에요.",
-          "target": "text:상위 서비스부터 연결하는데 창고가 아직 없어요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "stub"
-        }
-      ]
-    },
-    {
-      "id": "stp_6ee7a865-5357-490d-a462-44cb4593692b",
-      "title": "아직 없는 상위 호출자를 대신해요",
-      "goal": "하위 창고 모듈부터 검사하는데 호출할 상위가 없어요.\n상위 호출을 흉내 내는 대역의 이름을 적으세요.",
-      "language": "python",
-      "starter_code": "",
-      "solution": "드라이버",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "드라이버",
-          "driver",
-          "Driver"
-        ]
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "하위부터 통합할 때 아직 없는 상위 호출자를 대신하는 대역의 이름을 적는 문제예요.",
-          "target": "text:상위 호출을 흉내 내는 대역의 이름을 적으세요."
-        },
-        {
-          "action": "say",
-          "text": "하위 모듈을 호출하고 입력을 주는 상위 역할을 드라이버가 대신해요.",
-          "target": "text:하위 창고 모듈부터 검사하는데 호출할 상위가 없어요."
-        },
-        {
-          "action": "say",
-          "text": "고정 응답을 주는 하위 스텁과 방향이 달라요."
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 모든 테스트 대역을 같은 뜻의 모의 객체라고 뭉뚱그리지 않아요."
-        },
-        {
-          "action": "fill_answer",
-          "value": "드라이버"
-        }
-      ]
-    },
-    {
-      "id": "stp_7ba65835-546d-4e5c-9dab-4224d676787e",
-      "title": "실제 통합에서 달라질 조건을 읽어요",
-      "goal": "대역은 즉시 성공하지만 실제 창고는 느릴 수 있어요.\n추가로 확인할 것은 무엇일까요?",
-      "language": "python",
-      "starter_code": "",
-      "solution": "real",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "real",
-            "text": "지연·오류·자료 형식·실제 상태 확인이에요"
-          },
-          {
-            "id": "done",
-            "text": "대역으로 성공했으니 실제 창고도 같은 응답을 줘요"
-          }
-        ],
-        "answer": "real"
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "대역은 정해진 응답만 줘요. 실제 모듈로 바꿀 때 달라질 조건을 고르는 문제예요.",
-          "target": "text:추가로 확인할 것은 무엇일까요?"
-        },
-        {
-          "action": "say",
-          "text": "대역에서 생략한 실제 조건을 연결 단계에서 확인해야 해요.",
-          "target": "text:대역은 즉시 성공하지만 실제 창고는 느릴 수 있어요."
-        },
-        {
-          "action": "say",
-          "text": "오류와 시간 초과·반복 처리도 계약에 맞춰 봐요.",
-          "target": "answer:real"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 대역의 단순한 구현을 실제 제품의 동작 보장으로 쓰지 않아요.",
-          "target": "answer:done"
-        },
-        {
-          "action": "choose_answer",
-          "id": "real"
-        }
-      ]
-    },
-    {
-      "id": "stp_2bfdee50-2a3b-4252-9d9e-d4b7f565503f",
-      "title": "실행한 문장 비율을 읽어요",
-      "goal": "A·B만 지나고 C는 안 지났어요.\n문장 커버리지를 「분자/분모」로 적으세요.",
-      "language": "python",
-      "starter_code": "",
-      "solution": "2/3",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "2/3"
-        ]
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "실행한 문장 수를 전체 문장 수로 나눈 비율을 적는 문제예요.",
-          "target": "text:문장 커버리지를 「분자/분모」로 적으세요."
-        },
-        {
-          "action": "say",
-          "text": "대상 문장 3개 중 2개를 실행했으므로 2/3이에요.",
-          "target": "text:A·B만 지나고 C는 안 지났어요."
-        },
-        {
-          "action": "say",
-          "text": "분모와 대상 범위를 먼저 확인해요.",
-          "target": "text:분자/분모"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 문장의 길이나 실행 횟수를 문장 개수 대신 세지 않아요."
-        },
-        {
-          "action": "fill_answer",
-          "value": "2/3"
-        }
-      ]
-    },
-    {
-      "id": "stp_cad40e2d-2de7-46bd-960a-84d6d6c59ad9",
-      "title": "참 분기만 지난 비율을 계산해요",
-      "goal": "참·거짓 두 분기 중 참만 지났어요.\n분기 커버리지 숫자를 퍼센트로 적으세요.",
-      "language": "python",
-      "starter_code": "",
-      "solution": "50",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "50",
-          "50%"
-        ]
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "분기 커버리지는 참·거짓 분기 중 지나간 비율이에요. 퍼센트를 적는 문제예요.",
-          "target": "text:분기 커버리지 숫자를 퍼센트로 적으세요."
-        },
-        {
-          "action": "say",
-          "text": "둘 중 하나를 지나서 50%예요. 거짓 결과를 지나는 검사도 추가해야 두 결과를 봐요.",
-          "target": "text:참·거짓 두 분기 중 참만 지났어요."
-        },
-        {
-          "action": "say",
-          "text": "이 문제는 분기 분모를 2로 정해 두었어요.",
-          "target": "text:참·거짓 두 분기"
-        },
-        {
-          "action": "fill_answer",
-          "value": "50"
-        }
-      ]
-    },
-    {
-      "id": "stp_6fdd0a1a-8177-44cd-8fe0-b3b32168b888",
-      "title": "문장과 분기를 구별해요",
-      "goal": "if의 참에서만 대입해요. 거짓에는 문장이 없어요.\n참을 한 번 실행하면 모든 분기도 확인한 걸까요?",
-      "language": "python",
-      "starter_code": "",
-      "solution": "not",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "not",
-            "text": "아니요. 문장은 실행해도 거짓 분기는 안 지났어요"
-          },
-          {
-            "id": "yes",
-            "text": "네. 대입문을 실행했으니 if의 두 분기를 모두 지났어요"
-          }
-        ],
-        "answer": "not"
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "문장을 다 지난 것과 분기를 다 지난 것이 같은지 판단하는 문제예요.",
-          "target": "text:참을 한 번 실행하면 모든 분기도 확인한 걸까요?"
-        },
-        {
-          "action": "say",
-          "text": "문장 실행과 분기 결과를 지나는 일은 다른 기준이에요.",
-          "target": "answer:not"
-        },
-        {
-          "action": "say",
-          "text": "문장 전체를 지나도 거짓 분기를 안 지날 수 있어요.",
-          "target": "text:거짓에는 문장이 없어요."
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 분기 전체도 가능한 모든 경로와 무결함을 보장하지 않아요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "not"
-        }
-      ]
-    },
-    {
-      "id": "stp_ba06d7a4-ac87-4980-8a30-648c026cfcb7",
-      "title": "순환 복잡도의 주어진 그래프를 읽어요",
-      "goal": "흐름 그래프의 간선은 1→2, 2→3, 2→4, 3→5, 4→5, 5→2예요. 노드는 1~5, 연결 성분은 1개예요. 순환 복잡도는 V = E − N + 2P로 구해요.\nV=E−N+2P로 계산한 숫자를 적으세요.",
-      "language": "python",
-      "starter_code": "",
-      "solution": "3",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "3"
-        ]
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "흐름 그래프에서 간선 E와 노드 N을 세어 순환 복잡도를 구하는 문제예요.",
-          "target": "text:V=E−N+2P로 계산한 숫자를 적으세요."
-        },
-        {
-          "action": "say",
-          "text": "간선 여섯 개와 노드 다섯 개를 그래프에서 직접 세어 공식에 넣어요.",
-          "target": "text:흐름 그래프의 간선은 1→2, 2→3, 2→4, 3→5, 4→5, 5→2예요.",
-          "diagram": {
-            "title": "재고 확인 반복의 흐름 그래프",
-            "rows": [
-              "1 시작 → 2 재고 확인",
-              "2 → 3 부족(참)",
-              "2 → 4 충분(거짓)",
-              "3 → 5 합류",
-              "4 → 5 합류",
-              "5 → 2 다음 상품으로 반복"
-            ]
-          }
-        },
-        {
-          "action": "say",
-          "text": "E 6, N 5, P 1을 넣으면 6 − 5 + 2로 3이에요.",
-          "target": "text:순환 복잡도는 V = E − N + 2P로 구해요."
-        },
-        {
-          "action": "say",
-          "text": "그래프 범위를 바꾸면 개수도 다시 확인해야 해요.",
-          "target": "text:노드는 1~5, 연결 성분은 1개예요."
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 복잡도 숫자만으로 프로그램의 정확성이나 모든 테스트 완료를 선언하지 않아요."
-        },
-        {
-          "action": "fill_answer",
-          "value": "3"
-        }
-      ]
-    },
-    {
-      "id": "stp_7f1a5e1e-766c-4be6-8b5e-c15a88187739",
-      "title": "비교할 조건을 맞춰요",
-      "goal": "한 번은 10행, 다른 한 번은 100만 행으로 측정했어요.\n속도 차이를 코드 개선 효과로 확정할까요?",
-      "language": "python",
-      "starter_code": "",
-      "solution": "control",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "claim",
-            "text": "네. 같은 코드라 행 수가 달라도 비교할 수 있어요"
-          },
-          {
-            "id": "control",
-            "text": "아니요. 자료·부하·환경 조건을 맞춰 비교해요"
-          }
-        ],
-        "answer": "control"
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "두 측정의 조건이 다를 때 차이를 코드 효과로 볼 수 있는지 판단하는 문제예요.",
-          "target": "text:속도 차이를 코드 개선 효과로 확정할까요?"
-        },
-        {
-          "action": "say",
-          "text": "서로 다른 조건이 결과를 바꿀 수 있어요.",
-          "target": "text:한 번은 10행, 다른 한 번은 100만 행으로 측정했어요."
-        },
-        {
-          "action": "say",
-          "text": "비교 목적에 맞춰 자료와 부하·환경을 기록하고 통제해요.",
-          "target": "answer:control"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 측정 한 번의 우연한 차이를 보장된 개선 비율로 표현하지 않아요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "control"
-        }
-      ]
-    },
-    {
-      "id": "stp_fc47f3db-7a64-435f-8613-9fd22df14c53",
-      "title": "병목을 확인한 뒤 바꿔요",
-      "goal": "응답은 느리지만 어디서 기다리는지 모르겠어요.\n다음 행동은 무엇일까요?",
-      "language": "python",
-      "starter_code": "",
-      "solution": "measure",
-      "tests": [],
-      "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "guess",
-            "text": "서버 사양을 먼저 올려 봐요"
-          },
-          {
-            "id": "measure",
-            "text": "호출·DB·대기 시간을 나눠 측정해 병목을 찾아요"
-          }
-        ],
-        "answer": "measure"
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "느린 원인을 모를 때 먼저 할 일을 고르는 문제예요.",
-          "target": "text:다음 행동은 무엇일까요?"
-        },
-        {
-          "action": "say",
-          "text": "느린 구간과 대기 원인을 확인한 뒤 해당 변경의 효과와 부작용을 비교해요.",
-          "target": "answer:measure"
-        },
-        {
-          "action": "say",
-          "text": "정확성 요구도 함께 유지해야 해요."
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 한 자원을 늘리는 것이 다른 자원 경쟁이나 전체 지연을 악화시킬 수도 있어요.",
-          "target": "answer:guess"
-        },
-        {
-          "action": "choose_answer",
-          "id": "measure"
-        }
-      ]
-    },
-    {
-      "language": "python",
-      "goal": "문장 실행 비율과 분기 결과 비율을 나누고 없는 하위 모듈의 대역을 찾아요.\n\n독립된 if가 2개이고 각 if에는 참·거짓 결과가 있어 총 4개의 분기 결과를 셉니다. 시험은 두 if의 참 경로만 지나 모든 실행문 4개를 한 번씩 실행했어요. 상위 주문 모듈부터 통합하려는데 하위 결제 모듈은 아직 없어요. 퍼센트는 숫자만 적으세요.\n\n**실행문 4개 중 4개를 실행한 문장 커버리지(%)는?**\n**분기 결과 4개 중 참 결과 2개만 지난 분기 커버리지(%)는?**\n**아직 없는 하위 결제 모듈을 대신하는 테스트 대역은?**",
-      "starter_code": "",
-      "solution": "{\"statement\": \"100\", \"branch\": \"50\", \"double\": \"스텁\"}",
-      "tests": [],
-      "interaction": {
-        "kind": "fill_fields",
-        "fields": [
-          {
-            "id": "statement",
-            "label": "실행문 4개 중 4개를 실행한 문장 커버리지(%)는?",
-            "accepted": [
-              "100",
-              "100%"
-            ]
-          },
-          {
-            "id": "branch",
-            "label": "분기 결과 4개 중 참 결과 2개만 지난 분기 커버리지(%)는?",
-            "accepted": [
-              "50",
-              "50%"
-            ]
-          },
-          {
-            "id": "double",
-            "label": "아직 없는 하위 결제 모듈을 대신하는 테스트 대역은?",
-            "accepted": [
-              "스텁",
-              "stub",
-              "STUB",
-              "Stub"
-            ]
-          }
-        ]
-      },
-      "narration": [
-        {
-          "action": "say",
-          "text": "마지막 도전이에요. 문장 실행 비율과 분기 결과 비율을 나누고 없는 하위 모듈의 대역을 찾아요.",
-          "target": "text:문장 실행 비율과 분기 결과 비율을 나누고 없는 하위 모듈의 대역을 찾아요."
-        },
-        {
-          "action": "say",
-          "text": "문장 커버리지는 실행한 문장 4를 전체 4로 나눠 100퍼센트예요.",
-          "target": "text:실행문 4개 중 4개를 실행한 문장 커버리지(%)는?"
-        },
-        {
-          "action": "say",
-          "text": "분기 결과는 참과 거짓을 각각 세요. 2를 4로 나누므로 50퍼센트예요. 문장 100퍼센트만으로 거짓 경로 검사가 끝나지 않아요.",
-          "target": "text:분기 결과 4개 중 참 결과 2개만 지난 분기 커버리지(%)는?"
-        },
-        {
-          "action": "say",
-          "text": "상위부터 통합할 때 아직 없는 하위 모듈을 대신하는 것은 스텁이에요. 상위 호출자를 대신하는 드라이버와 구별해요.",
-          "target": "text:아직 없는 하위 결제 모듈을 대신하는 테스트 대역은?"
-        },
-        {
-          "action": "fill_answer",
-          "value": "{\"statement\": \"100\", \"branch\": \"50\", \"double\": \"스텁\"}"
+          "input": "",
+          "expected": "검사 종류: 통합 테스트\n결과: 거절: 수량 형식"
         }
       ],
-      "id": "stp_2b70a79d-3d78-4fbb-b3d0-d4161348c5df",
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "단위 테스트와 통합 테스트를 구별하는 문제예요.",
+          "target": "text:warehouse 줄을 고쳐 대역 대신 실제 창고 모듈과 연결해 검사하세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            19,
+            20
+          ]
+        },
+        {
+          "action": "say",
+          "text": "대역과 검사해서 출고로 통과했어요. 단위 테스트였거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "warehouse = fake_warehouse\n",
+          "after": "warehouse = real_warehouse\n",
+          "say": "실제 창고 모듈을 연결해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            19,
+            20
+          ]
+        },
+        {
+          "action": "say",
+          "text": "통합 테스트에서 수량 형식 오류로 거절됐어요. 서비스가 수량을 문자열로 보냈어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 대역은 무엇이든 받아 줘서, 두 모듈 사이의 형식 결함은 통합 테스트에서만 보여요.",
+          "target": "code:warehouse = real_warehouse"
+        }
+      ]
+    },
+    {
+      "id": "stp_f66ccd9b-314b-4c31-b5d6-e963de42a933",
+      "title": "없는 하위 창고를 스텁으로 대신하세요",
+      "goal": "상위 주문 서비스부터 연결하는데 하위 창고 모듈이 아직 없어요.\n\n하향식 통합에서 없는 하위 모듈을 대신해 정해진 응답을 주는 대역을 스텁(stub)이라고 해요. stock_answer가 스텁이 돌려줄 고정 재고예요.\n\nstub_warehouse의 줄을 고쳐 창고 대신 고정 응답(stock_answer)을 돌려주세요. 채점은 다른 고정 응답으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `return 0`를 `return stock_answer`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "def order_service(item, qty, warehouse):\n    left = warehouse(item)\n    return \"주문 접수\" if left >= qty else \"재고 부족\"\n\n\nstock_answer = 5\n\n\ndef stub_warehouse(item):\n    # 창고 모듈이 아직 없어 응답을 정하지 않았어요.\n    # 이 줄을 고쳐 창고 대신 고정 응답(stock_answer)을 돌려주세요.\n    return 0\n\n\nprint(\"스텁 응답:\", stub_warehouse(\"P1\"))\nprint(\"수량 2:\", order_service(\"P1\", 2, stub_warehouse))\nprint(\"수량 7:\", order_service(\"P1\", 7, stub_warehouse))\n",
+      "solution": "def order_service(item, qty, warehouse):\n    left = warehouse(item)\n    return \"주문 접수\" if left >= qty else \"재고 부족\"\n\n\nstock_answer = 5\n\n\ndef stub_warehouse(item):\n    # 창고 모듈이 아직 없어 응답을 정하지 않았어요.\n    # 이 줄을 고쳐 창고 대신 고정 응답(stock_answer)을 돌려주세요.\n    # 하위 모듈 대신 정해진 값을 돌려주면 상위 모듈을 먼저 검사할 수 있어요.\n    return stock_answer\n\n\nprint(\"스텁 응답:\", stub_warehouse(\"P1\"))\nprint(\"수량 2:\", order_service(\"P1\", 2, stub_warehouse))\nprint(\"수량 7:\", order_service(\"P1\", 7, stub_warehouse))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "스텁 응답: 5\n수량 2: 주문 접수\n수량 7: 재고 부족"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "스텁으로 하위 모듈을 대신하는 문제예요.",
+          "target": "text:stub_warehouse의 줄을 고쳐 창고 대신 고정 응답(stock_answer)을 돌려주세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            15,
+            17
+          ]
+        },
+        {
+          "action": "say",
+          "text": "스텁 응답이 0이라 수량 2도 재고 부족이에요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    return 0\n",
+          "after": "    return stock_answer\n",
+          "say": "고정 응답 stock_answer를 돌려줘요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            15,
+            17
+          ]
+        },
+        {
+          "action": "say",
+          "text": "재고 5로 수량 2는 접수, 수량 7은 재고 부족이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 스텁이 너무 큰 값만 주면 재고 부족 경로를 시험하지 못해요.",
+          "target": "code:return stock_answer"
+        }
+      ]
+    },
+    {
+      "id": "stp_c907c3fc-516e-43ba-b10d-c45ce02bcc70",
+      "title": "드라이버로 하위 창고 모듈을 실행하세요",
+      "goal": "하위 창고 모듈부터 완성했어요. 그런데 이 모듈을 부를 상위 서비스가 아직 없어요.\n\n상향식 통합에서 상위 호출을 흉내 내며 하위 모듈을 부르고 결과를 모으는 대역을 드라이버(driver)라고 해요. driver 함수가 calls의 값으로 warehouse_take를 불러요.\n\nresults 줄을 고쳐 드라이버를 실행해 하위 모듈의 결과를 확인하세요. 채점은 다른 호출 값으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `results = []`를 `results = driver()`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "def warehouse_take(stock, qty):\n    # 먼저 완성한 하위 창고 모듈이에요.\n    if qty > stock:\n        raise ValueError(\"재고 부족\")\n    return stock - qty\n\n\ncalls = [[5, 2], [5, 5], [1, 3]]\n\n\ndef driver():\n    # 상위 호출자 대신 하위 모듈을 불러 결과를 모으는 대역이에요.\n    collected = []\n    for stock, qty in calls:\n        try:\n            collected.append(warehouse_take(stock, qty))\n        except ValueError as error:\n            collected.append(str(error))\n    return collected\n\n\n# 이 줄을 고쳐 드라이버를 실행해 하위 모듈의 결과를 확인하세요.\nresults = []\nprint(\"드라이버 결과:\", results)\n",
+      "solution": "def warehouse_take(stock, qty):\n    # 먼저 완성한 하위 창고 모듈이에요.\n    if qty > stock:\n        raise ValueError(\"재고 부족\")\n    return stock - qty\n\n\ncalls = [[5, 2], [5, 5], [1, 3]]\n\n\ndef driver():\n    # 상위 호출자 대신 하위 모듈을 불러 결과를 모으는 대역이에요.\n    collected = []\n    for stock, qty in calls:\n        try:\n            collected.append(warehouse_take(stock, qty))\n        except ValueError as error:\n            collected.append(str(error))\n    return collected\n\n\n# 이 줄을 고쳐 드라이버를 실행해 하위 모듈의 결과를 확인하세요.\n# 드라이버가 상위 호출자처럼 하위 모듈을 불러 결과를 모아요.\nresults = driver()\nprint(\"드라이버 결과:\", results)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "드라이버 결과: [3, 0, '재고 부족']"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "드라이버로 하위 모듈을 검사하는 문제예요.",
+          "target": "text:results 줄을 고쳐 드라이버를 실행해 하위 모듈의 결과를 확인하세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            24,
+            24
+          ]
+        },
+        {
+          "action": "say",
+          "text": "결과가 비어 있어요. 하위 모듈을 부른 곳이 없거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "results = []\n",
+          "after": "results = driver()\n",
+          "say": "드라이버를 실행해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            24,
+            24
+          ]
+        },
+        {
+          "action": "say",
+          "text": "3, 0, 재고 부족이 나왔어요. 하위 모듈을 혼자 검사했죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 스텁과 드라이버를 바꿔 부르면 안 돼요. 하위를 대신하면 스텁, 상위를 대신하면 드라이버예요.",
+          "target": "code:results = driver()"
+        }
+      ]
+    },
+    {
+      "id": "stp_bf97386c-5414-4d75-b32c-766754f07a83",
+      "title": "실제 창고의 지연 조건도 확인하세요",
+      "goal": "대역은 즉시 성공하지만 실제 창고는 느릴 수 있어요.\n\n통합 시험에서는 실제 모듈의 지연·오류·자료 형식·상태를 따로 확인해요. timeout은 기다릴 최대 시간(초), delay는 응답까지 걸린 시간이에요.\n\ntargets 줄을 고쳐 대역뿐 아니라 실제 창고 조건(real)으로도 확인하세요. 채점은 다른 지연 값으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `targets = {\"스텁\": stub}`를 `targets = {\"스텁\": stub, \"실제 창고\": real}`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "timeout = 2.0\n# 대역은 즉시 성공해요. 실제 창고는 느리고 오류도 낼 수 있어요.\nstub = {\"delay\": 0.0, \"status\": \"출고\"}\nreal = {\"delay\": 3.2, \"status\": \"출고\"}\n\n\ndef call(warehouse):\n    if warehouse[\"delay\"] > timeout:\n        return \"시간 초과\"\n    return warehouse[\"status\"]\n\n\n# 이 줄을 고쳐 대역뿐 아니라 실제 창고 조건(real)으로도 확인하세요.\ntargets = {\"스텁\": stub}\nfor name, warehouse in targets.items():\n    print(name, \"→\", call(warehouse))\n",
+      "solution": "timeout = 2.0\n# 대역은 즉시 성공해요. 실제 창고는 느리고 오류도 낼 수 있어요.\nstub = {\"delay\": 0.0, \"status\": \"출고\"}\nreal = {\"delay\": 3.2, \"status\": \"출고\"}\n\n\ndef call(warehouse):\n    if warehouse[\"delay\"] > timeout:\n        return \"시간 초과\"\n    return warehouse[\"status\"]\n\n\n# 이 줄을 고쳐 대역뿐 아니라 실제 창고 조건(real)으로도 확인하세요.\n# 대역과 실제 모듈을 함께 확인해야 지연·오류가 드러나요.\ntargets = {\"스텁\": stub, \"실제 창고\": real}\nfor name, warehouse in targets.items():\n    print(name, \"→\", call(warehouse))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "스텁 → 출고\n실제 창고 → 시간 초과"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "실제 통합에서 달라질 조건을 보는 문제예요.",
+          "target": "text:targets 줄을 고쳐 대역뿐 아니라 실제 창고 조건(real)으로도 확인하세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            15,
+            16
+          ]
+        },
+        {
+          "action": "say",
+          "text": "스텁만 봐서 출고로 성공했어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "targets = {\"스텁\": stub}\n",
+          "after": "targets = {\"스텁\": stub, \"실제 창고\": real}\n",
+          "say": "실제 창고 조건도 넣어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            15,
+            16
+          ]
+        },
+        {
+          "action": "say",
+          "text": "실제 창고는 3.2초라 시간 초과예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 대역으로 성공했다고 실제 창고도 같은 응답을 준다고 보면 지연을 놓쳐요.",
+          "target": "code:\"실제 창고\": real"
+        }
+      ]
+    },
+    {
+      "id": "stp_af8bc625-da47-43a3-b89d-a33e28a238f1",
+      "title": "실행한 문장 비율을 구하세요",
+      "goal": "check 함수에는 문장 A·B·C가 있어요. 실행할 때마다 지난 문장을 executed에 기록해요.\n\n문장 커버리지는 「실행한 문장 수 / 전체 문장 수」예요. 입력 3으로 실행하면 어느 문장을 지날까요?\n\ncoverage 줄을 고쳐 문장 커버리지를 「실행한 문장 수/전체 문장 수」로 적으세요. 채점은 다른 입력으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `{len(executed)}\"`를 `{len(statements)}\"`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "executed = set()\n\n\ndef check(qty):\n    executed.add(\"A\")\n    if qty > 0:\n        executed.add(\"B\")\n        return \"허용\"\n    executed.add(\"C\")\n    return \"거절\"\n\n\nstatements = [\"A\", \"B\", \"C\"]\ninputs = [3]\nfor q in inputs:\n    check(q)\n# 이 줄을 고쳐 문장 커버리지를 「실행한 문장 수/전체 문장 수」로 적으세요.\ncoverage = f\"{len(executed)}/{len(executed)}\"\nprint(\"실행한 문장:\", sorted(executed))\nprint(\"문장 커버리지:\", coverage)\n",
+      "solution": "executed = set()\n\n\ndef check(qty):\n    executed.add(\"A\")\n    if qty > 0:\n        executed.add(\"B\")\n        return \"허용\"\n    executed.add(\"C\")\n    return \"거절\"\n\n\nstatements = [\"A\", \"B\", \"C\"]\ninputs = [3]\nfor q in inputs:\n    check(q)\n# 이 줄을 고쳐 문장 커버리지를 「실행한 문장 수/전체 문장 수」로 적으세요.\n# 분모는 실행한 문장이 아니라 전체 문장 수예요.\ncoverage = f\"{len(executed)}/{len(statements)}\"\nprint(\"실행한 문장:\", sorted(executed))\nprint(\"문장 커버리지:\", coverage)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "실행한 문장: ['A', 'B']\n문장 커버리지: 2/3"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "문장 커버리지를 계산하는 문제예요.",
+          "target": "text:coverage 줄을 고쳐 문장 커버리지를 「실행한 문장 수/전체 문장 수」로 적으세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            19,
+            20
+          ]
+        },
+        {
+          "action": "say",
+          "text": "2/2로 나왔어요. 분모도 실행한 문장 수를 썼거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "coverage = f\"{len(executed)}/{len(executed)}\"\n",
+          "after": "coverage = f\"{len(executed)}/{len(statements)}\"\n",
+          "say": "분모를 전체 문장 수로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            19,
+            20
+          ]
+        },
+        {
+          "action": "say",
+          "text": "A와 B만 지나 2/3이에요. C는 실행하지 않았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 실행한 문장만 세면 늘 100%예요. 분모에는 모든 문장이 들어가야 해요.",
+          "target": "code:{len(statements)}"
+        }
+      ]
+    },
+    {
+      "id": "stp_9234ce72-8f33-4d23-94fb-9bb8e3ed59cf",
+      "title": "지난 분기 비율을 퍼센트로 구하세요",
+      "goal": "if 하나에는 참·거짓 두 분기 결과가 있어요. 실행할 때 지난 분기를 taken에 기록해요.\n\n분기 커버리지는 「지난 분기 결과 수 / 전체 분기 결과 수」예요. 입력 12는 참 분기만 지나요. `//`는 나눗셈의 몫이에요.\n\npercent 줄을 고쳐 지난 분기 결과 수 / 전체 분기 결과 2개를 퍼센트로 구하세요. 채점은 다른 입력으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `percent = 100 if taken else 0`를 `percent = len(taken) * 100 // 2`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "taken = set()\n\n\ndef check(qty):\n    if qty > 9:\n        taken.add(\"참\")\n        return \"거절\"\n    taken.add(\"거짓\")\n    return \"허용\"\n\n\ninputs = [12]\nfor q in inputs:\n    check(q)\n# 이 줄을 고쳐 지난 분기 결과 수 / 전체 분기 결과 2개를 퍼센트로 구하세요.\npercent = 100 if taken else 0\nprint(\"지난 분기:\", sorted(taken))\nprint(\"분기 커버리지:\", percent, \"%\")\n",
+      "solution": "taken = set()\n\n\ndef check(qty):\n    if qty > 9:\n        taken.add(\"참\")\n        return \"거절\"\n    taken.add(\"거짓\")\n    return \"허용\"\n\n\ninputs = [12]\nfor q in inputs:\n    check(q)\n# 이 줄을 고쳐 지난 분기 결과 수 / 전체 분기 결과 2개를 퍼센트로 구하세요.\n# 지난 분기 결과 수를 2로 나눠 퍼센트로 바꿔요.\npercent = len(taken) * 100 // 2\nprint(\"지난 분기:\", sorted(taken))\nprint(\"분기 커버리지:\", percent, \"%\")\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "지난 분기: ['참']\n분기 커버리지: 50 %"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "분기 커버리지를 계산하는 문제예요.",
+          "target": "text:percent 줄을 고쳐 지난 분기 결과 수 / 전체 분기 결과 2개를 퍼센트로 구하세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            17,
+            18
+          ]
+        },
+        {
+          "action": "say",
+          "text": "참 분기만 지났는데 100%로 나왔어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "percent = 100 if taken else 0\n",
+          "after": "percent = len(taken) * 100 // 2\n",
+          "say": "지난 분기 수를 2로 나눠요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            17,
+            18
+          ]
+        },
+        {
+          "action": "say",
+          "text": "참만 지나 분기 커버리지는 50%예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 한 분기라도 지났다고 100%로 보면 거짓 분기의 결함을 놓쳐요.",
+          "target": "code:len(taken) * 100 // 2"
+        }
+      ]
+    },
+    {
+      "id": "stp_53489abe-6ac5-4990-a198-ddbdf63aa772",
+      "title": "거짓 분기도 지나는 입력을 더하세요",
+      "goal": "apply 함수는 if의 참에서만 대입해요. 거짓 쪽에는 원래 문장이 없어요.\n\n입력 12만 쓰면 대입문을 실행해 문장 커버리지는 100%예요. 하지만 거짓 분기는 안 지났어요. 분기 커버리지 100%에는 거짓 분기를 지나는 입력도 필요해요.\n\ninputs 줄을 고쳐 거짓 분기도 지나는 입력을 하나 더하세요. 채점은 출력의 두 커버리지로 확인해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `inputs = [12]`를 `inputs = [12, 3]`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "lines = set()\nbranches = set()\n\n\ndef apply(qty):\n    discount = 0\n    if qty >= 10:\n        branches.add(\"참\")\n        lines.add(\"discount = 1\")\n        discount = 1\n    else:\n        # 원래 코드에는 거짓 쪽 문장이 없어요. 지난 분기만 기록해요.\n        branches.add(\"거짓\")\n    return discount\n\n\n# 이 줄을 고쳐 거짓 분기도 지나는 입력을 하나 더하세요.\ninputs = [12]\nfor q in inputs:\n    apply(q)\nprint(\"문장 커버리지:\", len(lines) * 100 // 1, \"%\")\nprint(\"분기 커버리지:\", len(branches) * 100 // 2, \"%\")\n",
+      "solution": "lines = set()\nbranches = set()\n\n\ndef apply(qty):\n    discount = 0\n    if qty >= 10:\n        branches.add(\"참\")\n        lines.add(\"discount = 1\")\n        discount = 1\n    else:\n        # 원래 코드에는 거짓 쪽 문장이 없어요. 지난 분기만 기록해요.\n        branches.add(\"거짓\")\n    return discount\n\n\n# 이 줄을 고쳐 거짓 분기도 지나는 입력을 하나 더하세요.\n# 10보다 작은 입력이 거짓 분기를 지나요.\ninputs = [12, 3]\nfor q in inputs:\n    apply(q)\nprint(\"문장 커버리지:\", len(lines) * 100 // 1, \"%\")\nprint(\"분기 커버리지:\", len(branches) * 100 // 2, \"%\")\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "문장 커버리지: 100 %\n분기 커버리지: 100 %"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "문장 커버리지와 분기 커버리지를 구별하는 문제예요.",
+          "target": "text:inputs 줄을 고쳐 거짓 분기도 지나는 입력을 하나 더하세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            21,
+            22
+          ]
+        },
+        {
+          "action": "say",
+          "text": "문장은 100%인데 분기는 50%예요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "inputs = [12]\n",
+          "after": "inputs = [12, 3]\n",
+          "say": "10보다 작은 입력 3을 더해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            21,
+            22
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 분기도 100%예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 10 이상인 입력을 더하면 참 분기만 다시 지나 50% 그대로예요.",
+          "target": "code:inputs = [12, 3]"
+        }
+      ]
+    },
+    {
+      "id": "stp_924c5e4f-e6eb-4d87-818b-087ab7d1aee4",
+      "title": "흐름 그래프로 순환 복잡도를 구하세요",
+      "goal": "흐름 그래프의 간선은 1→2, 2→3, 2→4, 3→5, 4→5, 5→2예요. 연결 성분은 1개예요.\n\n순환 복잡도(McCabe)는 V(G) = E − N + 2P예요. E는 간선 수, N은 노드 수, P는 연결 성분 수예요. 독립 경로 수와 같아서 필요한 시험 경로 수의 기준이 돼요.\n\nv 줄을 고쳐 V(G) = E - N + 2P로 순환 복잡도를 구하세요. 채점은 다른 그래프로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `v = len(edges) - len(nodes)`를 `v = len(edges) - len(nodes) + 2 * parts`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "# 흐름 그래프의 간선이에요.\nedges = [[1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 2]]\nnodes = {n for edge in edges for n in edge}\n# 연결 성분 수예요.\nparts = 1\n# 이 줄을 고쳐 V(G) = E - N + 2P로 순환 복잡도를 구하세요.\nv = len(edges) - len(nodes)\nprint(\"E\", len(edges), \"N\", len(nodes), \"P\", parts)\nprint(\"순환 복잡도 V(G):\", v)\n",
+      "solution": "# 흐름 그래프의 간선이에요.\nedges = [[1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 2]]\nnodes = {n for edge in edges for n in edge}\n# 연결 성분 수예요.\nparts = 1\n# 이 줄을 고쳐 V(G) = E - N + 2P로 순환 복잡도를 구하세요.\n# 간선 6, 노드 5, 성분 1이라 6 - 5 + 2 = 3이에요.\nv = len(edges) - len(nodes) + 2 * parts\nprint(\"E\", len(edges), \"N\", len(nodes), \"P\", parts)\nprint(\"순환 복잡도 V(G):\", v)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "E 6 N 5 P 1\n순환 복잡도 V(G): 3"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "순환 복잡도를 계산하는 문제예요.",
+          "target": "text:v 줄을 고쳐 V(G) = E - N + 2P로 순환 복잡도를 구하세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            9
+          ]
+        },
+        {
+          "action": "say",
+          "text": "1로 나왔어요. 2P를 더하지 않았거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "v = len(edges) - len(nodes)\n",
+          "after": "v = len(edges) - len(nodes) + 2 * parts\n",
+          "say": "2 * parts를 더해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            9
+          ]
+        },
+        {
+          "action": "say",
+          "text": "순환 복잡도는 3이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 2P 대신 P만 더하면 2가 나와요. 연결 성분 수에 2를 곱해야 해요.",
+          "target": "code:+ 2 * parts"
+        }
+      ]
+    },
+    {
+      "id": "stp_d0da4bea-b5ba-4627-8058-72e21ae1d9f2",
+      "title": "같은 조건의 측정끼리 비교하세요",
+      "goal": "옛 코드와 새 코드를 10행과 100만 행 자료로 각각 쟀어요. baseline은 옛 코드의 100만 행 측정이에요.\n\n조건이 다른 측정을 비교하면 차이가 코드 때문인지 자료 크기 때문인지 알 수 없어요. 같은 자료·부하·환경에서 잰 측정끼리 비교해요.\n\ncandidate 줄을 고쳐 baseline과 자료 행 수(rows)가 같은 새 코드 측정을 고르세요. 채점은 다른 측정 순서로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `if r[\"code\"] == \"new\")`를 `if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"])`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "runs = [{\"code\": \"old\", \"rows\": 10, \"ms\": 3}, {\"code\": \"new\", \"rows\": 10, \"ms\": 2},\n        {\"code\": \"old\", \"rows\": 1000000, \"ms\": 1500}, {\"code\": \"new\", \"rows\": 1000000, \"ms\": 900}]\nbaseline = runs[2]\n# 이 줄을 고쳐 baseline과 자료 행 수(rows)가 같은 새 코드 측정을 고르세요.\ncandidate = next(r for r in runs if r[\"code\"] == \"new\")\nprint(\"같은 조건:\", baseline[\"rows\"] == candidate[\"rows\"])\nprint(\"개선(ms):\", baseline[\"ms\"] - candidate[\"ms\"])\n",
+      "solution": "runs = [{\"code\": \"old\", \"rows\": 10, \"ms\": 3}, {\"code\": \"new\", \"rows\": 10, \"ms\": 2},\n        {\"code\": \"old\", \"rows\": 1000000, \"ms\": 1500}, {\"code\": \"new\", \"rows\": 1000000, \"ms\": 900}]\nbaseline = runs[2]\n# 이 줄을 고쳐 baseline과 자료 행 수(rows)가 같은 새 코드 측정을 고르세요.\n# 코드만 다르고 행 수는 같은 측정을 골라야 개선을 말할 수 있어요.\ncandidate = next(r for r in runs if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"])\nprint(\"같은 조건:\", baseline[\"rows\"] == candidate[\"rows\"])\nprint(\"개선(ms):\", baseline[\"ms\"] - candidate[\"ms\"])\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "같은 조건: True\n개선(ms): 600"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "비교할 측정의 조건을 맞추는 문제예요.",
+          "target": "text:candidate 줄을 고쳐 baseline과 자료 행 수(rows)가 같은 새 코드 측정을 고르세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            6,
+            7
+          ]
+        },
+        {
+          "action": "say",
+          "text": "10행 측정과 비교해 개선이 1498ms로 나왔어요. 같은 조건이 False예요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "candidate = next(r for r in runs if r[\"code\"] == \"new\")\n",
+          "after": "candidate = next(r for r in runs if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"])\n",
+          "say": "행 수가 같은 새 코드 측정을 골라요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            6,
+            7
+          ]
+        },
+        {
+          "action": "say",
+          "text": "같은 100만 행에서 개선은 600ms예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 처음 찾은 새 코드 측정을 쓰면 순서에 따라 10행 측정과 비교하게 돼요.",
+          "target": "code:r[\"rows\"] == baseline[\"rows\"]"
+        }
+      ]
+    },
+    {
+      "id": "stp_082f2bb1-35e1-415f-b66b-28aa62feb236",
+      "title": "측정한 구간에서 병목을 찾으세요",
+      "goal": "응답이 느린데 어디서 기다리는지 모르겠어요. 서버 사양부터 올리자는 의견이 있어요.\n\n먼저 호출·DB·대기처럼 구간을 나눠 시간을 재고, 가장 오래 걸린 병목을 찾아요. `max(dict, key=dict.get)`은 값이 가장 큰 키를 돌려줘요.\n\nbottleneck 줄을 고쳐 측정한 구간 중 가장 오래 걸린 곳(병목)을 고르세요. 채점은 다른 측정값으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `bottleneck = \"서버 사양\"`를 `bottleneck = max(timings, key=timings.get)`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "# 응답 한 번을 구간별로 나눠 잰 시간(ms)이에요.\ntimings = {\"호출\": 40, \"DB\": 820, \"대기\": 120}\n# 이 줄을 고쳐 측정한 구간 중 가장 오래 걸린 곳(병목)을 고르세요.\nbottleneck = \"서버 사양\"\nprint(\"구간별 시간:\", timings)\nprint(\"병목:\", bottleneck)\n",
+      "solution": "# 응답 한 번을 구간별로 나눠 잰 시간(ms)이에요.\ntimings = {\"호출\": 40, \"DB\": 820, \"대기\": 120}\n# 이 줄을 고쳐 측정한 구간 중 가장 오래 걸린 곳(병목)을 고르세요.\n# 측정값이 가장 큰 구간이 병목이에요.\nbottleneck = max(timings, key=timings.get)\nprint(\"구간별 시간:\", timings)\nprint(\"병목:\", bottleneck)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "구간별 시간: {'호출': 40, 'DB': 820, '대기': 120}\n병목: DB"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "측정으로 병목을 찾는 문제예요.",
+          "target": "text:bottleneck 줄을 고쳐 측정한 구간 중 가장 오래 걸린 곳(병목)을 고르세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            5,
+            6
+          ]
+        },
+        {
+          "action": "say",
+          "text": "측정과 상관없이 병목을 서버 사양으로 정했어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "bottleneck = \"서버 사양\"\n",
+          "after": "bottleneck = max(timings, key=timings.get)\n",
+          "say": "측정값이 가장 큰 구간을 골라요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            5,
+            6
+          ]
+        },
+        {
+          "action": "say",
+          "text": "병목은 820ms인 DB예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 측정 없이 서버 사양을 올리면 DB 대기는 그대로라 느린 응답도 그대로예요.",
+          "target": "code:max(timings, key=timings.get)"
+        }
+      ]
+    },
+    {
+      "id": "stp_d20ee1c8-eb4d-485a-bb81-30d7c22f2f5b",
       "title": "분기 커버리지와 통합 대역을 판단하세요",
-      "required": true
+      "goal": "없는 결제 모듈을 스텁으로 대신하고 분기 커버리지를 따로 구해요.\n\norder에는 독립된 if가 2개 있어서 참·거짓 분기 결과가 모두 4개예요. 실행문 s1~s4는 지날 때 lines에, 분기 결과는 outcomes에 기록돼요. 상위 주문 모듈부터 통합하는데 하위 결제 모듈은 아직 없어요.\n\n두 주석의 지시대로 고치세요. 채점은 다른 주문 입력으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 수정 전 결과를 확인하세요.\n2. pay_stub이 `\"승인\"`을 돌려주게 고치세요.\n3. branch 줄을 `len(outcomes) * 100 // 4`로 고치세요.\n4. 다시 실행해 결과를 확인하세요.\n5. 작성한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "lines = set()\noutcomes = set()\n\n\ndef order(qty, member, pay):\n    lines.add(\"s1\")\n    total = qty * 1000\n    big = qty >= 10\n    outcomes.add((\"대량\", big))\n    if big:\n        lines.add(\"s2\")\n        total -= 1000\n    vip = member == \"vip\"\n    outcomes.add((\"회원\", vip))\n    if vip:\n        lines.add(\"s3\")\n        total -= 500\n    lines.add(\"s4\")\n    return pay(total)\n\n\n# 하위 결제 모듈은 아직 없어요.\ndef pay_stub(total):\n    # 1) 이 줄을 고쳐 결제 모듈 대신 고정 응답 \"승인\"을 돌려주는 스텁으로 만드세요.\n    return None\n\n\ntests = [[10, \"vip\"]]\nfor qty, member in tests:\n    print(\"주문\", qty, member, \"→\", order(qty, member, pay_stub))\nstatement = len(lines) * 100 // 4\n# 2) 이 줄을 고쳐 분기 커버리지를 지난 분기 결과 수 / 전체 분기 결과 4개로 구하세요.\nbranch = statement\nprint(\"문장 커버리지:\", statement, \"%\")\nprint(\"분기 커버리지:\", branch, \"%\")\n",
+      "solution": "lines = set()\noutcomes = set()\n\n\ndef order(qty, member, pay):\n    lines.add(\"s1\")\n    total = qty * 1000\n    big = qty >= 10\n    outcomes.add((\"대량\", big))\n    if big:\n        lines.add(\"s2\")\n        total -= 1000\n    vip = member == \"vip\"\n    outcomes.add((\"회원\", vip))\n    if vip:\n        lines.add(\"s3\")\n        total -= 500\n    lines.add(\"s4\")\n    return pay(total)\n\n\n# 하위 결제 모듈은 아직 없어요.\ndef pay_stub(total):\n    # 1) 이 줄을 고쳐 결제 모듈 대신 고정 응답 \"승인\"을 돌려주는 스텁으로 만드세요.\n    # 상위부터 통합할 때 없는 하위 모듈을 대신해 고정 응답을 주는 대역이 스텁이에요.\n    return \"승인\"\n\n\ntests = [[10, \"vip\"]]\nfor qty, member in tests:\n    print(\"주문\", qty, member, \"→\", order(qty, member, pay_stub))\nstatement = len(lines) * 100 // 4\n# 2) 이 줄을 고쳐 분기 커버리지를 지난 분기 결과 수 / 전체 분기 결과 4개로 구하세요.\n# 독립된 if 2개의 참·거짓 결과 4개 중 지난 것만 세요. 모든 문장을 지나도 분기는 덜 지날 수 있어요.\nbranch = len(outcomes) * 100 // 4\nprint(\"문장 커버리지:\", statement, \"%\")\nprint(\"분기 커버리지:\", branch, \"%\")\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "주문 10 vip → 승인\n문장 커버리지: 100 %\n분기 커버리지: 50 %"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "마지막 도전이에요. 없는 결제 모듈을 스텁으로 대신하고 분기 커버리지를 따로 구해요.",
+          "target": "text:없는 결제 모듈을 스텁으로 대신하고 분기 커버리지를 따로 구해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            28,
+            35
+          ]
+        },
+        {
+          "action": "say",
+          "text": "결제 응답이 None이라 승인 여부를 알 수 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    return None\n",
+          "after": "    return \"승인\"\n",
+          "say": "스텁이 고정 응답 승인을 돌려주게 해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            28,
+            35
+          ]
+        },
+        {
+          "action": "say",
+          "text": "주문이 승인됐어요. 문장도 분기도 100%로 나와요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "branch = statement\n",
+          "after": "branch = len(outcomes) * 100 // 4\n",
+          "say": "지난 분기 결과 수를 4로 나눠요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            34,
+            35
+          ]
+        },
+        {
+          "action": "say",
+          "text": "문장은 100%인데 분기는 50%예요. 두 if의 거짓 쪽은 안 지났어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 모든 문장을 실행했다고 분기 커버리지도 100%는 아니에요. 거짓 결과는 따로 지나야 해요.",
+          "target": "code:len(outcomes) * 100 // 4"
+        }
+      ]
     }
   ],
   "presentation": {
@@ -581,5 +690,225 @@
         "premise": "독립된 if가 2개이고 각 if에는 참·거짓 결과가 있어 총 4개의 분기 결과를 셉니다. 시험은 두 if의 참 경로만 지나 모든 실행문 4개를 한 번씩 실행했어요. 상위 주문 모듈부터 통합하려는데 하위 결제 모듈은 아직 없어요. 퍼센트는 숫자만 적으세요."
       }
     }
+  },
+  "prepared_cases": {
+    "stp_ec4460bd-dfc5-4064-81a8-ca47621ab083": [
+      {
+        "values": {
+          "qty": 7
+        },
+        "expected": "검사 종류: 통합 테스트\n결과: 거절: 수량 형식"
+      }
+    ],
+    "stp_f66ccd9b-314b-4c31-b5d6-e963de42a933": [
+      {
+        "values": {
+          "stock_answer": 9
+        },
+        "expected": "스텁 응답: 9\n수량 2: 주문 접수\n수량 7: 주문 접수"
+      },
+      {
+        "values": {
+          "stock_answer": 1
+        },
+        "expected": "스텁 응답: 1\n수량 2: 재고 부족\n수량 7: 재고 부족"
+      }
+    ],
+    "stp_c907c3fc-516e-43ba-b10d-c45ce02bcc70": [
+      {
+        "values": {
+          "calls": [
+            [
+              9,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        "expected": "드라이버 결과: [5, '재고 부족']"
+      }
+    ],
+    "stp_bf97386c-5414-4d75-b32c-766754f07a83": [
+      {
+        "values": {
+          "real": {
+            "delay": 1.0,
+            "status": "출고"
+          }
+        },
+        "expected": "스텁 → 출고\n실제 창고 → 출고"
+      },
+      {
+        "values": {
+          "real": {
+            "delay": 0.5,
+            "status": "오류: 재고 표 잠김"
+          }
+        },
+        "expected": "스텁 → 출고\n실제 창고 → 오류: 재고 표 잠김"
+      }
+    ],
+    "stp_af8bc625-da47-43a3-b89d-a33e28a238f1": [
+      {
+        "values": {
+          "inputs": [
+            -1
+          ]
+        },
+        "expected": "실행한 문장: ['A', 'C']\n문장 커버리지: 2/3"
+      },
+      {
+        "values": {
+          "inputs": [
+            2,
+            0
+          ]
+        },
+        "expected": "실행한 문장: ['A', 'B', 'C']\n문장 커버리지: 3/3"
+      }
+    ],
+    "stp_9234ce72-8f33-4d23-94fb-9bb8e3ed59cf": [
+      {
+        "values": {
+          "inputs": [
+            3,
+            15
+          ]
+        },
+        "expected": "지난 분기: ['거짓', '참']\n분기 커버리지: 100 %"
+      },
+      {
+        "values": {
+          "inputs": [
+            1
+          ]
+        },
+        "expected": "지난 분기: ['거짓']\n분기 커버리지: 50 %"
+      }
+    ],
+    "stp_924c5e4f-e6eb-4d87-818b-087ab7d1aee4": [
+      {
+        "values": {
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        "expected": "E 4 N 4 P 1\n순환 복잡도 V(G): 2"
+      },
+      {
+        "values": {
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "parts": 2
+        },
+        "expected": "E 2 N 4 P 2\n순환 복잡도 V(G): 2"
+      }
+    ],
+    "stp_d0da4bea-b5ba-4627-8058-72e21ae1d9f2": [
+      {
+        "values": {
+          "runs": [
+            {
+              "code": "new",
+              "rows": 10,
+              "ms": 2
+            },
+            {
+              "code": "old",
+              "rows": 10,
+              "ms": 3
+            },
+            {
+              "code": "old",
+              "rows": 1000000,
+              "ms": 1500
+            },
+            {
+              "code": "new",
+              "rows": 1000000,
+              "ms": 700
+            }
+          ]
+        },
+        "expected": "같은 조건: True\n개선(ms): 800"
+      }
+    ],
+    "stp_082f2bb1-35e1-415f-b66b-28aa62feb236": [
+      {
+        "values": {
+          "timings": {
+            "호출": 30,
+            "DB": 90,
+            "대기": 400
+          }
+        },
+        "expected": "구간별 시간: {'호출': 30, 'DB': 90, '대기': 400}\n병목: 대기"
+      }
+    ],
+    "stp_d20ee1c8-eb4d-485a-bb81-30d7c22f2f5b": [
+      {
+        "values": {
+          "tests": [
+            [
+              3,
+              "basic"
+            ]
+          ]
+        },
+        "expected": "주문 3 basic → 승인\n문장 커버리지: 50 %\n분기 커버리지: 50 %"
+      },
+      {
+        "values": {
+          "tests": [
+            [
+              10,
+              "vip"
+            ],
+            [
+              1,
+              "basic"
+            ]
+          ]
+        },
+        "expected": "주문 10 vip → 승인\n주문 1 basic → 승인\n문장 커버리지: 100 %\n분기 커버리지: 100 %"
+      },
+      {
+        "values": {
+          "tests": [
+            [
+              12,
+              "basic"
+            ]
+          ]
+        },
+        "expected": "주문 12 basic → 승인\n문장 커버리지: 75 %\n분기 커버리지: 50 %"
+      }
+    ]
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "lsn_2ade8f2e-ad9f-477c-a1ce-d5edd394e54e",
-  "revision": "engineer-interfaces-6-spacing-20261103-todo-20261103",
+  "revision": "engineer-interfaces-7",
   "title": "연계 · 같은 창고 요청의 약속을 읽어요",
   "description": "같은 업무 상황의 조건과 대안을 비교해 원리를 판단해요.",
   "objectives": [
@@ -33,33 +33,33 @@
           "premise": "재고 서비스가 창고 시스템에 정정 요청을 보내요. 상품 ID와 수량·단위가 있고 응답에는 처리 상태가 있어요.",
           "steps": [
             {
-              "id": "stp_921c8863-5e3c-4b42-ae6f-8367bf96c552",
+              "id": "stp_22f78604-df9b-4c1b-bf74-d2c1cee922bd",
               "objectives": [
-                "같은 숫자의 단위를 확인해요"
+                "연동 전에 필드의 의미·단위를 맞추고 변환 규칙을 코드로 적용해요."
               ]
             },
             {
-              "id": "stp_d04f10a8-5495-488a-8b19-bab2f395f813",
+              "id": "stp_366b86a1-6742-4270-ae30-410e2d4a627d",
               "objectives": [
-                "문자열 숫자와 숫자 값을 구별해요"
+                "연동 계약에서 자료형과 잘못된 값의 거절 규칙을 정하고 코드로 적용해요."
               ]
             },
             {
-              "id": "stp_677a70d7-beda-405d-b282-7b2b41bc874b",
+              "id": "stp_ede6a10b-4953-4036-a631-d04989ef679c",
               "objectives": [
-                "접수와 처리 완료를 나눠요"
+                "HTTP 202(접수)와 200(처리 완료)의 계약을 구별해 화면 상태를 코드로 정해요."
               ]
             },
             {
-              "id": "stp_48d72659-7e49-4f10-9eca-bc09efba7120",
+              "id": "stp_efc9de1e-dfa3-4697-a63e-2240fe8fb141",
               "objectives": [
-                "선택 필드와 필수 필드를 구별해요"
+                "필수 필드와 선택 필드를 구별하고, 필수 필드 누락을 규칙대로 거절함을 코드로 확인해요."
               ]
             },
             {
-              "id": "stp_825b760b-41d8-4396-8de4-c684aedb14e4",
+              "id": "stp_92ad1b87-2d39-4397-b6f7-cd7e4ee50415",
               "objectives": [
-                "명세 변경의 호환성을 확인해요"
+                "명세에 필드를 더할 때 기존 소비자의 허용·거절 규칙으로 버전 호환성을 확인해요."
               ]
             }
           ]
@@ -82,33 +82,33 @@
           "premise": "창고 정정 요청이 느리거나 중복 도착해요. 상태를 모를 때 안전한 확인과 재처리 방법을 정해요.",
           "steps": [
             {
-              "id": "stp_aa121fe1-9220-4e27-a676-90efcbed6065",
+              "id": "stp_6d1d88f8-8099-4b9e-adb3-cb5347de55b9",
               "objectives": [
-                "시간 초과와 미처리를 구별해요"
+                "응답이 없는 시간 초과는 미처리와 다르고, 상대 기록으로 상태를 확정함을 코드로 확인해요."
               ]
             },
             {
-              "id": "stp_0d2408e8-1008-4f31-9ffc-2f19521f3eeb",
+              "id": "stp_b75b5546-c4b8-456e-84a4-b8e88178d875",
               "objectives": [
-                "같은 값으로 맞추는 반복 효과를 읽어요"
+                "같은 요청을 여러 번 받아도 결과가 같은 멱등 작업(값을 맞추기)을 코드로 확인해요."
               ]
             },
             {
-              "id": "stp_2153650e-2983-49e4-883a-271ee1345aeb",
+              "id": "stp_e8903612-0c1a-4267-bb8b-18e2c533c626",
               "objectives": [
-                "증가 요청의 중복을 막아요"
+                "멱등하지 않은 증가 요청은 요청 ID와 처리 결과를 연결해 중복 반영을 막음을 코드로 확인해요."
               ]
             },
             {
-              "id": "stp_16b8130a-24b1-4f3b-a7aa-8498ea9456d8",
+              "id": "stp_ba085aeb-dcda-4734-9615-1781824871ba",
               "objectives": [
-                "실패 기록을 같은 요청에 연결해요"
+                "같은 요청에 붙인 상관 ID(correlation ID)로 여러 시스템의 기록을 잇는 것을 코드로 확인해요."
               ]
             },
             {
-              "id": "stp_8bed979a-a155-4302-aecc-cda31d8a0193",
+              "id": "stp_97f59078-4248-43df-b776-3afa78f25b0f",
               "objectives": [
-                "계약의 성공과 실패를 함께 검증해요"
+                "연동 계약은 정상 요청뿐 아니라 누락·잘못된 단위 같은 실패 사례로도 검증함을 코드로 확인해요."
               ]
             }
           ]
@@ -122,9 +122,9 @@
           "premise": "상대 API의 delay_ms는 밀리초이고 2500이 왔어요. HTTP 202 응답은 작업을 접수했지만 처리는 아직 끝나지 않았다는 계약이에요. 재시도한 증가 요청을 한 번만 반영하려고 같은 업무 요청에 같은 request_id를 붙여요.",
           "steps": [
             {
-              "id": "stp_4a7a35bf-e1df-402e-9d56-9c53914a714f",
+              "id": "stp_b83883ab-387b-49ce-9650-11e15ec4d338",
               "objectives": [
-                "단위 변환·완료 상태·멱등성을 외부 연동 계약에 적용해요."
+                "단위 변환, 접수와 완료, 재시도의 request_id를 한 프로그램에서 고쳐요."
               ]
             }
           ]
@@ -134,28 +134,19 @@
   ],
   "tasks": [
     {
-      "id": "stp_921c8863-5e3c-4b42-ae6f-8367bf96c552",
-      "title": "같은 숫자의 단위를 확인해요",
-      "goal": "한쪽 수량 3은 상자, 다른 쪽은 낱개예요.\n연결 전에 맞출 것은 무엇일까요?",
+      "id": "stp_22f78604-df9b-4c1b-bf74-d2c1cee922bd",
+      "title": "받은 수량의 단위를 낱개로 바꾸세요",
+      "goal": "창고 API는 상자(box) 단위로, 우리 서비스는 낱개(ea) 단위로 재고를 다뤄요.\n\n같은 이름의 qty라도 단위가 다르면 다른 값이에요. 인터페이스 명세에는 필드의 의미·단위·형식과 변환 규칙이 있어야 해요. 한 상자는 12개예요.\n\npieces 줄을 고쳐 단위(unit)를 보고 낱개 수로 바꾸세요. 채점은 다른 수량과 단위로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `pieces = received[\"qty\"]`를 `pieces = received[\"qty\"] * per_box if received[\"unit\"] == \"box\" else received[\"qty\"]`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "schema",
-      "tests": [],
+      "starter_code": "# 창고 API가 보낸 값이에요. 우리 서비스의 재고는 낱개 단위예요.\nreceived = {\"item\": \"P1\", \"qty\": 3, \"unit\": \"box\"}\n# 한 상자(box)는 낱개(ea) 12개예요.\nper_box = 12\n# 이 줄을 고쳐 단위(unit)를 보고 낱개 수로 바꾸세요.\npieces = received[\"qty\"]\nprint(\"받은 값:\", received)\nprint(\"낱개 재고:\", pieces)\n",
+      "solution": "# 창고 API가 보낸 값이에요. 우리 서비스의 재고는 낱개 단위예요.\nreceived = {\"item\": \"P1\", \"qty\": 3, \"unit\": \"box\"}\n# 한 상자(box)는 낱개(ea) 12개예요.\nper_box = 12\n# 이 줄을 고쳐 단위(unit)를 보고 낱개 수로 바꾸세요.\n# 상자 단위면 12를 곱해 낱개로 바꾸고, 낱개 단위면 그대로 써요.\npieces = received[\"qty\"] * per_box if received[\"unit\"] == \"box\" else received[\"qty\"]\nprint(\"받은 값:\", received)\nprint(\"낱개 재고:\", pieces)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "받은 값: {'item': 'P1', 'qty': 3, 'unit': 'box'}\n낱개 재고: 36"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "schema",
-            "text": "필드의 의미·단위·형식과 변환 규칙이에요"
-          },
-          {
-            "id": "network",
-            "text": "필드 이름이 같으면 단위도 같다고 보고 연결해요"
-          }
-        ],
-        "answer": "schema"
-      },
       "narration": [
         {
           "action": "say",
@@ -167,522 +158,583 @@
         },
         {
           "action": "say",
-          "text": "연결 전에 정할 약속을 고르는 문제예요.",
-          "target": "text:같은 숫자의 단위를 확인해요#1"
+          "text": "받은 값의 단위를 맞추는 문제예요.",
+          "target": "text:받은 수량의 단위를 낱개로 바꾸세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            8
+          ]
         },
         {
           "action": "say",
-          "text": "두 시스템의 숫자 3이 같은 뜻인지부터 맞춰야 해요.",
-          "target": "text:연결 전에 맞출 것은 무엇일까요?"
+          "text": "상자 3개가 낱개 3개로 들어왔어요. 단위를 보지 않았거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "pieces = received[\"qty\"]\n",
+          "after": "pieces = received[\"qty\"] * per_box if received[\"unit\"] == \"box\" else received[\"qty\"]\n",
+          "say": "단위가 box면 12를 곱해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            8
+          ]
         },
         {
           "action": "say",
-          "text": "필드 이름과 값의 의미·단위가 같아야 같은 업무를 처리해요.",
-          "target": "text:한쪽 수량 3은 상자, 다른 쪽은 낱개예요."
+          "text": "낱개 재고가 36이에요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "통신 연결 성공과 자료 의미의 일치는 별개예요.",
-          "target": "answer:network"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 이름이 같은 필드라고 단위와 허용 범위까지 같다고 가정하지 않아요.",
-          "target": "answer:network"
-        },
-        {
-          "action": "choose_answer",
-          "id": "schema"
+          "text": "조심하세요. 언제나 12를 곱하면 낱개로 온 값까지 12배가 돼요. 단위를 확인해야 해요.",
+          "target": "code:if received[\"unit\"] == \"box\""
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"received\": {\"item\": \"P2\", \"qty\": 5, \"unit\": \"ea\"}}, \"expected\": \"받은 값: {\\'item\\': \\'P2\\', \\'qty\\': 5, \\'unit\\': \\'ea\\'}\\\\n낱개 재고: 5\"}, {\"values\": {\"received\": {\"item\": \"P3\", \"qty\": 2, \"unit\": \"box\"}, \"per_box\": 10}, \"expected\": \"받은 값: {\\'item\\': \\'P3\\', \\'qty\\': 2, \\'unit\\': \\'box\\'}\\\\n낱개 재고: 20\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_d04f10a8-5495-488a-8b19-bab2f395f813",
-      "title": "문자열 숫자와 숫자 값을 구별해요",
-      "goal": "JSON에서 \"3\"과 3을 주고받아요.\n어떤 약속이 필요할까요?",
+      "id": "stp_366b86a1-6742-4270-ae30-410e2d4a627d",
+      "title": "문자열 수량을 계약대로 거절하세요",
+      "goal": "JSON으로 \"3\"(문자열)과 3(숫자)이 오갈 수 있어요. 계약은 qty를 정수로 정했어요.\n\n받는 쪽이 알아서 바꾸면 \"3.5\"나 \"삼\"이 올 때 동작이 제각각이 돼요. 자료형과 거절 규칙을 계약에 적고 그대로 지켜요. `type(value) is int`는 값이 정수인지 확인해요. `repr`은 문자열이면 따옴표를 붙여 보여 줘요.\n\nread_qty의 return 줄을 고쳐 계약대로 정수(int)만 받고, 아니면 reject로 거절하세요. 채점은 다른 본문으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `return int(value)`를 `return value if type(value) is int else reject(value)`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "type",
-      "tests": [],
+      "starter_code": "import json\n\nbody = '{\"item\": \"P1\", \"qty\": \"3\"}'\ndata = json.loads(body)\n\n\ndef reject(value):\n    raise ValueError(f\"qty는 정수여야 해요: {value!r}\")\n\n\ndef read_qty(value):\n    # 이 줄을 고쳐 계약대로 정수(int)만 받고, 아니면 reject로 거절하세요.\n    return int(value)\n\n\ntry:\n    print(\"수량:\", repr(read_qty(data[\"qty\"])))\nexcept ValueError as error:\n    print(\"거절:\", error)\n",
+      "solution": "import json\n\nbody = '{\"item\": \"P1\", \"qty\": \"3\"}'\ndata = json.loads(body)\n\n\ndef reject(value):\n    raise ValueError(f\"qty는 정수여야 해요: {value!r}\")\n\n\ndef read_qty(value):\n    # 이 줄을 고쳐 계약대로 정수(int)만 받고, 아니면 reject로 거절하세요.\n    # 정수면 그대로 쓰고, 아니면 계약 위반으로 거절해요.\n    return value if type(value) is int else reject(value)\n\n\ntry:\n    print(\"수량:\", repr(read_qty(data[\"qty\"])))\nexcept ValueError as error:\n    print(\"거절:\", error)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "거절: qty는 정수여야 해요: '3'"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "type",
-            "text": "자료형·변환·잘못된 값의 거절 규칙이에요"
-          },
-          {
-            "id": "same",
-            "text": "받는 쪽이 알아서 숫자로 바꾸니 약속은 필요 없어요"
-          }
-        ],
-        "answer": "type"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "주고받을 때 필요한 약속을 고르는 문제예요.",
-          "target": "text:문자열 숫자와 숫자 값을 구별해요#1"
+          "text": "자료형 계약을 지키는 문제예요.",
+          "target": "text:문자열 수량을 계약대로 거절하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            19
+          ]
         },
         {
           "action": "say",
-          "text": "글자 \"3\"과 숫자 3은 자료형이 달라요.",
-          "target": "text:어떤 약속이 필요할까요?"
+          "text": "문자열 \"3\"이 정수 3으로 바뀌어 처리됐어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    return int(value)\n",
+          "after": "    return value if type(value) is int else reject(value)\n",
+          "say": "정수만 받고 나머지는 reject로 거절해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            19
+          ]
         },
         {
           "action": "say",
-          "text": "따옴표가 있는 문자열과 숫자 값은 달라요.",
-          "target": "text:JSON에서 \"3\"과 3을 주고받아요."
+          "text": "거절이에요. qty가 문자열 '3'이었거든요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "허용할 입력과 변환·거절 규칙을 명시해야 해요.",
-          "target": "answer:type"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 수신기가 우연히 변환해 준다는 이유로 모든 구현에서 같은 결과를 기대하지 않아요.",
-          "target": "answer:same"
-        },
-        {
-          "action": "choose_answer",
-          "id": "type"
+          "text": "조심하세요. 값을 그대로 돌려주면 문자열 '3'이 계산에 들어가 나중에 오류가 나요.",
+          "target": "code:type(value) is int"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"body\": \"{\\\\\"item\\\\\": \\\\\"P1\\\\\", \\\\\"qty\\\\\": 4}\"}, \"expected\": \"수량: 4\"}, {\"values\": {\"body\": \"{\\\\\"item\\\\\": \\\\\"P1\\\\\", \\\\\"qty\\\\\": \\\\\"7\\\\\"}\"}, \"expected\": \"거절: qty는 정수여야 해요: \\'7\\'\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_677a70d7-beda-405d-b282-7b2b41bc874b",
-      "title": "접수와 처리 완료를 나눠요",
-      "goal": "창고가 「요청 접수」만 응답했어요.\n재고 반영 완료라고 보여 줘도 될까요?",
+      "id": "stp_ede6a10b-4953-4036-a631-d04989ef679c",
+      "title": "접수와 처리 완료를 상태 코드로 나누세요",
+      "goal": "창고가 「요청 접수」만 응답했어요. 재고 반영 완료라고 보여 줘도 될까요?\n\nHTTP 202 Accepted는 요청을 받았지만 처리는 아직 끝나지 않았다는 뜻이에요. 200 OK가 처리 완료예요. `{키: 값}.get(코드, 기본값)`으로 코드별 상태를 고를 수 있어요.\n\nstate 줄을 고쳐 200은 \"반영 완료\", 202는 \"접수\", 그 밖은 \"실패\"로 구별하세요. 채점은 다른 상태 코드로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `state = \"반영 완료\" if response[\"status\"] in (200, 202) else \"실패\"`를 `state = {200: \"반영 완료\", 202: \"접수\"}.get(response[\"status\"], \"실패\")`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "state",
-      "tests": [],
+      "starter_code": "# 창고 API의 응답이에요.\nresponse = {\"status\": 202, \"job\": \"J1\"}\n# 이 줄을 고쳐 200은 \"반영 완료\", 202는 \"접수\", 그 밖은 \"실패\"로 구별하세요.\nstate = \"반영 완료\" if response[\"status\"] in (200, 202) else \"실패\"\nprint(\"HTTP\", response[\"status\"], \"→\", state)\n",
+      "solution": "# 창고 API의 응답이에요.\nresponse = {\"status\": 202, \"job\": \"J1\"}\n# 이 줄을 고쳐 200은 \"반영 완료\", 202는 \"접수\", 그 밖은 \"실패\"로 구별하세요.\n# 202는 접수, 200은 반영 완료예요. 접수를 완료로 보이면 안 돼요.\nstate = {200: \"반영 완료\", 202: \"접수\"}.get(response[\"status\"], \"실패\")\nprint(\"HTTP\", response[\"status\"], \"→\", state)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "HTTP 202 → 접수"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "done",
-            "text": "네. 요청을 접수했으니 재고에도 반영됐어요"
-          },
-          {
-            "id": "state",
-            "text": "아니요. 접수와 완료 상태의 계약을 구별해요"
-          }
-        ],
-        "answer": "state"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "접수했다는 응답이 처리를 끝냈다는 뜻인지 구별하는 문제예요.",
-          "target": "text:접수와 처리 완료를 나눠요#1"
+          "text": "접수와 처리 완료를 구별하는 문제예요.",
+          "target": "text:접수와 처리 완료를 상태 코드로 나누세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            5,
+            5
+          ]
         },
         {
           "action": "say",
-          "text": "비동기 접수와 최종 반영 완료는 다른 상태예요.",
-          "target": "text:창고가 「요청 접수」만 응답했어요."
+          "text": "202인데 반영 완료로 나왔어요. 아직 처리 전인데요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "state = \"반영 완료\" if response[\"status\"] in (200, 202) else \"실패\"\n",
+          "after": "state = {200: \"반영 완료\", 202: \"접수\"}.get(response[\"status\"], \"실패\")\n",
+          "say": "200과 202를 따로 구별해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            5,
+            5
+          ]
         },
         {
           "action": "say",
-          "text": "이후 조회나 완료 통지 등 확인 경로를 약속해야 해요.",
-          "target": "answer:state"
+          "text": "202는 접수예요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. HTTP 통신 성공 코드만으로 모든 업무 처리가 끝났다고 단정하지 않아요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "state"
+          "text": "조심하세요. 접수를 완료로 보이면 창고가 나중에 실패해도 사용자는 반영된 줄 알아요.",
+          "target": "code:{200: \"반영 완료\", 202: \"접수\"}"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"response\": {\"status\": 200, \"job\": \"J2\"}}, \"expected\": \"HTTP 200 → 반영 완료\"}, {\"values\": {\"response\": {\"status\": 500, \"job\": \"J3\"}}, \"expected\": \"HTTP 500 → 실패\"}, {\"values\": {\"response\": {\"status\": 202, \"job\": \"J4\"}}, \"expected\": \"HTTP 202 → 접수\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_48d72659-7e49-4f10-9eca-bc09efba7120",
-      "title": "선택 필드와 필수 필드를 구별해요",
-      "goal": "메모는 선택인데 상품 ID가 빠졌어요.\n어떻게 처리할까요?",
+      "id": "stp_efc9de1e-dfa3-4697-a63e-2240fe8fb141",
+      "title": "빠진 필수 필드를 거절하세요",
+      "goal": "메모는 선택 필드인데, 이번 요청은 상품 ID(item)가 빠졌어요.\n\n필수 필드가 빠지면 기본값으로 채우지 않고 계약에 따라 거절해요. 선택 필드는 없어도 처리해요. 지금 코드는 빠진 item을 0번 상품으로 보고 처리해요.\n\nmissing 줄을 고쳐 요청에 빠진 필수 필드를 찾으세요. 채점은 다른 요청으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `missing = []`를 `missing = [field for field in required if field not in request]`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "required",
-      "tests": [],
+      "starter_code": "required = [\"item\", \"qty\"]\n# 메모는 선택 필드예요.\noptional = [\"memo\"]\nrequest = {\"qty\": 2, \"memo\": \"\"}\n# 이 줄을 고쳐 요청에 빠진 필수 필드를 찾으세요.\nmissing = []\nif missing:\n    print(\"거절: 필수 필드 누락\", missing)\nelse:\n    print(\"처리: 상품\", request.get(\"item\", 0), \"수량\", request[\"qty\"])\n",
+      "solution": "required = [\"item\", \"qty\"]\n# 메모는 선택 필드예요.\noptional = [\"memo\"]\nrequest = {\"qty\": 2, \"memo\": \"\"}\n# 이 줄을 고쳐 요청에 빠진 필수 필드를 찾으세요.\n# 필수 필드 중 요청에 없는 것만 골라요. 선택 필드는 빠져도 괜찮아요.\nmissing = [field for field in required if field not in request]\nif missing:\n    print(\"거절: 필수 필드 누락\", missing)\nelse:\n    print(\"처리: 상품\", request.get(\"item\", 0), \"수량\", request[\"qty\"])\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "거절: 필수 필드 누락 ['item']"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "required",
-            "text": "필수 ID 누락을 규칙에 따라 거절해요"
-          },
-          {
-            "id": "default",
-            "text": "빈 ID는 0번 상품으로 보고 처리해요"
-          }
-        ],
-        "answer": "required"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "빠지면 안 되는 필드가 빠졌을 때의 처리를 고르는 문제예요.",
-          "target": "text:선택 필드와 필수 필드를 구별해요#1"
+          "text": "필수 필드 누락을 거절하는 문제예요.",
+          "target": "text:빠진 필수 필드를 거절하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            10
+          ]
         },
         {
           "action": "say",
-          "text": "필수값과 선택값의 누락을 구별하고 오류 응답과 재전송 가능 조건을 정해요.",
-          "target": "text:메모는 선택인데 상품 ID가 빠졌어요."
+          "text": "상품 ID가 없는데 0번 상품으로 처리됐어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "missing = []\n",
+          "after": "missing = [field for field in required if field not in request]\n",
+          "say": "필수 필드 중 빠진 것을 찾아요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            10
+          ]
         },
         {
           "action": "say",
-          "text": "업무 대상을 추측하면 다른 재고를 바꿀 수 있어요.",
-          "target": "answer:default"
+          "text": "필수 필드 item이 빠져 거절됐어요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 빈 값·NULL·필드 누락이 같은 뜻인지도 계약에서 구별해요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "required"
+          "text": "조심하세요. 선택 필드까지 필수로 검사하면 메모 없는 정상 요청도 거절해요.",
+          "target": "code:for field in required"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"request\": {\"item\": \"P1\", \"qty\": 1}}, \"expected\": \"처리: 상품 P1 수량 1\"}, {\"values\": {\"request\": {\"item\": \"P2\", \"memo\": \"급함\"}}, \"expected\": \"거절: 필수 필드 누락 [\\'qty\\']\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_825b760b-41d8-4396-8de4-c684aedb14e4",
-      "title": "명세 변경의 호환성을 확인해요",
-      "goal": "기존 수신기가 모르는 새 필드가 생겼어요.\n어떤 확인이 필요할까요?",
+      "id": "stp_92ad1b87-2d39-4397-b6f7-cd7e4ee50415",
+      "title": "새 필드를 엄격한 기존 수신기에서도 확인하세요",
+      "goal": "새 버전 메시지에 batch 필드가 생겼어요. 기존 수신기는 이 필드를 몰라요.\n\n모르는 필드를 무시하는 관대한 수신기도 있지만, 모르는 필드를 거절하는 엄격한 수신기도 있어요. 버전 호환성은 기존 소비자 모두가 새 메시지를 처리하는지로 확인해요. old_receiver의 strict가 엄격 여부예요.\n\nreceivers 줄을 고쳐 관대한 수신기(False)뿐 아니라 엄격한 기존 수신기(True)에서도 확인하세요. 채점은 다른 메시지로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `receivers = [False]`를 `receivers = [False, True]`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "compat",
-      "tests": [],
+      "starter_code": "# 기존 수신기가 아는 필드예요.\nknown = [\"item\", \"qty\"]\n# 새 버전이 보낼 메시지예요. batch가 새 필드예요.\nmessage = {\"item\": \"P1\", \"qty\": 2, \"batch\": \"B7\"}\n\n\ndef old_receiver(msg, strict):\n    unknown = sorted(set(msg) - set(known))\n    if strict and unknown:\n        return \"거절: 모르는 필드 \" + \",\".join(unknown)\n    return f\"처리: {msg['item']} {msg['qty']}\"\n\n\n# 이 줄을 고쳐 관대한 수신기(False)뿐 아니라 엄격한 기존 수신기(True)에서도 확인하세요.\nreceivers = [False]\nfor strict in receivers:\n    print(\"엄격\" if strict else \"관대\", \"→\", old_receiver(message, strict))\nprint(\"버전 호환:\", all(old_receiver(message, s).startswith(\"처리\") for s in receivers))\n",
+      "solution": "# 기존 수신기가 아는 필드예요.\nknown = [\"item\", \"qty\"]\n# 새 버전이 보낼 메시지예요. batch가 새 필드예요.\nmessage = {\"item\": \"P1\", \"qty\": 2, \"batch\": \"B7\"}\n\n\ndef old_receiver(msg, strict):\n    unknown = sorted(set(msg) - set(known))\n    if strict and unknown:\n        return \"거절: 모르는 필드 \" + \",\".join(unknown)\n    return f\"처리: {msg['item']} {msg['qty']}\"\n\n\n# 이 줄을 고쳐 관대한 수신기(False)뿐 아니라 엄격한 기존 수신기(True)에서도 확인하세요.\n# 기존 소비자의 두 규칙을 모두 확인해야 호환성을 말할 수 있어요.\nreceivers = [False, True]\nfor strict in receivers:\n    print(\"엄격\" if strict else \"관대\", \"→\", old_receiver(message, strict))\nprint(\"버전 호환:\", all(old_receiver(message, s).startswith(\"처리\") for s in receivers))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "관대 → 처리: P1 2\n엄격 → 거절: 모르는 필드 batch\n버전 호환: False"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "compat",
-            "text": "기존 소비자의 허용·거절 규칙과 버전 호환성이에요"
-          },
-          {
-            "id": "ignore",
-            "text": "새 필드는 선택이라 기존 수신기 확인은 필요 없어요"
-          }
-        ],
-        "answer": "compat"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "보내는 쪽이 명세를 바꿨을 때 받는 쪽에서 확인할 것을 고르는 문제예요.",
-          "target": "text:명세 변경의 호환성을 확인해요#1"
+          "text": "새 필드의 버전 호환성을 확인하는 문제예요.",
+          "target": "text:새 필드를 엄격한 기존 수신기에서도 확인하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            18
+          ]
         },
         {
           "action": "say",
-          "text": "새 필드 처리·기본값·버전 전환을 양쪽에서 확인해야 해요.",
-          "target": "answer:compat"
+          "text": "관대한 수신기만 봐서 호환된다고 나왔어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "receivers = [False]\n",
+          "after": "receivers = [False, True]\n",
+          "say": "엄격한 수신기도 확인해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            18
+          ]
         },
         {
           "action": "say",
-          "text": "변경이 항상 하위 호환이라는 보장은 없어요.",
-          "target": "answer:ignore"
+          "text": "엄격한 수신기는 batch를 거절해 호환이 False예요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 명세 문서만 바꾸고 실제 송수신 검증을 생략하지 않아요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "compat"
+          "text": "조심하세요. 새 필드가 선택이라도 모르는 필드를 거절하는 수신기는 메시지 전체를 버려요.",
+          "target": "code:receivers = [False, True]"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"message\": {\"item\": \"P1\", \"qty\": 2}}, \"expected\": \"관대 → 처리: P1 2\\\\n엄격 → 처리: P1 2\\\\n버전 호환: True\"}, {\"values\": {\"message\": {\"item\": \"P9\", \"qty\": 1, \"lot\": \"L1\", \"zone\": \"A\"}}, \"expected\": \"관대 → 처리: P9 1\\\\n엄격 → 거절: 모르는 필드 lot,zone\\\\n버전 호환: False\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_aa121fe1-9220-4e27-a676-90efcbed6065",
-      "title": "시간 초과와 미처리를 구별해요",
-      "goal": "응답 전에 연결이 끊겼어요.\n창고가 아직 처리하지 않았다고 확정할까요?",
+      "id": "stp_6d1d88f8-8099-4b9e-adb3-cb5347de55b9",
+      "title": "시간 초과 뒤 실제 처리 상태를 확인하세요",
+      "goal": "창고에 요청 R7을 보냈는데 응답 전에 연결이 끊겼어요.\n\n시간 초과는 「결과를 모른다」는 뜻이에요. 창고는 처리했는데 응답만 못 받았을 수 있어요. warehouse_log는 창고의 처리 기록이에요. 기록에 없을 때만 미처리예요.\n\nstate 줄을 고쳐 응답이 없으면 창고 기록을 조회해 상태를 확정하세요. 채점은 다른 기록으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `state = \"미처리\" if response is None else response`를 `state = warehouse_log.get(request_id, \"미처리\") if response is None else response`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "unknown",
-      "tests": [],
+      "starter_code": "# 창고의 처리 기록이에요.\nwarehouse_log = {\"R7\": \"처리됨\"}\nrequest_id = \"R7\"\n# 응답이 오기 전에 연결이 끊겼어요(시간 초과).\nresponse = None\n# 이 줄을 고쳐 응답이 없으면 창고 기록을 조회해 상태를 확정하세요.\nstate = \"미처리\" if response is None else response\nprint(\"응답:\", response)\nprint(\"판정:\", state)\n",
+      "solution": "# 창고의 처리 기록이에요.\nwarehouse_log = {\"R7\": \"처리됨\"}\nrequest_id = \"R7\"\n# 응답이 오기 전에 연결이 끊겼어요(시간 초과).\nresponse = None\n# 이 줄을 고쳐 응답이 없으면 창고 기록을 조회해 상태를 확정하세요.\n# 응답이 없으면 창고 기록으로 확정해요. 기록에 없을 때만 미처리예요.\nstate = warehouse_log.get(request_id, \"미처리\") if response is None else response\nprint(\"응답:\", response)\nprint(\"판정:\", state)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "응답: None\n판정: 처리됨"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "none",
-            "text": "네. 응답이 없으니 창고는 처리하지 않았어요"
-          },
-          {
-            "id": "unknown",
-            "text": "아니요. 처리됐지만 응답만 못 받았을 수 있어요"
-          }
-        ],
-        "answer": "unknown"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "확정할 수 있는지 판단하는 문제예요.",
-          "target": "text:시간 초과와 미처리를 구별해요#1"
+          "text": "시간 초과와 미처리를 구별하는 문제예요.",
+          "target": "text:시간 초과 뒤 실제 처리 상태를 확인하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            9
+          ]
         },
         {
           "action": "say",
-          "text": "응답을 못 받은 것과 처리를 안 한 것은 다를 수 있어요.",
-          "target": "text:창고가 아직 처리하지 않았다고 확정할까요?"
+          "text": "응답이 없어서 미처리로 판정했어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "state = \"미처리\" if response is None else response\n",
+          "after": "state = warehouse_log.get(request_id, \"미처리\") if response is None else response\n",
+          "say": "응답이 없으면 창고 기록을 조회해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            9
+          ]
         },
         {
           "action": "say",
-          "text": "요청은 도착했는데 응답만 사라질 수도 있어요.",
-          "target": "text:응답 전에 연결이 끊겼어요."
+          "text": "창고 기록에는 처리됨이라 판정도 처리됨이에요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "처리 상태 확인과 재시도 규칙이 필요해요.",
-          "target": "answer:unknown"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 네트워크 실패와 업무 실패의 경계를 구별해요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "unknown"
+          "text": "조심하세요. 시간 초과를 미처리로 보고 다시 보내면 같은 출고가 두 번 될 수 있어요.",
+          "target": "code:warehouse_log.get(request_id, \"미처리\")"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"warehouse_log\": {}}, \"expected\": \"응답: None\\\\n판정: 미처리\"}, {\"values\": {\"warehouse_log\": {\"R8\": \"처리됨\"}, \"request_id\": \"R8\"}, \"expected\": \"응답: None\\\\n판정: 처리됨\"}, {\"values\": {\"response\": \"실패\"}, \"expected\": \"응답: 실패\\\\n판정: 실패\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_0d2408e8-1008-4f31-9ffc-2f19521f3eeb",
-      "title": "같은 값으로 맞추는 반복 효과를 읽어요",
-      "goal": "「재고를 7로 맞춤」 요청을 두 번 받았어요.\n이 작업의 의도한 최종 효과는 무엇일까요?",
+      "id": "stp_b75b5546-c4b8-456e-84a4-b8e88178d875",
+      "title": "「맞춤」 요청을 멱등하게 만드세요",
+      "goal": "「재고를 7로 맞춤」 요청을 네트워크 재시도 때문에 두 번 받았어요.\n\n멱등(idempotent)한 작업은 한 번 하든 여러 번 하든 최종 결과가 같아요. 값을 「더하기」는 멱등하지 않고, 「맞추기」는 멱등해요.\n\nset_stock의 줄을 고쳐 재고를 value로 「맞추는」 요청으로 만드세요. 채점은 다른 요청으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `stock[item] += value`를 `stock[item] = value`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "same",
-      "tests": [],
+      "starter_code": "stock = {\"P1\": 3}\n\n\ndef set_stock(item, value):\n    # 이 줄을 고쳐 재고를 value로 「맞추는」 요청으로 만드세요.\n    stock[item] += value\n\n\nrequests = [[\"P1\", 7], [\"P1\", 7]]\nfor item, value in requests:\n    set_stock(item, value)\n    print(item, \"맞춤\", value, \"→\", stock[item])\n",
+      "solution": "stock = {\"P1\": 3}\n\n\ndef set_stock(item, value):\n    # 이 줄을 고쳐 재고를 value로 「맞추는」 요청으로 만드세요.\n    # 더하지 않고 value로 맞춰요. 두 번 받아도 같은 값이에요.\n    stock[item] = value\n\n\nrequests = [[\"P1\", 7], [\"P1\", 7]]\nfor item, value in requests:\n    set_stock(item, value)\n    print(item, \"맞춤\", value, \"→\", stock[item])\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "P1 맞춤 7 → 7\nP1 맞춤 7 → 7"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "same",
-            "text": "한 번 맞춘 것과 같은 7이에요"
-          },
-          {
-            "id": "add",
-            "text": "두 번 받았으니 7을 두 번 더해 14예요"
-          }
-        ],
-        "answer": "same"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "\"7로 맞춤\"을 두 번 받으면 최종 값이 어떻게 되는지 따지는 문제예요.",
-          "target": "text:같은 값으로 맞추는 반복 효과를 읽어요#1"
+          "text": "같은 값으로 맞추는 요청의 반복 효과를 보는 문제예요.",
+          "target": "text:「맞춤」 요청을 멱등하게 만드세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            10,
+            12
+          ]
         },
         {
           "action": "say",
-          "text": "같은 값으로 정정하는 의도한 효과는 반복해도 7이에요.",
-          "target": "answer:same"
+          "text": "7로 맞추라는데 10, 17로 계속 늘었어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    stock[item] += value\n",
+          "after": "    stock[item] = value\n",
+          "say": "+=를 =로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            10,
+            12
+          ]
         },
         {
           "action": "say",
-          "text": "1씩 증가하는 요청과는 달라요.",
-          "target": "answer:add"
+          "text": "두 번 모두 7이에요. 한 번 맞춘 것과 같아요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 로그가 두 줄 생기는 것과 업무의 의도한 최종 효과를 구별해요.",
-          "target": "text:「재고를 7로 맞춤」 요청을 두 번 받았어요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "same"
+          "text": "조심하세요. 값을 7로 고정해 적으면 다른 값으로 맞추는 요청이 모두 7이 돼요.",
+          "target": "code:stock[item] = value"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"requests\": [[\"P1\", 5], [\"P1\", 5], [\"P1\", 2]]}, \"expected\": \"P1 맞춤 5 → 5\\\\nP1 맞춤 5 → 5\\\\nP1 맞춤 2 → 2\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_2153650e-2983-49e4-883a-271ee1345aeb",
-      "title": "증가 요청의 중복을 막아요",
-      "goal": "「재고를 1 증가」가 같은 요청 ID로 두 번 왔어요.\n필요한 설계는 무엇일까요?",
+      "id": "stp_e8903612-0c1a-4267-bb8b-18e2c533c626",
+      "title": "같은 요청 ID의 증가를 한 번만 반영하세요",
+      "goal": "「재고를 1 증가」 요청 A1이 재시도로 두 번 왔어요.\n\n증가는 멱등하지 않아서 두 번 반영하면 재고가 틀려요. 처리한 요청 ID와 결과를 done에 남기고, 같은 ID가 다시 오면 반영 없이 처음 결과만 돌려줘요.\n\npass 줄을 고쳐 이미 처리한 요청이면 반영하지 않고 처음 결과를 그대로 돌려주세요. 채점은 다른 요청 순서로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `pass`를 `return done[request_id]`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "deduplicate",
-      "tests": [],
+      "starter_code": "stock = {\"P1\": 3}\n# 요청 ID → 처음 처리한 결과예요.\ndone = {}\n\n\ndef increase(request_id, item, amount):\n    if request_id in done:\n        # 이 줄을 고쳐 이미 처리한 요청이면 반영하지 않고 처음 결과를 그대로 돌려주세요.\n        pass\n    stock[item] += amount\n    done[request_id] = stock[item]\n    return done[request_id]\n\n\nrequests = [[\"A1\", \"P1\", 1], [\"A2\", \"P1\", 1], [\"A1\", \"P1\", 1]]\nfor request_id, item, amount in requests:\n    print(request_id, \"응답:\", increase(request_id, item, amount))\nprint(\"최종 재고:\", stock)\n",
+      "solution": "stock = {\"P1\": 3}\n# 요청 ID → 처음 처리한 결과예요.\ndone = {}\n\n\ndef increase(request_id, item, amount):\n    if request_id in done:\n        # 이 줄을 고쳐 이미 처리한 요청이면 반영하지 않고 처음 결과를 그대로 돌려주세요.\n        # 처음 결과를 바로 돌려주면 아래의 반영 줄까지 가지 않아요.\n        return done[request_id]\n    stock[item] += amount\n    done[request_id] = stock[item]\n    return done[request_id]\n\n\nrequests = [[\"A1\", \"P1\", 1], [\"A2\", \"P1\", 1], [\"A1\", \"P1\", 1]]\nfor request_id, item, amount in requests:\n    print(request_id, \"응답:\", increase(request_id, item, amount))\nprint(\"최종 재고:\", stock)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "A1 응답: 4\nA2 응답: 5\nA1 응답: 4\n최종 재고: {'P1': 5}"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "retry",
-            "text": "두 번째 요청은 응답만 다시 보내고 반영도 한 번 더 해요"
-          },
-          {
-            "id": "deduplicate",
-            "text": "요청 ID와 처리 결과를 연결해 중복 반영을 막아요"
-          }
-        ],
-        "answer": "deduplicate"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "같은 요청이 두 번 와도 한 번만 반영되게 할 설계를 고르는 문제예요.",
-          "target": "text:증가 요청의 중복을 막아요#1"
+          "text": "증가 요청의 중복을 막는 문제예요.",
+          "target": "text:같은 요청 ID의 증가를 한 번만 반영하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            18
+          ]
         },
         {
           "action": "say",
-          "text": "한 요청은 중복 도착해도 한 번만 반영해야 해요.",
-          "target": "text:「재고를 1 증가」가 같은 요청 ID로 두 번 왔어요."
+          "text": "A1이 다시 오자 재고가 6이 됐어요. 한 번 더 반영했거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "        pass\n",
+          "after": "        return done[request_id]\n",
+          "say": "pass 대신 처음 결과를 돌려줘요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            18
+          ]
         },
         {
           "action": "say",
-          "text": "업무 식별자와 확정 결과를 연결해 검사해요.",
-          "target": "answer:deduplicate"
+          "text": "다시 온 A1은 처음 응답 4를 받고, 최종 재고는 5예요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. HTTP 메서드 이름 하나로 업무 중복 처리가 자동 해결되지는 않아요."
-        },
-        {
-          "action": "choose_answer",
-          "id": "deduplicate"
+          "text": "조심하세요. 현재 재고를 돌려주면 그 사이 다른 요청이 반영된 값이라 처음 응답과 달라요.",
+          "target": "code:return done[request_id]#1"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"requests\": [[\"B1\", \"P1\", 2], [\"B1\", \"P1\", 2], [\"B2\", \"P1\", 5], [\"B1\", \"P1\", 2]]}, \"expected\": \"B1 응답: 5\\\\nB1 응답: 5\\\\nB2 응답: 10\\\\nB1 응답: 5\\\\n최종 재고: {\\'P1\\': 10}\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_16b8130a-24b1-4f3b-a7aa-8498ea9456d8",
-      "title": "실패 기록을 같은 요청에 연결해요",
-      "goal": "서비스와 창고에 서로 다른 오류 로그가 있어요.\n어떤 자료가 두 기록을 잇는 데 도움이 될까요?",
+      "id": "stp_ba085aeb-dcda-4734-9615-1781824871ba",
+      "title": "상관 ID로 두 시스템의 기록을 이으세요",
+      "goal": "서비스와 창고에 서로 다른 오류 로그가 있어요. 같은 요청의 기록을 이어 봐야 해요.\n\n같은 시각에는 여러 요청이 섞여요. 요청마다 상관 ID를 붙여 두 시스템이 함께 기록하면 그 ID로 이을 수 있어요. 기록은 (시각, 상관 ID, 내용)이에요.\n\ntrace 줄을 고쳐 시각이 아니라 같은 상관 ID(target)로 두 기록을 이으세요. 채점은 다른 대상 ID로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `if entry[0] == first_time]`를 `if entry[1] == target]`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "correlation",
-      "tests": [],
+      "starter_code": "# (시각, 상관 ID, 내용)이에요.\nservice_log = [[\"10:00:01\", \"C1\", \"창고 호출\"], [\"10:00:01\", \"C2\", \"창고 호출\"], [\"10:00:03\", \"C1\", \"응답 대기 초과\"]]\nwarehouse_log = [[\"10:00:01\", \"C2\", \"수량 형식 오류\"], [\"10:00:02\", \"C1\", \"처리 완료\"]]\ntarget = \"C1\"\nfirst_time = next(t for t, c, _ in service_log if c == target)\n# 이 줄을 고쳐 시각이 아니라 같은 상관 ID(target)로 두 기록을 이으세요.\ntrace = [entry for entry in service_log + warehouse_log if entry[0] == first_time]\nfor entry in trace:\n    print(entry)\n",
+      "solution": "# (시각, 상관 ID, 내용)이에요.\nservice_log = [[\"10:00:01\", \"C1\", \"창고 호출\"], [\"10:00:01\", \"C2\", \"창고 호출\"], [\"10:00:03\", \"C1\", \"응답 대기 초과\"]]\nwarehouse_log = [[\"10:00:01\", \"C2\", \"수량 형식 오류\"], [\"10:00:02\", \"C1\", \"처리 완료\"]]\ntarget = \"C1\"\nfirst_time = next(t for t, c, _ in service_log if c == target)\n# 이 줄을 고쳐 시각이 아니라 같은 상관 ID(target)로 두 기록을 이으세요.\n# 같은 상관 ID의 기록만 모으면 한 요청의 흐름이 보여요.\ntrace = [entry for entry in service_log + warehouse_log if entry[1] == target]\nfor entry in trace:\n    print(entry)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "['10:00:01', 'C1', '창고 호출']\n['10:00:03', 'C1', '응답 대기 초과']\n['10:00:02', 'C1', '처리 완료']"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "correlation",
-            "text": "같은 요청의 상관 ID와 처리 단계예요"
-          },
-          {
-            "id": "timeonly",
-            "text": "같은 시각에 찍힌 두 로그는 같은 요청이에요"
-          }
-        ],
-        "answer": "correlation"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "두 시스템의 로그를 같은 요청으로 이을 단서를 고르는 문제예요.",
-          "target": "text:실패 기록을 같은 요청에 연결해요#1"
+          "text": "상관 ID로 기록을 잇는 문제예요.",
+          "target": "text:상관 ID로 두 시스템의 기록을 이으세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            9
+          ]
         },
         {
           "action": "say",
-          "text": "같은 요청을 양쪽 단계에 연결하면 어디까지 진행됐는지 확인하기 쉬워요.",
-          "target": "answer:correlation"
+          "text": "같은 시각이라 C2의 기록까지 섞였어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "trace = [entry for entry in service_log + warehouse_log if entry[0] == first_time]\n",
+          "after": "trace = [entry for entry in service_log + warehouse_log if entry[1] == target]\n",
+          "say": "시각 대신 상관 ID로 골라요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            9
+          ]
         },
         {
           "action": "say",
-          "text": "기대 결과와 실제 결과도 함께 비교해요."
+          "text": "C1의 호출, 대기 초과, 창고의 처리 완료만 남았어요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 시간이 비슷하다는 이유만으로 서로 다른 요청을 하나로 합치지 않아요.",
-          "target": "answer:timeonly"
-        },
-        {
-          "action": "choose_answer",
-          "id": "correlation"
+          "text": "조심하세요. 같은 시각의 로그를 같은 요청으로 보면 다른 요청의 오류를 원인으로 착각해요.",
+          "target": "code:if entry[1] == target]"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"target\": \"C2\"}, \"expected\": \"[\\'10:00:01\\', \\'C2\\', \\'창고 호출\\']\\\\n[\\'10:00:01\\', \\'C2\\', \\'수량 형식 오류\\']\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_8bed979a-a155-4302-aecc-cda31d8a0193",
-      "title": "계약의 성공과 실패를 함께 검증해요",
-      "goal": "정상 요청만 테스트했어요.\n추가로 확인할 조합은 무엇일까요?",
+      "id": "stp_97f59078-4248-43df-b776-3afa78f25b0f",
+      "title": "계약의 실패 사례도 시험하세요",
+      "goal": "창고 연동을 정상 요청 하나로만 시험했어요. 모두 통과해요.\n\n계약 시험은 성공과 실패를 함께 확인해요. 필수 필드 누락, 계약에 없는 단위처럼 거절해야 할 요청도 기대 결과와 함께 넣어요. 계약은 낱개(ea)만 받아요. cases는 (요청, 기대 결과) 목록이에요.\n\ncases += 줄을 고쳐 필수 필드 누락과 잘못된 단위(box)의 실패 사례도 기대 결과와 함께 더하세요. 채점은 다른 단위 설정으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `cases += []`의 빈 목록에 누락 사례와 box 단위 사례를 기대 결과와 함께 넣으세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "cases",
-      "tests": [],
+      "starter_code": "# 창고 연동 함수예요. 단위 확인에 결함이 있을 수 있어요.\nunits = [\"ea\", \"box\"]\n\n\ndef handle(req):\n    if \"item\" not in req:\n        return \"거절: 누락\"\n    if req.get(\"unit\") not in units:\n        return \"거절: 단위\"\n    return \"처리\"\n\n\n# 계약은 낱개(ea)만 받아요. (요청, 기대 결과)예요.\ncases = [[{\"item\": \"P1\", \"qty\": 1, \"unit\": \"ea\"}, \"처리\"]]\n# 이 줄을 고쳐 필수 필드 누락과 잘못된 단위(box)의 실패 사례도 기대 결과와 함께 더하세요.\ncases += []\nfailed = [req for req, expected in cases if handle(req) != expected]\nprint(\"시험 수:\", len(cases))\nprint(\"계약 위반:\", failed)\n",
+      "solution": "# 창고 연동 함수예요. 단위 확인에 결함이 있을 수 있어요.\nunits = [\"ea\", \"box\"]\n\n\ndef handle(req):\n    if \"item\" not in req:\n        return \"거절: 누락\"\n    if req.get(\"unit\") not in units:\n        return \"거절: 단위\"\n    return \"처리\"\n\n\n# 계약은 낱개(ea)만 받아요. (요청, 기대 결과)예요.\ncases = [[{\"item\": \"P1\", \"qty\": 1, \"unit\": \"ea\"}, \"처리\"]]\n# 이 줄을 고쳐 필수 필드 누락과 잘못된 단위(box)의 실패 사례도 기대 결과와 함께 더하세요.\n# 누락은 「거절: 누락」, box 단위는 「거절: 단위」가 계약의 기대 결과예요.\ncases += [[{\"qty\": 1, \"unit\": \"ea\"}, \"거절: 누락\"], [{\"item\": \"P1\", \"qty\": 1, \"unit\": \"box\"}, \"거절: 단위\"]]\nfailed = [req for req, expected in cases if handle(req) != expected]\nprint(\"시험 수:\", len(cases))\nprint(\"계약 위반:\", failed)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "시험 수: 3\n계약 위반: [{'item': 'P1', 'qty': 1, 'unit': 'box'}]"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "happy",
-            "text": "정상 요청을 여러 번 반복해 보면 충분해요"
-          },
-          {
-            "id": "cases",
-            "text": "누락·잘못된 단위·중복·시간 초과와 결과 확인이에요"
-          }
-        ],
-        "answer": "cases"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "성공 경로 말고 확인할 실패 조합을 고르는 문제예요.",
-          "target": "text:계약의 성공과 실패를 함께 검증해요#1"
+          "text": "계약의 실패 사례까지 시험하는 문제예요.",
+          "target": "text:계약의 실패 사례도 시험하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            18,
+            19
+          ]
         },
         {
           "action": "say",
-          "text": "인터페이스의 입력·출력·오류·반복 처리 약속을 각각 확인해요. 이번 자료의 작은 반례로 의미와 실제 처리가 같은지 검증해요.",
-          "target": "answer:cases"
+          "text": "시험 1개가 통과해 계약 위반이 없어 보여요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "cases += []\n",
+          "after": "cases += [[{\"qty\": 1, \"unit\": \"ea\"}, \"거절: 누락\"], [{\"item\": \"P1\", \"qty\": 1, \"unit\": \"box\"}, \"거절: 단위\"]]\n",
+          "say": "누락과 box 단위의 실패 사례를 더해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            18,
+            19
+          ]
         },
         {
           "action": "say",
-          "text": "조심하세요. 통합 테스트의 성공 하나를 모든 시스템 조건의 보장으로 확대하지 않아요.",
-          "target": "answer:happy"
+          "text": "box 요청이 처리돼 계약 위반으로 잡혔어요.",
+          "target": "output"
         },
         {
-          "action": "choose_answer",
-          "id": "cases"
+          "action": "say",
+          "text": "조심하세요. 정상 요청을 여러 번 반복해도 거절 규칙의 결함은 드러나지 않아요.",
+          "target": "code:\"거절: 단위\"]]"
         }
-      ]
+      ],
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"units\": [\"ea\"]}, \"expected\": \"시험 수: 3\\\\n계약 위반: []\"}, {\"values\": {\"units\": [\"ea\", \"box\"]}, \"expected\": \"시험 수: 3\\\\n계약 위반: [{\\'item\\': \\'P1\\', \\'qty\\': 1, \\'unit\\': \\'box\\'}]\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
+      "id": "stp_b83883ab-387b-49ce-9650-11e15ec4d338",
+      "title": "단위와 중복 요청의 효과를 계약으로 정하세요",
+      "goal": "단위 변환, 접수와 완료, 재시도의 request_id를 한 프로그램에서 고쳐요.\n\n상대 API의 delay_ms는 밀리초예요. HTTP 202는 작업을 접수했지만 처리는 아직 끝나지 않았다는 계약이에요. 창고는 처음 보는 request_id만 반영해요. 재시도한 증가 요청을 한 번만 반영하려면 같은 업무 요청에 같은 request_id를 붙여요.\n\n세 주석의 지시대로 고치세요. 채점은 다른 지연 값·상태 코드로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 수정 전 결과를 확인하세요.\n2. delay 줄에서 밀리초를 1000으로 나누세요.\n3. state 줄에서 200은 처리 완료, 202는 접수로 구별하세요.\n4. retry 줄에서 `first`를 그대로 쓰세요.\n5. 다시 실행해 결과를 확인하고 작성한 코드를 제출하세요.",
       "language": "python",
-      "goal": "단위 변환·완료 상태·멱등성을 외부 연동 계약에 적용해요.\n\n상대 API의 delay_ms는 밀리초이고 2500이 왔어요. HTTP 202 응답은 작업을 접수했지만 처리는 아직 끝나지 않았다는 계약이에요. 재시도한 증가 요청을 한 번만 반영하려고 같은 업무 요청에 같은 request_id를 붙여요.\n\n**delay_ms 2500을 초로 바꾼 값은?**\n**202 응답 시점의 상태는 접수인가요, 처리 완료인가요?**\n**같은 업무 요청을 재시도할 때 request_id는 유지하나요, 새로 만드나요?**",
-      "starter_code": "",
-      "solution": "{\"unit\": \"2.5\", \"state\": \"접수\", \"retry\": \"유지\"}",
-      "tests": [],
-      "interaction": {
-        "kind": "fill_fields",
-        "fields": [
-          {
-            "id": "unit",
-            "label": "delay_ms 2500을 초로 바꾼 값은?",
-            "accepted": [
-              "2.5",
-              "2.5초"
-            ]
-          },
-          {
-            "id": "state",
-            "label": "202 응답 시점의 상태는 접수인가요, 처리 완료인가요?",
-            "accepted": [
-              "접수",
-              "접수 상태",
-              "접수상태"
-            ]
-          },
-          {
-            "id": "retry",
-            "label": "같은 업무 요청을 재시도할 때 request_id는 유지하나요, 새로 만드나요?",
-            "accepted": [
-              "유지",
-              "유지한다",
-              "같은 값",
-              "같은값"
-            ]
-          }
-        ]
-      },
+      "starter_code": "stock = {\"P1\": 3}\ndone = {}\n\n\ndef warehouse(request_id, amount):\n    # 창고는 처음 보는 request_id만 반영해요.\n    if request_id not in done:\n        stock[\"P1\"] += amount\n        done[request_id] = stock[\"P1\"]\n    return done[request_id]\n\n\ndata = {\"delay_ms\": 2500, \"status\": 202}\n# 1) 이 줄을 고쳐 밀리초(delay_ms)를 초로 바꾸세요.\ndelay = data[\"delay_ms\"]\nprint(\"다시 확인까지:\", delay, \"초\")\n# 2) 이 줄을 고쳐 200은 \"처리 완료\", 202는 \"접수\"로 구별하세요.\nstate = \"처리 완료\" if data[\"status\"] in (200, 202) else \"실패\"\nprint(\"상태:\", state)\ncounter = [0]\n\n\ndef new_id():\n    counter[0] += 1\n    return f\"R{counter[0]}\"\n\n\nfirst = new_id()\nwarehouse(first, 1)\n# 3) 이 줄을 고쳐 같은 업무 요청을 재시도할 때 request_id를 유지하세요.\nretry = new_id()\nwarehouse(retry, 1)\nprint(\"재시도 뒤 재고:\", stock[\"P1\"])\n",
+      "solution": "stock = {\"P1\": 3}\ndone = {}\n\n\ndef warehouse(request_id, amount):\n    # 창고는 처음 보는 request_id만 반영해요.\n    if request_id not in done:\n        stock[\"P1\"] += amount\n        done[request_id] = stock[\"P1\"]\n    return done[request_id]\n\n\ndata = {\"delay_ms\": 2500, \"status\": 202}\n# 1) 이 줄을 고쳐 밀리초(delay_ms)를 초로 바꾸세요.\n# 1초는 1000밀리초예요. 단위를 바꾸지 않으면 2500초를 기다려요.\ndelay = data[\"delay_ms\"] / 1000\nprint(\"다시 확인까지:\", delay, \"초\")\n# 2) 이 줄을 고쳐 200은 \"처리 완료\", 202는 \"접수\"로 구별하세요.\n# 202 Accepted는 접수만 했다는 계약이에요. 처리 완료는 200이에요.\nstate = {200: \"처리 완료\", 202: \"접수\"}.get(data[\"status\"], \"실패\")\nprint(\"상태:\", state)\ncounter = [0]\n\n\ndef new_id():\n    counter[0] += 1\n    return f\"R{counter[0]}\"\n\n\nfirst = new_id()\nwarehouse(first, 1)\n# 3) 이 줄을 고쳐 같은 업무 요청을 재시도할 때 request_id를 유지하세요.\n# 같은 업무 요청은 같은 request_id로 재시도해야 창고가 한 번만 반영해요(멱등성).\nretry = first\nwarehouse(retry, 1)\nprint(\"재시도 뒤 재고:\", stock[\"P1\"])\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "다시 확인까지: 2.5 초\n상태: 접수\n재시도 뒤 재고: 4"
+        }
+      ],
+      "required": true,
       "narration": [
         {
           "action": "say",
@@ -691,32 +743,82 @@
         },
         {
           "action": "say",
-          "text": "마지막 도전이에요. 단위 변환·완료 상태·멱등성을 외부 연동 계약에 적용해요.",
-          "target": "text:단위 변환·완료 상태·멱등성을 외부 연동 계약에 적용해요."
+          "text": "마지막 도전이에요. 단위 변환, 접수와 완료, 재시도의 request_id를 한 프로그램에서 고쳐요.",
+          "target": "text:단위 변환, 접수와 완료, 재시도의 request_id를 한 프로그램에서 고쳐요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            33
+          ]
         },
         {
           "action": "say",
-          "text": "1000밀리초가 1초이므로 2500은 2.5초예요. 같은 숫자를 그대로 초로 해석하면 안 돼요.",
-          "target": "text:delay_ms 2500을 초로 바꾼 값은?"
+          "text": "2500초를 기다리고, 접수를 처리 완료로 보고, 재고가 5로 두 번 늘었어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "delay = data[\"delay_ms\"]\n",
+          "after": "delay = data[\"delay_ms\"] / 1000\n",
+          "say": "밀리초를 1000으로 나눠 초로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            16
+          ]
         },
         {
           "action": "say",
-          "text": "이 계약의 202는 접수 상태예요. 최종 처리 성공은 별도 상태로 확인해야 해요.",
-          "target": "text:202 응답 시점의 상태는 접수인가요, 처리 완료인가요?"
+          "text": "다시 확인까지 2.5초예요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "state = \"처리 완료\" if data[\"status\"] in (200, 202) else \"실패\"\n",
+          "after": "state = {200: \"처리 완료\", 202: \"접수\"}.get(data[\"status\"], \"실패\")\n",
+          "say": "200과 202를 따로 구별해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            19,
+            19
+          ]
         },
         {
           "action": "say",
-          "text": "동일 업무의 재시도에는 같은 request_id를 유지해요. 서버도 이 키로 중복을 기억하고 거절하거나 기존 결과를 반환해야 해요.",
-          "target": "text:같은 업무 요청을 재시도할 때 request_id는 유지하나요, 새로 만드나요?"
+          "text": "202라서 상태는 접수예요.",
+          "target": "output"
         },
         {
-          "action": "fill_answer",
-          "value": "{\"unit\": \"2.5\", \"state\": \"접수\", \"retry\": \"유지\"}"
+          "action": "patch_code",
+          "before": "retry = new_id()\n",
+          "after": "retry = first\n",
+          "say": "재시도에도 처음 request_id를 그대로 써요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            33,
+            33
+          ]
+        },
+        {
+          "action": "say",
+          "text": "재고가 4예요. 같은 요청은 한 번만 반영됐어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 재시도마다 새 request_id를 만들면 창고는 다른 요청으로 보고 또 반영해요.",
+          "target": "code:retry = first"
         }
       ],
-      "id": "stp_4a7a35bf-e1df-402e-9d56-9c53914a714f",
-      "title": "단위와 중복 요청의 효과를 계약으로 정하세요",
-      "required": true
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"data\": {\"delay_ms\": 800, \"status\": 200}}, \"expected\": \"다시 확인까지: 0.8 초\\\\n상태: 처리 완료\\\\n재시도 뒤 재고: 4\"}, {\"values\": {\"data\": {\"delay_ms\": 2500, \"status\": 202}, \"stock\": {\"P1\": 10}}, \"expected\": \"다시 확인까지: 2.5 초\\\\n상태: 접수\\\\n재시도 뒤 재고: 11\"}, {\"values\": {\"data\": {\"delay_ms\": 1500, \"status\": 503}}, \"expected\": \"다시 확인까지: 1.5 초\\\\n상태: 실패\\\\n재시도 뒤 재고: 4\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     }
   ]
 }

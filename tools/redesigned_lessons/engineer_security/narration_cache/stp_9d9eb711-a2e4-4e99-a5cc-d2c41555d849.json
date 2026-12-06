@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "85cf149015bb0dd55c7ebe0c5260c645efb4f9cfa0f20ffe9a32029408088aba",
+  "entry": [
+    {
+      "action": "say",
+      "text": "SQL과 입력값을 분리하는 문제예요.",
+      "target": "text:rows 줄을 고쳐 SQL 구조는 고정하고 검색어는 ? 자리에 값으로 전달하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        9,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "공격 문자열 하나로 모든 행이 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "rows = db.execute(\"SELECT name, qty FROM items WHERE name = '\" + word + \"'\").fetchall()\n",
+      "after": "rows = db.execute(\"SELECT name, qty FROM items WHERE name = ?\", (word,)).fetchall()\n",
+      "say": "? 자리에 값으로 바인딩해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        9,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "그런 이름의 상품이 없어 찾은 행이 없어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 따옴표만 지우고 이어 붙이면 O'Neil 같은 정상 이름도 못 찾고, 다른 우회도 남아요.",
+      "target": "code:WHERE name = ?\", (word,)"
+    }
+  ]
+}

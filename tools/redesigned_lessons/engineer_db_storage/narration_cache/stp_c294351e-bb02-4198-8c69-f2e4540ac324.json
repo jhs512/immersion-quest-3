@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "9a2ad7aea0e508ab471142fd4f4e9476ce338336a90362e74daeaa93ca65409b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 주문 표의 부분 종속, 검색 인덱스, 감사 트리거를 한 프로그램에서 고쳐요.",
+      "target": "text:주문 표의 부분 종속, 검색 인덱스, 감사 트리거를 한 프로그램에서 고쳐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        22,
+        30
+      ]
+    },
+    {
+      "action": "say",
+      "text": "세 줄 모두 아직 틀렸어요. 부분 종속은 없음, 인덱스는 안 쓰고, 감사 기록도 비어 있어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "partial = depends_on([\"order_id\"])\n",
+      "after": "partial = depends_on([\"product_id\"])\n",
+      "say": "order_id 대신 product_id로 상품명이 정해지는지 봐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        22,
+        22
+      ]
+    },
+    {
+      "action": "say",
+      "text": "부분 종속이 True예요. 키 일부인 product_id만으로 상품명이 정해져서 2NF를 어겨요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "db.execute(\"CREATE INDEX idx_detail ON order_details(order_id, product_id)\")\n",
+      "after": "db.execute(\"CREATE INDEX idx_detail ON order_details(product_id)\")\n",
+      "say": "인덱스의 선두 열을 product_id로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        26,
+        26
+      ]
+    },
+    {
+      "action": "say",
+      "text": "product_id 검색이 이제 인덱스를 써요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "db.execute(\"CREATE TRIGGER audit_qty AFTER INSERT ON order_details FOR EACH ROW BEGIN INSERT INTO audit VALUES(NEW.order_id, NEW.product_id, NULL, NEW.qty); END\")\n",
+      "after": "db.execute(\"CREATE TRIGGER audit_qty AFTER UPDATE OF qty ON order_details FOR EACH ROW BEGIN INSERT INTO audit VALUES(NEW.order_id, NEW.product_id, OLD.qty, NEW.qty); END\")\n",
+      "say": "트리거 사건을 AFTER UPDATE OF qty로 바꾸고 이전 수량도 남겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    {
+      "action": "say",
+      "text": "P1이 든 두 행이 바뀌었고, 감사 기록도 두 행이에요. 2에서 3, 5에서 6이죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 복합 키 (order_id, product_id) 인덱스는 order_id가 맨 앞이라, product_id만으로 찾을 때는 쓰이지 않아요.",
+      "target": "code:order_details(product_id)"
+    }
+  ]
+}

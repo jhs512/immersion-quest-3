@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "8eb55ace905a5e12d7e2d14578708394a8c27aa622241c9466a3c2560f86ed8f",
+  "entry": [
+    {
+      "action": "say",
+      "text": "오류 응답과 내부 기록을 나누는 문제예요.",
+      "target": "text:respond의 두 줄을 고쳐 내부 기록은 비밀을 가려 남기고, 화면에는 「잠시 후 다시 시도하세요.」만 돌려주세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        13,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "화면과 기록 모두에 비밀번호 s3cret이 보여요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    log.append(error)\n    return error\n",
+      "after": "    log.append(re.sub(r\"password=\\S+\", \"password=***\", error))\n    return \"잠시 후 다시 시도하세요.\"\n",
+      "say": "기록은 가리고 화면은 안내만 돌려줘요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        13,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "화면은 안내만, 기록은 password=***로 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 기록을 완전히 없애는 것이 목표는 아니에요. 원인을 찾을 기록은 비밀을 가려 남겨요.",
+      "target": "code:password=***"
+    }
+  ]
+}

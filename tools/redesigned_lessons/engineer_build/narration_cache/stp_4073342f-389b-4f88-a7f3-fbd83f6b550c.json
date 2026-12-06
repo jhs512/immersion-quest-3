@@ -1,0 +1,64 @@
+{
+  "by": "hand",
+  "source_sha256": "6cd297fe58151014e54cae8ee2c8e97299ac21701ce80c2bf2245eb2ccd3e0d5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "마지막 도전이에요. 변경마다 SemVer의 종류를 정하고 다음 버전을 계산해요.",
+      "target": "text:변경마다 SemVer의 종류를 정하고 다음 버전을 계산해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "세 변경이 모두 PATCH로 2.4.8이 됐어요. 분류가 늘 PATCH거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    kind = \"PATCH\"\n",
+      "after": "    kind = \"MAJOR\" if change[\"breaks_api\"] else \"MINOR\" if change[\"adds_feature\"] else \"PATCH\"\n",
+      "say": "호환을 깨는지 먼저 보고, 그다음 기능 추가인지 봐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "결함 수정은 2.4.8, API 호출 변경은 3.0.0이에요. 그런데 새 공개 기능이 2.5.7이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "        version = f\"{major}.{minor + 1}.{patch}\"\n",
+      "after": "        version = f\"{major}.{minor + 1}.0\"\n",
+      "say": "MINOR를 올릴 때 PATCH 자리를 0으로 써요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        18,
+        18
+      ]
+    },
+    {
+      "action": "say",
+      "text": "새 공개 기능이 2.5.0이에요. 세 변경이 PATCH 2.4.8, MINOR 2.5.0, MAJOR 3.0.0이 됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 기능 추가를 먼저 확인하면 호환을 깨면서 기능도 더한 변경이 MINOR가 돼요. 호환을 먼저 봐야 해요.",
+      "target": "code:change[\"breaks_api\"]"
+    }
+  ]
+}

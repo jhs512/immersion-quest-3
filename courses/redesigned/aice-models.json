@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "lsn_da828202-9355-4f82-a82e-5aac1fcc5acf",
-  "revision": "aice-models-7-spacing-20261103",
+  "revision": "aice-models-8",
   "title": "같은 배송 자료로 여러 모델을 비교해요",
   "description": "같은 배송 표에서 모델의 설정·목표·입력·평가를 비교해요.",
   "objectives": [
@@ -90,9 +90,9 @@
               ]
             },
             {
-              "id": "stp_ba77c57b-72f9-45b2-a941-33a009a25bd7",
+              "id": "stp_a7430d31-ccc0-4956-9233-3fed80629544",
               "objectives": [
-                "특성 중요도를 학습 내부 지표와 인과 주장으로 구별해요."
+                "복제된 정보는 중요도가 나뉘고, 중요도는 원인 증명이 아님을 구별해요."
               ]
             },
             {
@@ -512,63 +512,62 @@
       "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"X_train\": [[1], [2], [3], [4], [5], [6], [7], [8]], \"y_train\": [0, 0, 0, 0, 1, 0, 1, 1], \"X_valid\": [[5.8], [6.2], [2], [7.5]], \"y_valid\": [1, 1, 0, 1]}, \"expected\": \"1.0 0.875\\\\n0.5 1.0\\\\nshallow\"}, {\"values\": {\"X_train\": [[1], [2], [3], [4], [5], [6]], \"y_train\": [0, 0, 1, 1, 0, 0], \"X_valid\": [[2.6], [3.4], [1], [6]], \"y_valid\": [1, 1, 0, 0]}, \"expected\": \"1.0 0.6666666666666666\\\\n1.0 0.5\\\\ndeep\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_ba77c57b-72f9-45b2-a941-33a009a25bd7",
-      "title": "중요도는 원인 증명이 아니에요",
-      "goal": "학습한 특성 중요도가 두 열에 나뉘었어요.\n큰 중요도만으로 현실의 원인이라고 할까요?\n\n**할 일**\n\n1. 코드에서 근거를 찾아 결과를 먼저 예상하세요.\n2. 예상에 맞는 보기를 고르세요.\n3. 코드 실행을 눌러 예상과 실제 출력을 비교하세요.\n4. 선택한 보기를 제출하세요.",
+      "id": "stp_a7430d31-ccc0-4956-9233-3fed80629544",
+      "title": "같은 정보로 나뉜 두 열의 중요도를 합하세요",
+      "goal": "랜덤포레스트의 `feature_importances_`는 학습한 모델이 각 열을 얼마나 써서 정상과 지연을 나눴는지 보여 줘요. 이번 자료는 같은 거리를 km와 m 두 열로 넣었어요. 같은 정보가 두 열에 있으면 중요도가 둘로 나뉘어요. 중요도는 모델 안에서 쓴 정도일 뿐, 현실의 원인이라는 증명은 아니에요.\n\ndistance_total 줄을 고쳐 km 열 하나가 아니라 같은 거리 정보인 두 열(km·m)의 중요도를 합하세요. 채점은 다른 자료로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 세 열의 중요도를 확인하세요.\n2. `model.feature_importances_[0]` 뒤에 `+ model.feature_importances_[1]`을 더하세요.\n3. 코드 실행을 눌러 거리 정보 전체의 중요도를 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "notcause",
-      "tests": [],
+      "starter_code": "from sklearn.ensemble import RandomForestClassifier\n\n# 열은 거리(km), 같은 거리를 m로 적은 값, 비 여부(0/1)예요. 정답은 정상0·지연1이에요.\nX_train = [[1, 1000, 0], [2, 2000, 1], [3, 3000, 0], [7, 7000, 1], [8, 8000, 0], [9, 9000, 1]]\ny_train = [0, 1, 0, 1, 1, 1]\n# 작은 비교를 위해 나무 수·깊이·난수·실행 수를 명시해요.\nmodel = RandomForestClassifier(n_estimators=10, max_depth=2, random_state=0, n_jobs=1)\nmodel.fit(X_train, y_train)\n# 세 열의 중요도예요. 합은 1이에요.\nprint(model.feature_importances_.round(3).tolist())\n# 이 줄을 고쳐 km 열 하나가 아니라 같은 거리 정보인 두 열(km·m)의 중요도를 합하세요.\ndistance_total = model.feature_importances_[0]\nprint(round(float(distance_total), 3))\n",
+      "solution": "from sklearn.ensemble import RandomForestClassifier\n\n# 열은 거리(km), 같은 거리를 m로 적은 값, 비 여부(0/1)예요. 정답은 정상0·지연1이에요.\nX_train = [[1, 1000, 0], [2, 2000, 1], [3, 3000, 0], [7, 7000, 1], [8, 8000, 0], [9, 9000, 1]]\ny_train = [0, 1, 0, 1, 1, 1]\n# 작은 비교를 위해 나무 수·깊이·난수·실행 수를 명시해요.\nmodel = RandomForestClassifier(n_estimators=10, max_depth=2, random_state=0, n_jobs=1)\nmodel.fit(X_train, y_train)\n# 세 열의 중요도예요. 합은 1이에요.\nprint(model.feature_importances_.round(3).tolist())\n# 이 줄을 고쳐 km 열 하나가 아니라 같은 거리 정보인 두 열(km·m)의 중요도를 합하세요.\n# 같은 정보를 담은 두 열은 나무마다 번갈아 쓰여 중요도가 나뉘어요. 거리 정보 전체는 두 열의 합이에요.\n# 중요도는 모델이 나누는 데 쓴 정도예요. 거리가 지연의 원인이라는 증명은 아니에요.\ndistance_total = model.feature_importances_[0] + model.feature_importances_[1]\nprint(round(float(distance_total), 3))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "[0.4, 0.417, 0.183]\n0.817"
+        }
+      ],
       "required": true,
-      "example_code": "from sklearn.ensemble import RandomForestClassifier\n\n# 같은 배송 거리와 정상0·지연1을 준비해요.\nX_train = [[1, 1], [2, 2], [8, 8], [9, 9]]\ny_train = [0, 0, 1, 1]\nX_test = [[1, 1], [9, 9]]\n# 작은 비교를 위해 나무 수·깊이·난수·실행 수를 명시해요.\nmodel = RandomForestClassifier(n_estimators=3, max_depth=1, random_state=0, n_jobs=1)\nmodel.fit(X_train, y_train)\n# 두 열이 같은 정보를 복제한 상황이에요.\nprint(len(model.feature_importances_))\nprint(round(float(model.feature_importances_.sum()), 6))\n",
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "notcause",
-            "text": "아니요. 학습 내부 중요도와 인과 증명은 달라요"
-          },
-          {
-            "id": "cause",
-            "text": "네. 모델이 많이 쓴 열이니 늦어지는 원인이에요"
-          }
-        ],
-        "answer": "notcause"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "특성 중요도가 크다는 결과로 무엇까지 말할 수 있는지 판단하는 문제예요.",
-          "target": "text:중요도는 원인 증명이 아니에요#1"
-        },
-        {
-          "action": "say",
-          "text": "두 열이 같은 정보를 복제했어요. 중요도는 학습한 모델이 각 열을 얼마나 썼는지일 뿐이에요. 그 값으로 현실의 원인까지 말할 수 있는지가 질문이에요.",
-          "target": "text:큰 중요도만으로 현실의 원인이라고 할까요?"
+          "text": "같은 거리를 두 단위로 넣었을 때 중요도가 어떻게 나뉘는지 보고, 거리 정보 전체의 중요도를 구하는 문제예요.",
+          "target": "text:같은 정보로 나뉜 두 열의 중요도를 합하세요#1"
         },
         {
           "action": "run",
           "lines": [
-            12,
-            12
+            10,
+            13
           ]
         },
         {
           "action": "say",
-          "text": "두 열에 대한 중요도이며 합은 1.0이에요.",
+          "text": "[0.4, 0.417, 0.183]과 0.4예요. 거리 정보가 km와 m 두 열에 나뉘었는데 km만 셌어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "distance_total = model.feature_importances_[0]\n",
+          "after": "distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n",
+          "say": "두 번째 열 m의 중요도를 더해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            10,
+            13
+          ]
+        },
+        {
+          "action": "say",
+          "text": "0.817이에요. 둘로 나뉘어 있던 거리 정보가 중요도의 대부분을 차지해요.",
           "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 복제·상관된 정보가 나뉠 수 있고 중요도 자체는 원인 증명이 아니에요.",
-          "target": "output"
-        },
-        {
-          "action": "choose_answer",
-          "id": "notcause"
+          "text": "조심하세요. 합친 중요도가 커도 거리가 지연의 원인이라는 증명은 아니에요. 모델이 정상과 지연을 나누는 데 많이 쓴 정도예요.",
+          "target": "code:model.feature_importances_[1]"
         }
       ],
-      "predict_before_run": true
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"X_train\": [[2, 2000, 1], [4, 4000, 0], [5, 5000, 1], [6, 6000, 0], [9, 9000, 1], [1, 1000, 1]], \"y_train\": [1, 0, 1, 1, 1, 0]}, \"expected\": \"[0.444, 0.389, 0.167]\\\\n0.833\"}, {\"values\": {\"X_train\": [[1, 1000, 1], [3, 3000, 1], [4, 4000, 0], [8, 8000, 0], [9, 9000, 0]], \"y_train\": [1, 1, 0, 1, 1]}, \"expected\": \"[0.435, 0.389, 0.177]\\\\n0.823\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
       "id": "stp_0964bcb0-dfcd-4882-835c-f6500bdc1b37",

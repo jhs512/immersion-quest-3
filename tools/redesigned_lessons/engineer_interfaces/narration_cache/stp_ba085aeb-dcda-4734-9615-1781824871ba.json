@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "faab10aeb4f19e008e4251ce0e786f80db358afb8738226a5373e1ead97d26cb",
+  "entry": [
+    {
+      "action": "say",
+      "text": "상관 ID로 기록을 잇는 문제예요.",
+      "target": "text:trace 줄을 고쳐 시각이 아니라 같은 상관 ID(target)로 두 기록을 이으세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "같은 시각이라 C2의 기록까지 섞였어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "trace = [entry for entry in service_log + warehouse_log if entry[0] == first_time]\n",
+      "after": "trace = [entry for entry in service_log + warehouse_log if entry[1] == target]\n",
+      "say": "시각 대신 상관 ID로 골라요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "C1의 호출, 대기 초과, 창고의 처리 완료만 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 같은 시각의 로그를 같은 요청으로 보면 다른 요청의 오류를 원인으로 착각해요.",
+      "target": "code:if entry[1] == target]"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "38cbb434ace01f39a1bcd705993e346ebbc456c95810921d1cb01a8e630fd3b5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "TCP 연결과 업무 성공을 구별하는 문제예요.",
+      "target": "text:success 줄을 고쳐 앱의 응답 상태가 200이고 저장 결과가 True일 때만 성공으로 보세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "저장 성공이 True예요. 연결만 보고 성공이라고 했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "success = connected\n",
+      "after": "success = response[\"status\"] == 200 and response[\"saved\"]\n",
+      "say": "응답 상태와 저장 결과를 함께 확인해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "저장 성공이 False예요. 서버는 500으로 답했고 저장하지 않았죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 상태 200만 보면 saved가 False인 응답도 성공으로 셀 수 있어요.",
+      "target": "code:response[\"saved\"]"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "da24bb46c6e2913586da6c53d680f8237baa2d3f61beb657d6d897d725d002b5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "느린 조회의 실행 계획을 읽는 문제예요.",
+      "target": "text:detail 줄을 고쳐 EXPLAIN QUERY PLAN으로 같은 조회의 실행 계획을 읽으세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        10,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "결과는 맞고, 계획을 읽지 않아 둘 다 False예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "detail = \"\"\n",
+      "after": "detail = db.execute(\"EXPLAIN QUERY PLAN \" + query).fetchall()[0][-1]\n",
+      "say": "EXPLAIN QUERY PLAN으로 계획을 읽어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        10,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "전체 훑기가 True예요. lower(name) 때문에 name 인덱스를 못 쓰죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. SQL 문장이 짧아 보이는지만 보면 함수로 감싼 열이 인덱스를 막는 원인을 놓쳐요.",
+      "target": "code:\"EXPLAIN QUERY PLAN \" + query"
+    }
+  ]
+}

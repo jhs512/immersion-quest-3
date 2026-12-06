@@ -2,58 +2,240 @@
   "course": "tests/fixtures/player-pilot/토/course.json",
   "lesson": "courses/redesigned/engineer-test-cases.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "입력 10 기대 허용 실제 허용\n시험 결과: 통과",
+      "입력 10 기대 거절 실제 허용\n시험 결과: 실패"
+    ],
+    [
+      "동등 분할: {-3: [-3], 0: [0], 1: [1], 5: [5], 9: [9], 10: [10], 42: [42]}\n분할마다 대표값 하나면 시험 7 개",
+      "동등 분할: {'미만': [-3, 0], '허용': [1, 5, 9], '초과': [10, 42]}\n분할마다 대표값 하나면 시험 3 개"
+    ],
+    [
+      "최솟값 1 바로 밖: 1 → 허용",
+      "최솟값 1 바로 밖: 0 → 거절"
+    ],
+    [
+      "최댓값 9 바로 밖: 9 → 허용",
+      "최댓값 9 바로 밖: 10 → 거절"
+    ],
+    [
+      "1 기대 True 실제 True 통과\n9 기대 True 실제 True 통과\n10 기대 True 실제 True 통과",
+      "1 기대 True 실제 True 통과\n9 기대 True 실제 True 통과\n10 기대 False 실제 True 실패"
+    ],
+    [
+      "관찰: {9: True, 10: True}\n실패(관찰한 현상): []\n결함(원인): 없음",
+      "관찰: {9: True, 10: True}\n실패(관찰한 현상): [10]\n결함(원인): high + 1 비교식"
+    ],
+    [
+      "빠진 기록: ['버전', '준비', '입력', '기대', '실제']\n재현 가능: False",
+      "빠진 기록: []\n재현 가능: True"
+    ],
+    [
+      "10 실제 거절 기대 거절\n다시 실행한 시험: 1",
+      "10 실제 거절 기대 거절\n1 실제 거절 기대 허용\n5 실제 허용 기대 허용\n9 실제 허용 기대 허용\n다시 실행한 시험: 4"
+    ],
+    [
+      "경계 밖 3 → 거절\n경계 밖 8 → 허용\n회귀 테스트로 깨진 입력: []",
+      "경계 밖 2 → 거절\n경계 밖 9 → 거절\n회귀 테스트로 깨진 입력: []",
+      "경계 밖 2 → 거절\n경계 밖 9 → 거절\n회귀 테스트로 깨진 입력: [3]"
+    ]
   ],
   "reject": [
     {
-      "step": 9,
+      "step": 1,
       "replacements": [
         [
-          "\"2\"",
-          "\"__오답__\""
+          "expected = low <= value <= high\n",
+          "expected = False\n"
         ]
       ],
-      "reason": "최솟값 바로 밖의 입력은?도 독립적으로 맞아야 해요."
+      "reason": "Typing the result"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return \"미만\" if x < low else \"초과\" if x > high else \"허용\"\n",
+          "    return x <= high\n"
+        ]
+      ],
+      "reason": "One boundary only"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "below = low - 1\n",
+          "below = 0\n"
+        ]
+      ],
+      "reason": "Typing 0"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "above = high + 1\n",
+          "above = 10\n"
+        ]
+      ],
+      "reason": "Typing 10"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "fixed = [[value, low <= value <= high] for value, expected in tests]\n",
+          "fixed = [[1, True], [9, True], [10, False]]\n"
+        ]
+      ],
+      "reason": "Typing the table"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "failures = [q for q, ok in observed.items() if ok != (low <= q <= high)]\n",
+          "failures = [10]\n"
+        ]
+      ],
+      "reason": "Typing the input"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "report.update(details)\n",
+          "report.update({\"제목\": \"수량 10 입력 시 허용되는 오류\"})\n"
+        ]
+      ],
+      "reason": "Longer title only"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "run = fixed_case + old_cases\n",
+          "run = old_cases\n"
+        ]
+      ],
+      "reason": "Dropping the fix check"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"9\"",
-          "\"__오답__\""
+          "low_out = low - 1\n",
+          "low_out = 2\n"
+        ],
+        [
+          "high_out = high + 1\n",
+          "high_out = 9\n"
         ]
       ],
-      "reason": "최댓값 바로 밖의 입력은?도 독립적으로 맞아야 해요."
+      "reason": "Typing the values"
     },
     {
       "step": 9,
       "replacements": [
         [
-          "\"회귀 테스트\"",
-          "\"__오답__\""
+          "regression = inputs_before\n",
+          "regression = [low_out, high_out]\n"
         ]
       ],
-      "reason": "수정이 기존 다른 기능을 깨뜨리지 않았는지 다시 검사하는 시험은?도 독립적으로 맞아야 해요."
+      "reason": "Rerunning only the new tests"
     }
   ],
   "accept": [
     {
+      "step": 1,
+      "replacements": [
+        [
+          "expected = low <= value <= high\n",
+          "expected = value in range(low, high + 1)\n"
+        ]
+      ],
+      "reason": "range()"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return \"미만\" if x < low else \"초과\" if x > high else \"허용\"\n",
+          "    if x < low:\n        return \"미만\"\n    if x > high:\n        return \"초과\"\n    return \"허용\"\n"
+        ]
+      ],
+      "reason": "if statements"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "below = low - 1\n",
+          "below = -1 + low\n"
+        ]
+      ],
+      "reason": "Reordered"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "above = high + 1\n",
+          "above = 1 + high\n"
+        ]
+      ],
+      "reason": "Reordered"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "fixed = [[value, low <= value <= high] for value, expected in tests]\n",
+          "fixed = [[value, value in range(low, high + 1)] for value, _ in tests]\n"
+        ]
+      ],
+      "reason": "range()"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "failures = [q for q, ok in observed.items() if ok != (low <= q <= high)]\n",
+          "failures = [q for q in observed if observed[q] != (low <= q <= high)]\n"
+        ]
+      ],
+      "reason": "Index lookup"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "report.update(details)\n",
+          "report.update(**details)\n"
+        ]
+      ],
+      "reason": "Keyword unpacking"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "run = fixed_case + old_cases\n",
+          "run = [*fixed_case, *old_cases]\n"
+        ]
+      ],
+      "reason": "Unpacking"
+    },
+    {
       "step": 9,
       "replacements": [
         [
-          "\"회귀 테스트\"",
-          "\"회귀 시험\""
+          "regression = inputs_before\n",
+          "regression = list(inputs_before)\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Copy of the earlier inputs"
     }
   ]
 }

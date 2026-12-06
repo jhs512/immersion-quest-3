@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "lsn_76478536-3007-4c4f-a29a-6cec4d6fe922",
-  "revision": "engineer-sql-change-7-spacing-20261103-todo-20261103",
+  "revision": "engineer-sql-change-8",
   "title": "SQL · 같은 재고의 변경과 권한을 구별해요",
   "description": "실제 표를 바꾸고 취소해요. 권한은 제품 문법 자료로 별도 판단해요.",
   "objectives": [
@@ -122,15 +122,15 @@
           "premise": "reporter는 보고서 조회만 해요. 여기서는 PostgreSQL18 명령 자료를 읽으며 SQLite에서 실행하지 않아요.",
           "steps": [
             {
-              "id": "stp_dd9803dc-ff9d-4018-af2c-33e734ccb6bb",
+              "id": "stp_944e6ae1-d83f-486c-bff6-d39d22c4d548",
               "objectives": [
-                "최소 권한과 재부여 권한을 구별해요."
+                "최소 권한 원칙으로 필요한 권한(SELECT)만, 다시 줄 수 없게 주는 GRANT를 권한 모델로 확인해요."
               ]
             },
             {
-              "id": "stp_32951eb6-54ba-4646-840e-e0ac17330e59",
+              "id": "stp_3753ff87-9e98-4f07-8148-21d41439cf39",
               "objectives": [
-                "REVOKE와 DELETE의 대상을 구별해요."
+                "REVOKE는 권한을, DELETE는 표의 자료를 대상으로 한다는 것을 권한 모델로 구별해요."
               ]
             }
           ]
@@ -194,7 +194,7 @@
         },
         {
           "action": "say",
-          "text": "추가·수정·삭제 뒤 실제 표를 확인해요. 트랜잭션과 저장 지점의 취소 범위로 이어가고, 권한은 명령의 뜻을 판단해요."
+          "text": "추가·수정·삭제 뒤 실제 표를 확인해요. 트랜잭션과 저장 지점의 취소 범위로 이어가고, 권한은 작은 권한 모델로 주고 회수해요."
         },
         {
           "action": "say",
@@ -778,120 +778,120 @@
       ]
     },
     {
-      "id": "stp_dd9803dc-ff9d-4018-af2c-33e734ccb6bb",
-      "title": "조회에 필요한 권한만 골라요",
-      "goal": "reporter 역할은 재고를 조회만 해야 하고, 받은 권한을 남에게 다시 줄 필요도 없어요. WITH GRANT OPTION을 붙이면 받은 권한을 남에게 다시 줄 수 있어요.\nPostgreSQL 18에서 줄 권한을 고르세요.",
-      "language": "sql",
-      "starter_code": "",
-      "solution": "read",
-      "tests": [],
+      "id": "stp_944e6ae1-d83f-486c-bff6-d39d22c4d548",
+      "title": "조회에 필요한 권한만 주세요",
+      "goal": "reporter 역할은 재고를 조회만 해야 하고, 받은 권한을 남에게 다시 줄 필요도 없어요.\n\nPostgreSQL 18의 `GRANT 권한 ON 표 TO 역할`은 권한을 줘요. `ALL PRIVILEGES`는 모든 권한, `WITH GRANT OPTION`은 받은 권한을 남에게 다시 줄 수 있게 해요. SQLite는 GRANT를 실행하지 못해서, 여기서는 grant 함수가 같은 내용을 권한 표에 기록해요.\n\ngrant 줄을 고쳐 role에게 stocks 조회(SELECT) 권한만, 다시 줄 수 없게 주세요. 채점은 다른 역할로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `grant(role, \"stocks\", \"ALL PRIVILEGES\", with_grant_option=True)`를 `grant(role, \"stocks\", \"SELECT\")`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "grants = []\n\n\ndef grant(role, table, privilege, with_grant_option=False):\n    # GRANT privilege ON table TO role [WITH GRANT OPTION]과 같은 기록이에요.\n    grants.append((role, table, privilege, with_grant_option))\n\n\ndef can(role, table, privilege):\n    return any(r == role and t == table and p in (privilege, \"ALL PRIVILEGES\") for r, t, p, _ in grants)\n\n\nrole = \"reporter\"\n# 이 줄을 고쳐 role에게 stocks 조회(SELECT) 권한만, 다시 줄 수 없게 주세요.\ngrant(role, \"stocks\", \"ALL PRIVILEGES\", with_grant_option=True)\nprint(\"조회:\", can(role, \"stocks\", \"SELECT\"))\nprint(\"수정:\", can(role, \"stocks\", \"UPDATE\"))\nprint(\"다시 줄 수 있음:\", any(r == role and option for r, _, _, option in grants))\n",
+      "solution": "grants = []\n\n\ndef grant(role, table, privilege, with_grant_option=False):\n    # GRANT privilege ON table TO role [WITH GRANT OPTION]과 같은 기록이에요.\n    grants.append((role, table, privilege, with_grant_option))\n\n\ndef can(role, table, privilege):\n    return any(r == role and t == table and p in (privilege, \"ALL PRIVILEGES\") for r, t, p, _ in grants)\n\n\nrole = \"reporter\"\n# 이 줄을 고쳐 role에게 stocks 조회(SELECT) 권한만, 다시 줄 수 없게 주세요.\n# GRANT SELECT ON stocks TO reporter;와 같아요. 필요한 권한만 주는 것이 최소 권한이에요.\ngrant(role, \"stocks\", \"SELECT\")\nprint(\"조회:\", can(role, \"stocks\", \"SELECT\"))\nprint(\"수정:\", can(role, \"stocks\", \"UPDATE\"))\nprint(\"다시 줄 수 있음:\", any(r == role and option for r, _, _, option in grants))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "조회: True\n수정: False\n다시 줄 수 있음: False"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "read",
-            "text": "GRANT SELECT ON stocks TO reporter;"
-          },
-          {
-            "id": "regrant",
-            "text": "GRANT SELECT ON stocks TO reporter WITH GRANT OPTION;"
-          },
-          {
-            "id": "all",
-            "text": "GRANT ALL PRIVILEGES ON stocks TO reporter;"
-          }
-        ],
-        "answer": "read"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "필요한 권한만, 다시 줄 수 없게 주는 명령을 고르는 문제예요.",
-          "target": "text:조회에 필요한 권한만 골라요#1"
+          "text": "GRANT로 필요한 권한만 주는 문제예요.",
+          "target": "text:조회에 필요한 권한만 주세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            18
+          ]
         },
         {
           "action": "say",
-          "text": "조회만 필요하므로 SELECT 권한을 골라요.",
-          "target": "answer:read"
+          "text": "조회도, 수정도, 다시 주기도 모두 True예요. 권한을 너무 많이 줬어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "grant(role, \"stocks\", \"ALL PRIVILEGES\", with_grant_option=True)\n",
+          "after": "grant(role, \"stocks\", \"SELECT\")\n",
+          "say": "권한을 SELECT로 줄이고 다시 줄 수 있음 옵션을 빼요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            16,
+            18
+          ]
         },
         {
           "action": "say",
-          "text": "다시 줄 필요가 없으니 WITH GRANT OPTION도 붙이지 않아요.",
-          "target": "answer:regrant"
+          "text": "조회만 True예요. PostgreSQL로는 GRANT SELECT ON stocks TO reporter;예요.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "ALL PRIVILEGES는 수정·삭제까지 줘서 최소 권한이 아니에요.",
-          "target": "answer:all"
-        },
-        {
-          "action": "say",
-          "text": "이 문항은 PostgreSQL 18의 문법 자료를 읽어요.",
-          "target": "text:PostgreSQL 18"
-        },
-        {
-          "action": "say",
-          "text": "SQLite에서 권한을 실행한 결과가 아니에요.",
-          "target": "text:PostgreSQL 18"
-        },
-        {
-          "action": "choose_answer",
-          "id": "read"
+          "text": "조심하세요. WITH GRANT OPTION을 붙이면 reporter가 받은 조회 권한을 남에게 퍼뜨릴 수 있어요.",
+          "target": "code:grant(role, \"stocks\", \"SELECT\")"
         }
       ],
-      "question": "PostgreSQL 18에서 줄 권한을 고르세요."
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"role\": \"auditor\"}, \"expected\": \"조회: True\\\\n수정: False\\\\n다시 줄 수 있음: False\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_32951eb6-54ba-4646-840e-e0ac17330e59",
-      "title": "권한 회수와 데이터 삭제를 나눠요",
-      "goal": "reporter에게 직접 준 조회 권한을 회수해요. REVOKE는 권한을, DELETE는 표의 자료를 대상으로 해요.\n어떤 PostgreSQL 18 명령을 읽어야 할까요?",
-      "language": "sql",
-      "starter_code": "",
-      "solution": "revoke",
-      "tests": [],
+      "id": "stp_3753ff87-9e98-4f07-8148-21d41439cf39",
+      "title": "자료는 두고 조회 권한만 회수하세요",
+      "goal": "reporter에게 직접 준 조회 권한을 회수해야 해요. 재고 자료는 그대로 남아야 해요.\n\nPostgreSQL 18의 `REVOKE 권한 ON 표 FROM 역할`은 권한만 회수해요. `DELETE FROM 표`는 표의 행을 지워요. grants는 (역할, 권한) 권한 표, rows는 재고 자료예요. `discard`는 집합에서 그 항목을 빼요.\n\nrows.clear() 줄을 고쳐 표의 자료는 두고 role의 조회 권한만 회수하세요. 채점은 다른 역할과 자료로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 지금 출력을 확인하세요.\n2. `rows.clear()`를 `grants.discard((role, \"SELECT\"))`로 고치세요.\n3. 코드 실행을 눌러 바뀐 출력을 확인하세요.\n4. 수정한 코드를 제출하세요.",
+      "language": "python",
+      "starter_code": "rows = [(\"펜\", 5), (\"노트\", 2)]\nrole = \"reporter\"\n# 권한 표예요. (역할, 권한)\ngrants = {(role, \"SELECT\"), (\"admin\", \"SELECT\")}\n# 이 줄을 고쳐 표의 자료는 두고 role의 조회 권한만 회수하세요.\nrows.clear()\nprint(\"재고 행:\", rows)\nprint(role, \"조회 권한:\", (role, \"SELECT\") in grants)\nprint(\"admin 조회 권한:\", (\"admin\", \"SELECT\") in grants)\n",
+      "solution": "rows = [(\"펜\", 5), (\"노트\", 2)]\nrole = \"reporter\"\n# 권한 표예요. (역할, 권한)\ngrants = {(role, \"SELECT\"), (\"admin\", \"SELECT\")}\n# 이 줄을 고쳐 표의 자료는 두고 role의 조회 권한만 회수하세요.\n# REVOKE SELECT ON stocks FROM reporter;와 같아요. 다른 역할의 권한과 자료는 그대로예요.\ngrants.discard((role, \"SELECT\"))\nprint(\"재고 행:\", rows)\nprint(role, \"조회 권한:\", (role, \"SELECT\") in grants)\nprint(\"admin 조회 권한:\", (\"admin\", \"SELECT\") in grants)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "재고 행: [('펜', 5), ('노트', 2)]\nreporter 조회 권한: False\nadmin 조회 권한: True"
+        }
+      ],
       "required": true,
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "delete",
-            "text": "DELETE FROM stocks;"
-          },
-          {
-            "id": "revoke",
-            "text": "REVOKE SELECT ON stocks FROM reporter;"
-          }
-        ],
-        "answer": "revoke"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "권한 회수와 자료 삭제를 구별하는 문제예요.",
-          "target": "text:권한 회수와 데이터 삭제를 나눠요#1"
+          "text": "권한 회수와 자료 삭제를 나누는 문제예요.",
+          "target": "text:자료는 두고 조회 권한만 회수하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            9
+          ]
         },
         {
           "action": "say",
-          "text": "REVOKE는 사용 권한을 회수해요.",
-          "target": "answer:revoke"
+          "text": "재고 행이 비었는데 reporter의 조회 권한은 그대로예요. DELETE처럼 자료를 지웠거든요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "rows.clear()\n",
+          "after": "grants.discard((role, \"SELECT\"))\n",
+          "say": "rows.clear()를 grants.discard로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            9
+          ]
         },
         {
           "action": "say",
-          "text": "DELETE는 표의 자료를 지우므로 목적이 달라요.",
-          "target": "answer:delete"
+          "text": "자료는 남고 reporter 권한만 False예요. REVOKE SELECT ON stocks FROM reporter;죠.",
+          "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 다른 역할이나 PUBLIC을 통해 받은 권한은 별도로 남을 수 있어요.",
-          "target": "text:직접 준 조회 권한"
-        },
-        {
-          "action": "choose_answer",
-          "id": "revoke"
+          "text": "조심하세요. 권한 표를 통째로 비우면 admin처럼 다른 역할의 권한까지 사라져요.",
+          "target": "code:grants.discard((role, \"SELECT\"))"
         }
       ],
-      "question": "어떤 PostgreSQL 18 명령을 읽어야 할까요?"
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"role\": \"viewer\", \"rows\": [[\"컵\", 1]]}, \"expected\": \"재고 행: [[\\'컵\\', 1]]\\\\nviewer 조회 권한: False\\\\nadmin 조회 권한: True\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
       "language": "sql",

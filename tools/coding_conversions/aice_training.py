@@ -1,20 +1,20 @@
-"""aice-training: 6 answer-picking steps -> coding steps (2026-10-30).
+"""aice-training: 7 answer-picking steps -> coding steps (2026-10-30).
 
 Each step edits one line of a tiny Keras training run on CPU: the number of weight updates from epochs and
 batch size, restoring the best weights on early stopping, dropout only while training, the L2 penalty in
 the total loss, loading the checkpoint file and the size of one SGD step. Grading reads counts, update
 steps, exact one-step weights and comparisons with a control model trained one epoch; a probe checks the
-restored model itself. Step 2 (what to inspect when training and validation move apart) stays a judgement
-question. Prepared cases rerun with other batch sizes, epochs, patience, rates, regularization and data."""
+restored model itself. Step 2 (training and validation move apart) became picking the epoch with the
+smallest validation loss from a recorded history (2026-12-06, issue #12). Prepared cases rerun with other batch sizes, epochs, patience, rates, regularization and data."""
 from _kit import Script, code_step
 
 OPENING = ['이 수업에서는 학습을 얼마나, 어떻게 진행할지 직접 코드로 정해요. 훈련과 검증의 변화를 구별해요.',
            'epoch·batch·학습률을 바꿔 갱신을 세고, 조기 중단과 최고 모델 복원, Dropout과 규제를 실행 결과로 확인해요.']
 PRD_SCOPE = ['두 챕터·두 단원·아홉 스텝으로 같은 작은 학습을 조절해요.',
-             'epoch와 batch로 갱신 횟수 계산·조기 중단의 최고 가중치 복원·추론 때의 Dropout·총 손실의 규제 항·저장한 최고 모델 불러오기·학습률만큼의 한 번 갱신을 한 곳씩 직접 써요. 훈련과 검증이 다르게 움직일 때의 판단은 개념 문제로 남겨요.']
+             'epoch와 batch로 갱신 횟수 계산·조기 중단의 최고 가중치 복원·추론 때의 Dropout·총 손실의 규제 항·저장한 최고 모델 불러오기·학습률만큼의 한 번 갱신을 한 곳씩 직접 써요. 기록에서 검증 오차가 가장 작은 에포크를 고르는 줄도 직접 써요.']
 PRD_GRADING = ['직접 고친 코드를 실제 파이썬·TensorFlow로 실행해 판정해요. 실행·해설만으로 성공시키지 않아요.',
                '학습한 실수 값 대신 갱신 횟수·기록 수·한 epoch만 학습한 비교 모델과의 일치·한 번 갱신한 정확한 가중치로 채점해요. 다른 batch·epoch·patience·학습률·규제·자료로 다시 실행해 기준 풀이와 비교해요.',
-               '결과를 글자로 적은 답, 마지막 batch를 빼고 센 갱신, 되돌리지 않는 조기 중단, 추론 때 끈 Dropout을 흉내 낸 곱셈, 가중치 없는 규제, 메모리 모델, 학습률을 뺀 갱신은 거절해요.',
+               '결과를 글자로 적은 답, 마지막 batch를 빼고 센 갱신, 되돌리지 않는 조기 중단, 추론 때 끈 Dropout을 흉내 낸 곱셈, 가중치 없는 규제, 메모리 모델, 학습률을 뺀 갱신, 훈련 오차·0부터 센 번호로 고른 에포크는 거절해요.',
                '마지막 도전(stp_99547a1f-d0b3-4cd7-87e9-3658ad90b2f3): 실제 Python 실행과 다른 준비 자료의 결과를 검사해요. 시작 코드는 실패하고 동등한 풀이도 통과해야 해요.']
 PRD_NARRATION = ['한 설정이나 한 줄씩 고친 뒤 실제 갱신 횟수·기록·가중치를 읽어요.',
                  'epoch와 갱신·되돌림과 갱신 횟수·학습과 추론·총 손실과 지표·파일과 메모리·학습률과 반복을 조심할 지점으로 짚어요.']
@@ -143,6 +143,23 @@ PROBE6 = ('assert restored is not model, "파일에서 불러온 모델을 쓰�
           'control = make_model()\ncontrol.fit(X_train, y_train, epochs=1, batch_size=2, shuffle=False, verbose=0)\n'
           'assert np.allclose(restored.predict(X_valid, verbose=0), control.predict(X_valid, verbose=0)), "검증 손실이 가장 작았던 epoch의 모델인지 확인하세요."')
 
+CURVE = ('# model.fit이 돌려준 history.history와 같은 모양의 기록이에요. 에포크마다 훈련·검증 오차를 한 값씩 남겨요.\n'
+         'history = {"loss": [4.0, 2.5, 1.6, 1.0, 0.7, 0.5], "val_loss": [4.2, 2.9, 2.2, 2.4, 2.9, 3.5]}\n'
+         'loss = history["loss"]\nval_loss = history["val_loss"]\n')
+c2 = CURVE + ('# 이 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요.\nbest = loss.index(min(loss)) + 1\n'
+              'print(best)\n# 고른 에포크 뒤로 검증 오차가 몇 에포크 더 기록됐는지 확인해요.\nprint(len(val_loss) - best)\n')
+c2_sol = c2.replace('best = loss.index(min(loss)) + 1\n',
+                    '# 훈련 오차는 학습한 자료라 계속 줄 수 있어요. 처음 보는 자료의 성능은 검증 오차로 판단해요.\n'
+                    '# index는 0부터 세므로 1을 더해 에포크 번호로 바꿔요.\nbest = val_loss.index(min(val_loss)) + 1\n')
+u2 = (Script(c2)
+      .say('훈련 오차와 검증 오차가 다르게 움직이는 기록에서, 검증 기준으로 가장 좋았던 에포크를 찾는 문제예요.', 'text:best 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요.')
+      .run('print(best)', 'print(len(val_loss)')
+      .say('6과 0이에요. 훈련 오차는 마지막 에포크까지 계속 줄었어요.', 'output')
+      .patch('best = loss.index(min(loss)) + 1\n', 'best = val_loss.index(min(val_loss)) + 1\n', 'loss를 val_loss로 바꿔 검증 오차의 최솟값 위치를 찾아요.')
+      .run('print(best)', 'print(len(val_loss)')
+      .say('3과 3이에요. 검증 오차는 3번째 에포크의 2.2가 가장 작고, 그 뒤 세 에포크 동안 커졌어요.', 'output')
+      .say('조심하세요. 훈련 오차만 보면 마지막 에포크가 가장 좋아 보여서, 검증이 나빠지는 구간을 놓치고 계속 학습하게 돼요.', 'code:val_loss.index(min(val_loss))'))
+
 SPECS = [
     code_step('stp_f079304d-1221-4ace-b5aa-d6b707cedd80', 'epochs × batch 수로 갱신 횟수를 계산하세요', 'epoch와 batch를 구별해 가중치 갱신 횟수를 직접 계산하고 실제 횟수와 비교해요.',
               'updates가 epochs면 2 4다. epochs * math.ceil(len(X_train) / batch_size)로 고쳐 4 4를 확인한다. 채점은 다른 batch 크기와 epoch로 실행한다.',
@@ -200,4 +217,18 @@ SPECS = [
               reject=[([['    return 0.0 - rate * grad\n', '    return -grad\n']], 'Leaving out the rate'),
                       ([['    return 0.0 - rate * grad\n', '    return rate * grad\n']], 'Moving along the gradient')],
               accept=[([['    return 0.0 - rate * grad\n', '    return -rate * grad\n']], 'Negated product')], timeout=T),
+    code_step('stp_51083364-c37c-4e24-be83-b87b70f94698', '검증 오차가 가장 작은 에포크를 고르세요', '훈련 기록과 검증 기록을 함께 비교해, 검증이 나빠지기 시작한 지점을 찾아요.',
+              '훈련 오차의 최솟값으로 고르면 마지막 6번째 에포크다. val_loss의 최솟값 위치로 고쳐 3번째와 그 뒤 악화 3에포크를 확인한다. 채점은 다른 기록으로 실행해 0부터 센 답·마지막 에포크를 거절한다.',
+              '학습 기록에는 에포크마다 훈련 오차(loss)와 검증 오차(val_loss)가 있어요. 훈련 오차는 학습한 자료의 오차라 계속 줄 수 있어요. 처음 보는 자료에 대한 성능은 검증 오차로 판단해요. 훈련은 좋아지는데 검증이 나빠지면 그 지점부터 자료 관계와 학습을 함께 점검해요.',
+              'best 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요. 채점은 다른 기록으로도 실행해요.',
+              ['코드 실행을 눌러 고른 에포크를 확인하세요.', '`loss.index(min(loss))`를 `val_loss.index(min(val_loss))`로 고치세요.',
+               '코드 실행을 눌러 검증 기준의 에포크와 그 뒤 기록 수를 확인하세요.', SUB],
+              c2, c2_sol, u2, {u2.actions[-1]['text']: '이 스텝의 실제 실수(훈련 오차로 고르기)와 그 결과를 정확히 말해요.'},
+              cases=[{'history': {'loss': [3.0, 2.0, 1.5, 1.2], 'val_loss': [3.1, 2.4, 2.6, 2.9]}},
+                     {'history': {'loss': [5.0, 3.2, 2.1, 1.4, 0.9, 0.6, 0.4], 'val_loss': [5.2, 3.9, 3.0, 2.7, 2.5, 2.8, 3.3]}}],
+              reject=[([['best = val_loss.index(min(val_loss)) + 1\n', 'best = val_loss.index(min(val_loss))\n']], 'Counts from 0'),
+                      ([['best = val_loss.index(min(val_loss)) + 1\n', 'best = len(val_loss)\n']], 'The last epoch'),
+                      ([['best = val_loss.index(min(val_loss)) + 1\n', 'best = 3\n']], 'Typing the epoch')],
+              accept=[([['best = val_loss.index(min(val_loss)) + 1\n', 'best = min(range(1, len(val_loss) + 1), key=lambda epoch: val_loss[epoch - 1])\n']], 'Minimum over epoch numbers'),
+                      ([['best = val_loss.index(min(val_loss)) + 1\n', 'import numpy as np\nbest = int(np.argmin(val_loss)) + 1\n']], 'numpy argmin')]),
 ]

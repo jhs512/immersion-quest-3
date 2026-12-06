@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "cba4f5b3aee7395d4ae44bb7c507953993f69aef5668265554f7ee1e30c1fe36",
+  "entry": [
+    {
+      "action": "say",
+      "text": "환경별 설정과 프로그램을 나누는 문제예요.",
+      "target": "text:db_url 줄을 고쳐 코드에 고정한 주소 대신 실행 환경(env)의 설정에서 읽으세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "운영 환경인데 localhost에 붙어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "db_url = \"localhost:5432\"\n",
+      "after": "db_url = configs[env][\"db\"]\n",
+      "say": "실행 환경의 설정에서 읽어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "운영 환경은 db.internal이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 배포 때마다 주소 줄을 손으로 바꾸면 빠뜨린 배포가 개발 DB를 써요.",
+      "target": "code:configs[env][\"db\"]"
+    }
+  ]
+}

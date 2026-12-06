@@ -63,6 +63,10 @@ LESSONS = {
 }
 # Lesson group -> the course repository it is published into (default: the group name itself).
 COURSE = {'engineer-python-flow': 'engineer-practical', 'java-values-challenge': 'java-backend'}
+# Course -> lesson keys the remote course holds but this repository's app bundle does not (published by other
+# work, e.g. the 32 bottom-up engineer lessons of course commit c026f867). Their rows are never touched; any other
+# membership difference still stops the run.
+REMOTE_ONLY = {}
 # A redesigned final challenge (not a coding conversion): the lesson's designation moves exactly from the old
 # step code to the new one (tools/final_challenges/<key>.py); the old step and its passes stay in the old revision.
 CHALLENGE_MOVES = {'java-values': ('stp_4c1b8f0e-6d2a-4f57-9a3e-0b7c5d81e2a4', 'stp_a802a18d-6f68-41cf-8655-f0e62134c57b')}
@@ -115,11 +119,12 @@ def prepare(name):
         raise ValueError(f'Unexpected course identity: {name}')
     mine = {row['repository']: row for row in prepared['lessons']}
     theirs = {row['repository']: row for row in remote['lessons']}
-    if set(mine) != set(theirs):
+    outside = {PREFIX + key for key in REMOTE_ONLY.get(course, ())}
+    if set(mine) != set(theirs) - outside or not outside <= set(theirs) or outside & {PREFIX + key for key in keys}:
         raise ValueError(f'Course membership differs from the remote: {name}')
     pin = lambda r: (r['id'], r['revision'], r['sha256'], r.get('challenge_task'))
     for repo, row in theirs.items():
-        if repo.removeprefix(PREFIX) not in keys and pin(row) != pin(mine[repo]):
+        if repo not in outside and repo.removeprefix(PREFIX) not in keys and pin(row) != pin(mine[repo]):
             raise ValueError(f'Unrelated lesson differs from the remote; refusing to roll it: {repo}')
     rows = []
     for key in keys:

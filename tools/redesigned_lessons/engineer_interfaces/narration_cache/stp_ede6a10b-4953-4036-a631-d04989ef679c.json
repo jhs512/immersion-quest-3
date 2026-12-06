@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f084fdec38a1fc7e5d55836662cbc33f4b58b4ad28ca20d3e2d041e09f33140a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "접수와 처리 완료를 구별하는 문제예요.",
+      "target": "text:state 줄을 고쳐 200은 \"반영 완료\", 202는 \"접수\", 그 밖은 \"실패\"로 구별하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        5
+      ]
+    },
+    {
+      "action": "say",
+      "text": "202인데 반영 완료로 나왔어요. 아직 처리 전인데요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "state = \"반영 완료\" if response[\"status\"] in (200, 202) else \"실패\"\n",
+      "after": "state = {200: \"반영 완료\", 202: \"접수\"}.get(response[\"status\"], \"실패\")\n",
+      "say": "200과 202를 따로 구별해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        5
+      ]
+    },
+    {
+      "action": "say",
+      "text": "202는 접수예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 접수를 완료로 보이면 창고가 나중에 실패해도 사용자는 반영된 줄 알아요.",
+      "target": "code:{200: \"반영 완료\", 202: \"접수\"}"
+    }
+  ]
+}

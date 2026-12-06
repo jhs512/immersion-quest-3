@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "d71c7e582ad60dbad96c270252ad1d0aa0b73cd4bb3e8182e7dba03d12c7577c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "받은 파일의 무결성을 해시로 확인하는 문제예요.",
+      "target": "text:digest 줄을 고쳐 받은 내용의 SHA-256 해시를 구하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        9,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "같은 내용인지 확인되지 않았어요. 공개한 값과 다른 MD5로 계산했거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "digest = hashlib.md5(downloaded.encode()).hexdigest()\n",
+      "after": "digest = hashlib.sha256(downloaded.encode()).hexdigest()\n",
+      "say": "md5를 sha256으로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        9,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "해시가 cc796375로 시작하고 무결성이 확인됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. digest에 공개한 해시를 그대로 넣으면 바뀐 파일도 확인됨으로 나와요. 받은 내용으로 계산해야 해요.",
+      "target": "code:hashlib.sha256(downloaded.encode())"
+    }
+  ]
+}

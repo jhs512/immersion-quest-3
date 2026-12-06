@@ -19,7 +19,10 @@
       "[0.0, 30.0, 30.0, 42.0]\n1"
     ],
     [
-      "nan\n4"
+      "nan\n[nan, nan, nan, nan]",
+      "nan\n측정값 없음: 채우지 않고 처리 기준을 확인해요",
+      "20.0\n[20.0, 10.0, 30.0, 20.0]",
+      "nan\n측정값 없음: 채우지 않고 처리 기준을 확인해요"
     ],
     [
       "1\n1",
@@ -36,7 +39,8 @@
       "6.0 22.0\n[True, False, False, True]"
     ],
     [
-      "[False, False, False, False, True]\n5"
+      "22.0\n4\n{'minutes': [10, 12, 14, 16]}",
+      "22.0\n5\n{'minutes': [10, 12, 14, 16, 100], 'review': [False, False, False, False, True]}"
     ],
     [
       "[103]\n[30.0]",
@@ -121,6 +125,36 @@
       "reason": "Zero is not the median required by this problem"
     },
     {
+      "step": 5,
+      "replacements": [
+        [
+          "no_values = df[\"minutes\"].count() == 0\n",
+          "no_values = df[\"minutes\"].isna().any()\n"
+        ]
+      ],
+      "reason": "Any missing value"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "no_values = df[\"minutes\"].count() == 0\n",
+          "no_values = df[\"minutes\"].isna().sum() > 0\n"
+        ]
+      ],
+      "reason": "Some missing values"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "no_values = df[\"minutes\"].count() == 0\n",
+          "no_values = True\n"
+        ]
+      ],
+      "reason": "Always the message"
+    },
+    {
       "step": 6,
       "replacements": [
         [
@@ -181,6 +215,36 @@
       "reason": "Typing the list"
     },
     {
+      "step": 9,
+      "replacements": [
+        [
+          "df[\"review\"] = df[\"minutes\"] > upper\n",
+          "df[\"review\"] = df[\"minutes\"] >= upper\n"
+        ]
+      ],
+      "reason": "End value counted as outside"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "df[\"review\"] = df[\"minutes\"] > upper\n",
+          "df = df[df[\"minutes\"] <= upper].assign(review=False)\n"
+        ]
+      ],
+      "reason": "Deletes, then marks nothing"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "df[\"review\"] = df[\"minutes\"] > upper\n",
+          "df[\"review\"] = df[\"minutes\"] > 22\n"
+        ]
+      ],
+      "reason": "Typed boundary"
+    },
+    {
       "step": 11,
       "replacements": [
         [
@@ -233,6 +297,36 @@
       "reason": "Summing notna by region"
     },
     {
+      "step": 5,
+      "replacements": [
+        [
+          "no_values = df[\"minutes\"].count() == 0\n",
+          "no_values = df[\"minutes\"].isna().all()\n"
+        ]
+      ],
+      "reason": "All missing"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "no_values = df[\"minutes\"].count() == 0\n",
+          "no_values = df[\"minutes\"].notna().sum() == 0\n"
+        ]
+      ],
+      "reason": "No present value"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "no_values = df[\"minutes\"].count() == 0\n",
+          "no_values = pd.isna(middle)\n"
+        ]
+      ],
+      "reason": "The median itself is missing"
+    },
+    {
       "step": 6,
       "replacements": [
         [
@@ -251,6 +345,26 @@
         ]
       ],
       "reason": "Not between (inclusive)"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "df[\"review\"] = df[\"minutes\"] > upper\n",
+          "df = df.assign(review=df[\"minutes\"] > upper)\n"
+        ]
+      ],
+      "reason": "assign"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "df[\"review\"] = df[\"minutes\"] > upper\n",
+          "df[\"review\"] = ~(df[\"minutes\"] <= upper)\n"
+        ]
+      ],
+      "reason": "Negated inside test"
     },
     {
       "step": 11,

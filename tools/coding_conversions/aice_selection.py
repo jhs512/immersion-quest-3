@@ -1,17 +1,17 @@
-"""aice-selection: 7 answer-picking steps -> coding steps (2026-10-29).
+"""aice-selection: 8 answer-picking steps -> coding steps (2026-10-29; step 9 on 2026-12-06, issue #12).
 
-Step 9 (양의 상관만으로 무엇을 말할 수 있나) stays a choice: it asks for an interpretation (상관≠인과),
-not for code. Every converted step varies the prepared data (other values, another row-name order) through
+Step 9 (양의 상관만으로 무엇을 말할 수 있나) became a coding step: the learner derives the direction sentence
+from the sign of corr, and 상관≠인과 is said in the goal, the solution comment and the caution. Every converted step varies the prepared data (other values, another row-name order) through
 prepared cases, so a typed result or a pick by position where a name is asked fails."""
 from _kit import Script, code_step
 
 OPENING = ['이 수업에서는 질문에 맞는 행과 열을 직접 코드로 골라요. 선택·정렬·요약의 차이를 실행 결과로 비교해요.',
            '배송 표의 이름과 위치로 자료를 꺼내요. 평균·중앙값·그룹 평균을 직접 계산하고 상관의 의미도 짚어요.']
 PRD_SCOPE = ['세 챕터·세 단원·열한 스텝으로 같은 배송 자료를 이어 가요.',
-             '열 선택, loc 이름·iloc 위치, & 조건 조합, 내림차순 정렬, 중앙값, 그룹 평균을 한 줄씩 직접 고쳐 써요. 상관≠인과 해석은 선택 문항으로 남겨요.']
+             '열 선택, loc 이름·iloc 위치, & 조건 조합, 내림차순 정렬, 중앙값, 그룹 평균, 상관계수 부호로 정한 방향을 한 줄씩 직접 고쳐 써요. 상관은 경향일 뿐 원인 증명이 아님을 같은 스텝에서 말해요.']
 PRD_GRADING = ['직접 고친 코드를 실제 파이썬·판다스로 실행해 판정해요. 실행·해설만으로 성공시키지 않아요.',
                '준비 자료(값·행 이름 순서)를 바꾼 사례로 다시 실행해 기준 풀이의 실제 결과와 비교해요. 결과를 글자로 적은 답, 이름 대신 위치로 고른 답, 조건 하나를 뺀 답은 거절해요.',
-               '상관과 인과를 구별하는 스텝은 해석 문항이라 선택 답으로 판정해요.',
+               '상관 방향 스텝은 양·음 상관의 다른 자료로 실행해 고정 문장·부호를 뒤집은 조건을 거절해요. 인과는 채점하지 않고 해설로 구별해요.',
                '마지막 도전(stp_5f220155-e726-403c-bb0c-82bc73056881): 실제 파이썬 출력과 다른 자료·기준 세 가지로 채점해요. > 경계, 지역 조건 누락, 오름차순, 전체 표 요약은 실패해요.']
 PRD_NARRATION = ['선택 기준이나 옵션 한 곳씩 고친 뒤 실행하고 결과를 읽어요.',
                  '학생 답안은 보관하고 정확한 코드 줄·버튼·결과를 짚어요.',
@@ -107,8 +107,46 @@ n8 = (Script(s8)
       .say("{'부산': 60.0, '서울': 21.0}이에요. 서울은 12와 30의 평균 그대로고, 102분이 된 배송은 부산 평균만 바꿨어요.", 'output')
       .say('조심하세요. groupby 뒤에 sum을 쓰면 평균이 아니라 합계예요. 요약 함수를 질문에 맞게 골라요.', 'code:.mean().to_dict()'))
 
+CORR = ('# 표를 다룰 판다스를 불러와요.\nimport pandas as pd\n'
+        "# 같은 네 배송의 시간과 거리예요.\ndata = {'minutes': [12, 18, 30, 42], 'distance': [1, 2, 3, 4]}\ndf = pd.DataFrame(data)\n"
+        '# corr는 두 열이 함께 움직이는 방향과 정도를 -1부터 1 사이로 보여 줘요.\nr = df["distance"].corr(df["minutes"])\nprint(round(r, 3))\n')
+s9 = CORR + '# 이 줄을 고쳐 r이 0보다 크면 "함께 커지는 경향", 아니면 "반대로 움직이는 경향"을 담으세요.\ndirection = "함께 커지는 경향"\nprint(direction)\n'
+s9_sol = s9.replace('direction = "함께 커지는 경향"\n',
+                    '# 상관계수의 부호가 방향이에요. 양수면 함께 커지고, 음수면 한쪽이 커질 때 다른 쪽이 작아져요.\n'
+                    '# 상관은 경향만 말해요. 거리가 시간의 원인이라는 증명은 아니에요.\n'
+                    'direction = "함께 커지는 경향" if r > 0 else "반대로 움직이는 경향"\n')
+n9 = (Script(s9)
+      .say('corr 값의 부호로 두 열이 움직이는 방향을 글로 남기는 문제예요. 지금은 결과와 상관없이 한 문장으로 고정돼 있어요.', 'text:direction 줄을 고쳐 r이 0보다 크면 "함께 커지는 경향", 아니면 "반대로 움직이는 경향"을 담으세요.')
+      .run('print(round(r', 'print(direction)')
+      .say('0.99와 함께 커지는 경향이에요. 지금 자료는 양수라서 고정된 문장과 우연히 맞아요.', 'output')
+      .patch('[1, 2, 3, 4]', '[4, 3, 2, 1]', '시간은 두고 거리 순서만 반대로 놓아 봐요.')
+      .run('print(round(r', 'print(direction)')
+      .say('-0.99인데도 함께 커지는 경향이라고 나와요. 문장이 r을 보지 않거든요.', 'output')
+      .patch('[4, 3, 2, 1]', '[1, 2, 3, 4]', '원래 거리 자료로 돌아와요.')
+      .patch('direction = "함께 커지는 경향"\n', 'direction = "함께 커지는 경향" if r > 0 else "반대로 움직이는 경향"\n', 'r > 0일 때만 함께 커지는 경향을 담도록 조건식을 써요.')
+      .run('print(round(r', 'print(direction)')
+      .say('0.99와 함께 커지는 경향이에요. 이제 r의 부호가 문장을 정해요.', 'output')
+      .say('조심하세요. 0.99처럼 강한 상관이 나와도 거리가 시간을 늘린 원인이라는 증명은 아니에요. 함께 움직이는 경향까지만 말해요.', 'code:if r > 0'))
+
 W = '실제 판다스 동작을 정확히 말해요.'
 SPECS = [
+    code_step('stp_9ba83bdc-8090-499b-851c-f74e752954c3', 'corr의 부호로 두 열이 움직이는 방향을 담으세요', '상관계수의 부호로 방향을 읽고, 상관은 경향일 뿐 원인 증명이 아님을 구별해요.',
+              'direction이 고정 문장이라 거리를 뒤집어 r이 음수가 돼도 같은 문장이다. r > 0 조건식으로 고쳐 방향을 r에서 정한다. 상관≠인과는 주석·해설의 조심하세요로 말한다. 채점은 양·음 상관의 다른 자료로 실행한다.',
+              '같은 자료에서 거리가 커질 때 시간도 대체로 커지는지 확인해요. `corr`가 돌려주는 상관계수가 양수면 함께 커지는 경향, 음수면 반대로 움직이는 경향이에요. 상관은 함께 움직이는 경향만 말해요. 한쪽이 다른 쪽의 원인이라는 증명은 아니에요.',
+              'direction 줄을 고쳐 r이 0보다 크면 "함께 커지는 경향", 아니면 "반대로 움직이는 경향"을 담으세요. 채점은 방향이 다른 자료로도 실행해요.',
+              [TODO_RUN, '`direction = "함께 커지는 경향"`을 `direction = "함께 커지는 경향" if r > 0 else "반대로 움직이는 경향"`으로 고치세요.',
+               '코드 실행을 눌러 r과 direction이 맞는지 확인하세요.', SUBMIT],
+              s9, s9_sol, n9, {n9.actions[-1]['text']: '이 스텝의 실제 오해(강한 상관=원인)와 그 한계를 정확히 말해요. 채점은 방향만 보고 인과는 주장하지 않아요.',
+                               n9.actions[5]['text']: '거리를 뒤집은 실제 출력(-0.99)과 고정 문장을 정확히 대조해요.'},
+              cases=[{'data': {'minutes': [40, 31, 22, 9], 'distance': [1, 3, 5, 8]}},
+                     {'data': {'minutes': [7, 25, 16, 33, 41], 'distance': [1, 4, 2, 6, 9]}}],
+              reject=[([['if r > 0 else', 'if r < 0 else']], 'Sign reversed'),
+                      ([['if r > 0 else', 'if r > 1 else']], 'Compares with 1, never true'),
+                      ([['direction = "함께 커지는 경향" if r > 0 else "반대로 움직이는 경향"\n', 'direction = "함께 커지는 경향"\n']], 'Fixed sentence')],
+              accept=[([['direction = "함께 커지는 경향" if r > 0 else "반대로 움직이는 경향"\n',
+                         'if r > 0:\n    direction = "함께 커지는 경향"\nelse:\n    direction = "반대로 움직이는 경향"\n']], 'if/else statement'),
+                      ([['direction = "함께 커지는 경향" if r > 0 else "반대로 움직이는 경향"\n',
+                         'direction = "반대로 움직이는 경향" if r <= 0 else "함께 커지는 경향"\n']], 'Negated condition')]),
     code_step('stp_9419d079-d5ee-464a-8514-b461383aadee', 'df["minutes"]로 배송시간 목록을 꺼내세요', '열 이름으로 필요한 열 하나를 골라요.',
               'print(df)는 표 전체다. df["minutes"].tolist()로 고쳐 [12, 18, 30, 42]를 확인한다. 채점은 값과 행 이름이 다른 자료로 실행한다.',
               '시간 열만 골라 보려 해요. `df["열 이름"]`은 그 열 하나를 골라요. `.tolist()`는 고른 값을 목록으로 보여 줘요.',

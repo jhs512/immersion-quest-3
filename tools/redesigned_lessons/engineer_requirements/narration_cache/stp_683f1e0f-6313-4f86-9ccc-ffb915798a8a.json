@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "44f694bf0d71886715f971caea685d29aac93fe108a4cd59b769ba126c3ae49c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "상태 머신으로 상태 변화를 막는 문제예요.",
+      "target": "text:state 줄을 고쳐 표에 있는 전이만 따르고, 표에 없는 전이는 무시하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        3,
+        8
+      ]
+    },
+    {
+      "action": "say",
+      "text": "대기에서 바로 반영됨이 됐어요. 승인 전인데요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    state = event + \"됨\"\n",
+      "after": "    state = transitions.get((state, event), state)\n",
+      "say": "전이 표에 있는 것만 따라요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        3,
+        8
+      ]
+    },
+    {
+      "action": "say",
+      "text": "첫 반영은 무시돼 대기이고, 승인 뒤에야 반영됨이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 사건 이름으로 상태를 바로 정하면 허용되지 않은 순서도 그대로 통과해요.",
+      "target": "code:transitions.get((state, event), state)"
+    }
+  ]
+}

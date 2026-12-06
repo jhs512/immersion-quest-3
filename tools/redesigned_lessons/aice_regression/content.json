@@ -289,63 +289,61 @@
       ]
     },
     {
-      "id": "stp_1e92ac56-0934-4765-9f5c-cae45eec313a",
-      "title": "실행 성공과 현실의 타당성은 달라요",
-      "goal": "수집 오류로 거리-1이 들어와 음수 시간이 나왔어요.\n실행 성공만으로 올바른 예측일까요?\n\n**할 일**\n\n1. 코드에서 근거를 찾아 결과를 먼저 예상하세요.\n2. 예상에 맞는 보기를 고르세요.\n3. 코드 실행을 눌러 예상과 실제 출력을 비교하세요.\n4. 선택한 보기를 제출하세요.",
+      "id": "stp_d4399808-a6e9-458b-93e6-5cb15134a0c2",
+      "title": "음수 거리는 예측 전에 걸러 내세요",
+      "goal": "거리에서 배송 시간을 예측하는 모델이에요. 새로 들어온 거리에 수집 오류인 -1이 섞였어요. 모델은 어떤 숫자를 넣어도 오류 없이 계산해요. 그래서 예측이 현실에서 말이 되는지는 입력 범위를 보고 따로 판단해야 해요. 거리 0도 실제 배송 거리가 아니에요.\n\nvalid 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요. 채점은 다른 입력으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 예측에 음수 시간이 있는지 확인하세요.\n2. `valid = X_new`를 `valid = [row for row in X_new if row[0] > 0]`으로 고치세요.\n3. 코드 실행을 눌러 걸러 낸 입력 수와 남은 예측을 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "validate",
-      "tests": [],
+      "starter_code": "from sklearn.linear_model import LinearRegression\n\n# 같은 관측의 거리와 실제 시간을 함께 준비해요.\nX_train = [[1], [2], [3]]\ny_train = [10, 20, 30]\nmodel = LinearRegression()\nmodel.fit(X_train, y_train)\n# 새로 들어온 거리예요. -1은 수집 오류로 들어온 값이에요.\nX_new = [[4], [-1], [2]]\n# 이 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요.\nvalid = X_new\n# 걸러 낸 입력 수와 남은 입력의 예측을 확인해요.\nprint(len(X_new) - len(valid))\nprint(model.predict(valid).round(6).tolist())\n",
+      "solution": "from sklearn.linear_model import LinearRegression\n\n# 같은 관측의 거리와 실제 시간을 함께 준비해요.\nX_train = [[1], [2], [3]]\ny_train = [10, 20, 30]\nmodel = LinearRegression()\nmodel.fit(X_train, y_train)\n# 새로 들어온 거리예요. -1은 수집 오류로 들어온 값이에요.\nX_new = [[4], [-1], [2]]\n# 이 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요.\n# 모델은 어떤 숫자든 계산해 내요. 실행이 성공해도 현실에 없는 입력이면 예측도 뜻이 없어요.\n# 그래서 예측 전에 입력 범위를 확인해 실제 거리(0보다 큰 값)만 남겨요.\nvalid = [row for row in X_new if row[0] > 0]\n# 걸러 낸 입력 수와 남은 입력의 예측을 확인해요.\nprint(len(X_new) - len(valid))\nprint(model.predict(valid).round(6).tolist())\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "1\n[40.0, 20.0]"
+        }
+      ],
       "required": true,
-      "example_code": "from sklearn.linear_model import LinearRegression\n\n# 같은 관측의 거리와 실제 시간을 함께 준비해요.\nX_train = [[1], [2], [3]]\ny_train = [10, 20, 30]\nX_test = [[-1]]\nmodel = LinearRegression()\nmodel.fit(X_train, y_train)\n# 수집 오류인 음수 거리를 넣어 결과를 검토해요.\nprint(model.predict(X_test).round(6).tolist())\n",
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "validate",
-            "text": "아니요. 입력 범위와 결과의 뜻을 검토해요"
-          },
-          {
-            "id": "success",
-            "text": "네. 모델이 계산한 값이니 그대로 써요"
-          }
-        ],
-        "answer": "validate"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "수집 오류로 거리 -1이 들어왔어요. 모델은 오류 없이 숫자를 내놓지만 그 숫자가 현실에서 말이 되는지 판단하는 문제예요.",
-          "target": "text:실행 성공만으로 올바른 예측일까요?"
+          "text": "예측 전에 현실에 없는 입력을 걸러 내는 문제예요. 지금 valid는 받은 거리를 그대로 넘겨요.",
+          "target": "text:valid 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요."
         },
         {
           "action": "run",
           "lines": [
-            10,
-            10
+            13,
+            14
           ]
         },
         {
           "action": "say",
-          "text": "계산은 되지만 시간도 -10.0이 나왔어요.",
+          "text": "0과 [40.0, -10.0, 20.0]이에요. 오류 없이 실행됐지만 -10분이라는 시간은 있을 수 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "valid = X_new\n",
+          "after": "valid = [row for row in X_new if row[0] > 0]\n",
+          "say": "각 행의 거리 row[0]이 0보다 큰 행만 남겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            13,
+            14
+          ]
+        },
+        {
+          "action": "say",
+          "text": "1과 [40.0, 20.0]이에요. 거리 -1 한 건을 거르고 실제 거리만 예측했어요.",
           "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 이 문제의 실제 거리는 음수가 될 수 없어요.",
-          "target": "output"
-        },
-        {
-          "action": "say",
-          "text": "무조건 0으로 자르기 전에 입력과 예측 범위를 확인해요.",
-          "target": "output"
-        },
-        {
-          "action": "choose_answer",
-          "id": "validate"
+          "text": "조심하세요. 음수 예측을 0으로 자르거나 abs로 바꾸면 수집 오류가 그럴듯한 숫자로 숨어요. 입력부터 확인해요.",
+          "target": "code:row[0] > 0"
         }
-      ],
-      "predict_before_run": true
+      ]
     },
     {
       "id": "stp_5882472b-fb3a-4f15-aab9-631e9b17e9af",
@@ -971,6 +969,62 @@
           ]
         },
         "expected": "[5.0]\n3.0"
+      }
+    ],
+    "stp_d4399808-a6e9-458b-93e6-5cb15134a0c2": [
+      {
+        "values": {
+          "X_new": [
+            [
+              0
+            ],
+            [
+              5
+            ],
+            [
+              -3
+            ],
+            [
+              1
+            ]
+          ]
+        },
+        "expected": "2\n[50.0, 10.0]"
+      },
+      {
+        "values": {
+          "X_train": [
+            [
+              2
+            ],
+            [
+              4
+            ],
+            [
+              6
+            ]
+          ],
+          "y_train": [
+            15,
+            25,
+            35
+          ],
+          "X_new": [
+            [
+              -2
+            ],
+            [
+              3
+            ],
+            [
+              -5
+            ],
+            [
+              8
+            ]
+          ]
+        },
+        "expected": "2\n[20.0, 45.0]"
       }
     ]
   },

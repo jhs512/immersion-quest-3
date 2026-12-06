@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "5585a2f94749e0875d4002d5e983085a6e77edc4d3b88193b64d4e7c6a83ceb0",
+  "entry": [
+    {
+      "action": "say",
+      "text": "범위 밖 값을 지우지 않고 검토 표시만 남기는 문제예요. 지금 df 줄은 범위 밖 행을 걸러 내요.",
+      "target": "text:df 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        12
+      ]
+    },
+    {
+      "action": "say",
+      "text": "22.0과 4예요. 실제 사고 기록인 100분 행이 표에서 사라졌어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "df = df[df[\"minutes\"] <= upper]\n",
+      "after": "df[\"review\"] = df[\"minutes\"] > upper\n",
+      "say": "거르는 대신 비교 결과를 review 열에 담아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        12
+      ]
+    },
+    {
+      "action": "say",
+      "text": "5와 review 열이 나왔어요. 100분만 True이고 다섯 행이 모두 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 범위 밖이라는 계산만으로 행을 지우면 실제로 일어난 늦은 배송 기록까지 잃어요.",
+      "target": "code:df[\"review\"] = df[\"minutes\"] > upper"
+    }
+  ]
+}

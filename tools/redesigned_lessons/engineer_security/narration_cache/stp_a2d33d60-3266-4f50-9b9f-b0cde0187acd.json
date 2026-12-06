@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "d48e5bb4eac24650b095fb20b8ebf23d7be1c22c53db444b3f8edcf5c36f0d04",
+  "entry": [
+    {
+      "action": "say",
+      "text": "비밀번호 저장 방법을 정하는 문제예요.",
+      "target": "text:store의 return 줄을 고쳐 고유 솔트와 반복 횟수(비용) 100000을 쓰는 PBKDF2로 해시하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        12,
+        15
+      ]
+    },
+    {
+      "action": "say",
+      "text": "같은 비밀번호라 두 저장값이 똑같아요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    return hashlib.sha256(password.encode()).hexdigest()\n",
+      "after": "    return hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, 100000).hex()\n",
+      "say": "PBKDF2에 솔트와 반복 횟수를 줘요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        12,
+        15
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 저장값이 달라졌어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 솔트는 비밀번호를 복호화하는 열쇠가 아니에요. 같은 비밀번호도 다른 저장값이 되게 할 뿐이에요.",
+      "target": "code:pbkdf2_hmac"
+    }
+  ]
+}

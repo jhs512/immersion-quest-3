@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "lsn_27fe4e86-0aa4-45e2-9267-d2785a18f263",
-  "revision": "aice-tuning-6-spacing-20261103",
+  "revision": "aice-tuning-7",
   "title": "검증 자료를 지키며 설정을 비교해요",
   "description": "같은 배송 표에서 후보·fold·전처리·최종 평가의 경계를 읽어요.",
   "objectives": [
@@ -90,9 +90,9 @@
               ]
             },
             {
-              "id": "stp_128934cb-29fd-4513-a801-9e632cf08e2b",
+              "id": "stp_f6a023bd-0b9d-47c5-a8fd-5f68e0e1d3ee",
               "objectives": [
-                "튜닝 평가와 최종 테스트의 역할을 구별해요."
+                "설정 선택과 최종 평가에 쓰는 자료를 나눠, 최종 점수가 처음 본 자료의 성능이 되게 해요."
               ]
             },
             {
@@ -511,63 +511,67 @@
       "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"X_train\": [[10], [20], [30], [40], [50], [60], [70], [80]]}, \"expected\": \"[55.0, 35.0]\\\\n45.0\"}, {\"values\": {\"X_train\": [[1], [1], [2], [9], [3], [5], [8], [13]]}, \"expected\": \"[8.0, 2.5]\\\\n5.25\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
-      "id": "stp_128934cb-29fd-4513-a801-9e632cf08e2b",
-      "title": "최종 평가 표는 선택에 쓰지 않아요",
-      "goal": "선택을 끝낸 모델을 남겨둔 최종 테스트로 한 번 평가해요.\n이 테스트로 계속 설정을 골라도 될까요?\n\n**할 일**\n\n1. 코드에서 근거를 찾아 결과를 먼저 예상하세요.\n2. 예상에 맞는 보기를 고르세요.\n3. 코드 실행을 눌러 예상과 실제 출력을 비교하세요.\n4. 선택한 보기를 제출하세요.",
+      "id": "stp_f6a023bd-0b9d-47c5-a8fd-5f68e0e1d3ee",
+      "title": "깊이는 검증 자료로 고르고 최종 테스트는 마지막에 한 번만 보세요",
+      "goal": "결정트리의 깊이(max_depth) 1·2·3 중 하나를 골라요. 설정은 검증 자료의 점수로 고르고, 최종 테스트 자료는 선택이 끝난 뒤 한 번만 평가해요. 최종 테스트로 고르면 그 점수가 선택에 맞춰져서, 처음 보는 자료에서의 성능을 말해 주지 못해요.\n\nscores 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요. 채점은 다른 자료로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 고른 깊이와 최종 점수를 확인하세요.\n2. `model.score(X_test, y_test)`를 `model.score(X_valid, y_valid)`로 고치세요.\n3. 코드 실행을 눌러 고른 깊이와 최종 점수가 어떻게 바뀌었는지 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "report",
-      "tests": [],
+      "starter_code": "from sklearn.tree import DecisionTreeClassifier\n\n# 거리와 정상0·지연1이에요. 훈련 자료의 거리 2는 우연히 늦은 한 건이에요.\nX_train = [[1], [2], [3], [4], [5], [6], [7], [8]]\ny_train = [0, 1, 0, 0, 1, 1, 1, 1]\n# 설정을 고를 때 쓰는 검증 자료예요.\nX_valid = [[1.5], [2.5], [6.5], [7.5]]\ny_valid = [0, 0, 1, 1]\n# 선택이 끝난 뒤 한 번만 보는 최종 테스트 자료예요.\nX_test = [[2.2], [3.5], [6.5], [7.5]]\ny_test = [1, 0, 1, 1]\nscores = {}\nfor depth in [1, 2, 3]:\n    model = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_train, y_train)\n    # 이 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요.\n    scores[depth] = model.score(X_test, y_test)\nprint(scores)\nbest = max(scores, key=scores.get)\n# 고른 깊이로 만든 모델을 최종 테스트로 딱 한 번 평가해요.\nfinal = DecisionTreeClassifier(max_depth=best, random_state=0).fit(X_train, y_train)\nprint(best, final.score(X_test, y_test))\n",
+      "solution": "from sklearn.tree import DecisionTreeClassifier\n\n# 거리와 정상0·지연1이에요. 훈련 자료의 거리 2는 우연히 늦은 한 건이에요.\nX_train = [[1], [2], [3], [4], [5], [6], [7], [8]]\ny_train = [0, 1, 0, 0, 1, 1, 1, 1]\n# 설정을 고를 때 쓰는 검증 자료예요.\nX_valid = [[1.5], [2.5], [6.5], [7.5]]\ny_valid = [0, 0, 1, 1]\n# 선택이 끝난 뒤 한 번만 보는 최종 테스트 자료예요.\nX_test = [[2.2], [3.5], [6.5], [7.5]]\ny_test = [1, 0, 1, 1]\nscores = {}\nfor depth in [1, 2, 3]:\n    model = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_train, y_train)\n    # 이 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요.\n    # 선택은 검증 자료로 해요. 최종 테스트로 고르면 그 점수가 선택에 맞춰져 새 자료의 성능을 말하지 못해요.\n    scores[depth] = model.score(X_valid, y_valid)\nprint(scores)\nbest = max(scores, key=scores.get)\n# 고른 깊이로 만든 모델을 최종 테스트로 딱 한 번 평가해요.\nfinal = DecisionTreeClassifier(max_depth=best, random_state=0).fit(X_train, y_train)\nprint(best, final.score(X_test, y_test))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "{1: 1.0, 2: 1.0, 3: 0.75}\n1 0.75"
+        }
+      ],
       "required": true,
-      "example_code": "from sklearn.model_selection import GridSearchCV, StratifiedKFold\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 범주마다 네 관측이 있어 두 몫으로 나눌 수 있어요.\nX_train = [[0], [1], [2], [3], [4], [5], [6], [7]]\ny_train = [0, 0, 0, 0, 1, 1, 1, 1]\ncv = StratifiedKFold(n_splits=2, shuffle=False)\n# 같은 분리와 같은 정확도에서 네 후보를 비교해요.\nsearch = GridSearchCV(DecisionTreeClassifier(random_state=0), {\"max_depth\": [1, 2], \"min_samples_leaf\": [1, 2]}, scoring=\"accuracy\", cv=cv, n_jobs=1, error_score=\"raise\")\nsearch.fit(X_train, y_train)\n# 탐색이 끝난 뒤에만 남겨둔 최종 표를 평가해요.\nX_test = [[100], [200]]\ny_test = [0, 0]\nprint(search.predict(X_test).tolist())\nprint(float(search.score(X_test, y_test)))\n",
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "tune",
-            "text": "네. 이 표 점수가 좋아질 때까지 반복 선택해요"
-          },
-          {
-            "id": "report",
-            "text": "아니요. 결과를 보고하고 추가 개발에는 새 검증 계획을 세워요"
-          }
-        ],
-        "answer": "report"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "최종 평가 자료를 설정 선택에 반복 사용해도 되는지 판단하는 문제예요.",
-          "target": "text:최종 평가 표는 선택에 쓰지 않아요#1"
+          "text": "설정은 검증 자료로 고르고, 최종 테스트는 고른 뒤 한 번만 보는 문제예요.",
+          "target": "text:깊이는 검증 자료로 고르고 최종 테스트는 마지막에 한 번만 보세요#1"
         },
         {
           "action": "say",
-          "text": "최종 테스트는 설정 선택이 끝난 뒤 딱 한 번 보는 자료예요. 그 점수를 보고 다시 설정을 고르면 무엇이 깨지는지 판단해요.",
-          "target": "text:선택을 끝낸 모델을 남겨둔 최종 테스트로 한 번 평가해요."
+          "text": "지금은 반복문이 최종 테스트 점수로 깊이를 비교해요.",
+          "target": "text:scores 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요."
         },
         {
           "action": "run",
           "lines": [
-            15,
-            15
+            17,
+            21
           ]
         },
         {
           "action": "say",
-          "text": "새 예측은 1과 1인데 실제는 0과 0이라 점수 0.0이에요.",
+          "text": "깊이 3이 1.0으로 뽑혔어요. 최종 점수 1.0은 테스트를 보고 고른 결과라 믿을 수 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "model.score(X_test, y_test)\n",
+          "after": "model.score(X_valid, y_valid)\n",
+          "say": "비교 점수를 검증 자료의 정확도로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            17,
+            21
+          ]
+        },
+        {
+          "action": "say",
+          "text": "검증에서는 깊이 1이 1.0이고, 최종 테스트는 0.75예요. 이 0.75가 고른 모델을 처음 본 자료로 잰 점수예요.",
           "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 최종 표를 반복 선택에 쓰면 더는 독립된 최종 평가가 아니에요.",
-          "target": "output"
-        },
-        {
-          "action": "choose_answer",
-          "id": "report"
+          "text": "조심하세요. 0.75가 아쉽다고 최종 테스트를 보며 깊이를 다시 고르면, 그 테스트도 선택에 쓴 자료가 돼요. 결과를 보고하고 새 검증 계획을 세워요.",
+          "target": "code:model.score(X_valid, y_valid)"
         }
       ],
-      "predict_before_run": true
+      "checker": "import ast\nimport copy\nimport json\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nsource = Path('main.py').read_text(encoding='utf-8')\noriginal = ast.parse(source, filename='main.py')\ncases = json.loads('[{\"values\": {\"y_train\": [0, 0, 0, 0, 1, 0, 1, 1], \"X_valid\": [[5.5], [6.5], [2.5], [7.5]], \"y_valid\": [1, 1, 0, 1], \"X_test\": [[6.2], [5.5], [1.5], [7.5]], \"y_test\": [0, 1, 0, 1]}, \"expected\": \"{1: 1.0, 2: 0.5, 3: 0.75}\\\\n1 0.75\"}, {\"values\": {\"X_valid\": [[2.2], [3.5], [6.5], [7.5]], \"y_valid\": [1, 0, 1, 1], \"X_test\": [[1.5], [2.5], [5.5], [8.5]], \"y_test\": [0, 0, 1, 1]}, \"expected\": \"{1: 0.75, 2: 0.75, 3: 1.0}\\\\n3 0.75\"}]')\nfor case in cases:\n    tree = copy.deepcopy(original)\n    remaining = set(case['values'])\n    for statement in tree.body:\n        if isinstance(statement, ast.Assign):\n            names = [target.id for target in statement.targets if isinstance(target, ast.Name)]\n            for name in names:\n                if name in remaining:\n                    statement.value = ast.parse(repr(case['values'][name]), mode='eval').body\n                    remaining.remove(name)\n    if remaining:\n        raise AssertionError('준비된 자료의 이름은 그대로 두세요.')\n    ast.fix_missing_locations(tree)\n    result = subprocess.run([sys.executable, '-I', '-X', 'utf8', '-c', ast.unparse(tree)],\n                            stdin=subprocess.DEVNULL, capture_output=True, text=True,\n                            encoding='utf-8', timeout=10)\n    if result.returncode != 0 or result.stdout.strip() != case['expected'].strip():\n        raise AssertionError('다른 준비 값에서도 같은 원리가 맞는지 확인하세요.')\nprint('준비 값을 바꾼 검사도 통과했어요.')\n"
     },
     {
       "id": "stp_d3301ce8-d065-4bed-85f5-b74781b6177a",

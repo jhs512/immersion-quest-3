@@ -1,0 +1,82 @@
+{
+  "by": "hand",
+  "source_sha256": "1a771b44e5564b98bb13457f4319a8e668c1112ac6d599eb0aa9b629742a844b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "채우기 전에 채울 값을 계산할 관측값이 있는지 확인하는 문제예요. no_values 조건이 그 확인을 맡아요.",
+      "target": "text:no_values 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "nan과 [nan, nan, nan, nan]이에요. 중앙값이 nan이라 fillna가 아무것도 채우지 못했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "no_values = df[\"minutes\"].isna().sum() == 0\n",
+      "after": "no_values = df[\"minutes\"].count() == 0\n",
+      "say": "isna().sum() == 0을 count() == 0으로 바꿔요. 측정된 값이 0개인지 세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "nan 다음에 측정값 없음 안내가 나왔어요. 채우지 않고 처리 기준을 확인하는 쪽으로 갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "[None, None, None, None]",
+      "after": "[None, 10, 30, None]",
+      "say": "두 시간은 측정된 파일로 바꿔 봐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "20.0과 [20.0, 10.0, 30.0, 20.0]이에요. 관측값이 있으면 중앙값으로 빈칸을 채워요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "[None, 10, 30, None]",
+      "after": "[None, None, None, None]",
+      "say": "모두 빈 원래 파일로 돌아와요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        8,
+        14
+      ]
+    },
+    {
+      "action": "say",
+      "text": "다시 nan과 측정값 없음 안내예요. 제출할 코드는 이 상태예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. isna().sum() == 0은 빈칸이 하나도 없다는 뜻이에요. 측정값이 하나도 없다는 뜻과 정반대예요.",
+      "target": "code:count() == 0"
+    }
+  ]
+}

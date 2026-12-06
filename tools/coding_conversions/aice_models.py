@@ -1,6 +1,7 @@
-"""aice-models: 6 answer-picking steps -> coding steps (2026-10-29).
+"""aice-models: 7 answer-picking steps -> coding steps (2026-10-29; step 7 on 2026-12-06, issue #12).
 
-Step 7 (큰 중요도만으로 현실의 원인이라 할까) stays a choice: it asks for an interpretation, not code.
+Step 7 (큰 중요도만으로 현실의 원인이라 할까) became a coding step: the learner adds the importances of two
+columns holding the same distance; 중요도≠원인 is said in the goal, the solution comment and the caution.
 Converted steps train real scikit-learn models on small deterministic data (fixed random_state, n_jobs=1)
 and print learned structure or predictions; prepared cases rerun with other data, so typed results and
 the starter's setting fail."""
@@ -9,9 +10,9 @@ from _kit import Script, code_step
 OPENING = ['이 수업에서는 모델의 설정과 학습 결과를 직접 코드로 구별해요. 목표와 자료에 맞는 후보를 판단해요.',
            '트리와 포레스트의 동작을 실행해 살펴봐요. 훈련 점수와 특성 중요도가 뜻하는 범위도 확인해요.']
 PRD_SCOPE = ['두 챕터·두 단원·아홉 스텝에서 같은 배송 모델의 후보를 비교해요.',
-             '깊이 상한·실제 나무 수·회귀/분류 포레스트·스케일 뒤 KNN·SVC 결정 점수·검증 점수로 고르기를 한 곳씩 직접 고쳐 써요. 중요도와 인과의 구별은 선택 문항으로 남겨요.']
+             '깊이 상한·실제 나무 수·회귀/분류 포레스트·스케일 뒤 KNN·SVC 결정 점수·검증 점수로 고르기를 한 곳씩 직접 고쳐 써요. 같은 정보를 담은 두 열의 중요도 합도 직접 구하고, 중요도가 원인 증명이 아님을 같은 스텝에서 말해요.']
 PRD_GRADING = ['직접 고친 코드를 실제 파이썬·scikit-learn으로 실행해 판정해요. 실행·해설만으로 성공시키지 않아요.',
-               '실제 학습된 나무 수와 새 예측을 여러 설정·입력으로 검사해요. 준비 자료를 바꿔 다시 실행해 기준 풀이와 비교하고, 결과를 글자로 적은 답과 훈련 점수로 고른 답은 거절해요. 난수는 random_state로 고정해요.',
+               '실제 학습된 나무 수와 새 예측을 여러 설정·입력으로 검사해요. 준비 자료를 바꿔 다시 실행해 기준 풀이와 비교하고, 결과를 글자로 적은 답, 훈련 점수로 고른 답, 한 열만 본 중요도는 거절해요. 난수는 random_state로 고정해요.',
                '마지막 도전(stp_8f1aa06f-612a-433b-986b-d09b20cc2c46): 실제 Python 실행과 다른 준비 자료의 결과를 검사해요. 시작 코드는 실패하고 동등한 풀이도 통과해야 해요.']
 PRD_NARRATION = ['같은 상황에서 모델·설정 한 곳씩 고쳐 비교해요.',
                  '깊이상한·나무수·목표종류·스케일·결정점수·훈련점수·인과를 조심할 지점으로 짚어요.']
@@ -101,6 +102,27 @@ n6 = (Script(s6)
       .say('shallow예요. 학습에 쓰지 않은 검증 자료에서 더 잘 맞았어요.', 'output')
       .say('조심하세요. 훈련 점수가 높다고 새 배송도 잘 맞히는 건 아니에요.', 'code:deep.score(X_valid, y_valid) >='))
 
+DUPE = ('from sklearn.ensemble import RandomForestClassifier\n\n'
+        '# 열은 거리(km), 같은 거리를 m로 적은 값, 비 여부(0/1)예요. 정답은 정상0·지연1이에요.\n'
+        'X_train = [[1, 1000, 0], [2, 2000, 1], [3, 3000, 0], [7, 7000, 1], [8, 8000, 0], [9, 9000, 1]]\ny_train = [0, 1, 0, 1, 1, 1]\n'
+        '# 작은 비교를 위해 나무 수·깊이·난수·실행 수를 명시해요.\n'
+        'model = RandomForestClassifier(n_estimators=10, max_depth=2, random_state=0, n_jobs=1)\nmodel.fit(X_train, y_train)\n'
+        '# 세 열의 중요도예요. 합은 1이에요.\nprint(model.feature_importances_.round(3).tolist())\n')
+s7 = DUPE + ('# 이 줄을 고쳐 km 열 하나가 아니라 같은 거리 정보인 두 열(km·m)의 중요도를 합하세요.\ndistance_total = model.feature_importances_[0]\n'
+             'print(round(float(distance_total), 3))\n')
+s7_sol = s7.replace('distance_total = model.feature_importances_[0]\n',
+                    '# 같은 정보를 담은 두 열은 나무마다 번갈아 쓰여 중요도가 나뉘어요. 거리 정보 전체는 두 열의 합이에요.\n'
+                    '# 중요도는 모델이 나누는 데 쓴 정도예요. 거리가 지연의 원인이라는 증명은 아니에요.\n'
+                    'distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n')
+n7 = (Script(s7)
+      .say('같은 거리를 두 단위로 넣었을 때 중요도가 어떻게 나뉘는지 보고, 거리 정보 전체의 중요도를 구하는 문제예요.', 'text:distance_total 줄을 고쳐 km 열 하나가 아니라 같은 거리 정보인 두 열(km·m)의 중요도를 합하세요.')
+      .run('print(model.feature_importances_', 'print(round')
+      .say('[0.4, 0.417, 0.183]과 0.4예요. 거리 정보가 km와 m 두 열에 나뉘었는데 km만 셌어요.', 'output')
+      .patch('distance_total = model.feature_importances_[0]\n', 'distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n', '두 번째 열 m의 중요도를 더해요.')
+      .run('print(model.feature_importances_', 'print(round')
+      .say('0.817이에요. 둘로 나뉘어 있던 거리 정보가 중요도의 대부분을 차지해요.', 'output')
+      .say('조심하세요. 합친 중요도가 커도 거리가 지연의 원인이라는 증명은 아니에요. 모델이 정상과 지연을 나누는 데 많이 쓴 정도예요.', 'code:model.feature_importances_[1]'))
+
 SPECS = [
     code_step('stp_506b5b9b-6de5-4103-9815-4340d4798cc5', 'max_depth=1로 나무 깊이의 상한을 정하세요', '학습 전 설정인 깊이 상한과 학습된 실제 깊이를 구별해요.',
               'max_depth=None은 튀는 정답 때문에 깊이 3인 나무를 만든다. max_depth=1로 고쳐 설정 1과 실제 깊이 1을 확인한다. 채점은 정답이 모두 같아 깊이 0이 되는 자료 등으로 실행한다.',
@@ -161,4 +183,19 @@ SPECS = [
                       ([['chosen = "deep" if deep.score(X_valid, y_valid) >= shallow.score(X_valid, y_valid) else "shallow"', 'chosen = "shallow"']], 'Typing the name')],
               accept=[([['chosen = "deep" if deep.score(X_valid, y_valid) >= shallow.score(X_valid, y_valid) else "shallow"',
                          'scores = {"deep": deep.score(X_valid, y_valid), "shallow": shallow.score(X_valid, y_valid)}\nchosen = "deep" if scores["deep"] >= scores["shallow"] else "shallow"']], 'Scores in a dict')]),
+    code_step('stp_ba77c57b-72f9-45b2-a941-33a009a25bd7', '같은 정보로 나뉜 두 열의 중요도를 합하세요', '복제된 정보는 중요도가 나뉘고, 중요도는 원인 증명이 아님을 구별해요.',
+              'km 열 중요도 0.4만 보면 거리 정보가 작아 보인다. km·m 두 열의 중요도를 더해 0.817을 확인한다. 원인 증명이 아님은 주석·해설의 조심하세요로 말한다. 채점은 다른 자료로 실행한다.',
+              '랜덤포레스트의 `feature_importances_`는 학습한 모델이 각 열을 얼마나 써서 정상과 지연을 나눴는지 보여 줘요. 이번 자료는 같은 거리를 km와 m 두 열로 넣었어요. 같은 정보가 두 열에 있으면 중요도가 둘로 나뉘어요. 중요도는 모델 안에서 쓴 정도일 뿐, 현실의 원인이라는 증명은 아니에요.',
+              'distance_total 줄을 고쳐 km 열 하나가 아니라 같은 거리 정보인 두 열(km·m)의 중요도를 합하세요. 채점은 다른 자료로도 실행해요.',
+              ['코드 실행을 눌러 세 열의 중요도를 확인하세요.', '`model.feature_importances_[0]` 뒤에 `+ model.feature_importances_[1]`을 더하세요.',
+               '코드 실행을 눌러 거리 정보 전체의 중요도를 확인하세요.', SUBMIT],
+              s7, s7_sol, n7, {n7.actions[-1]['text']: '이 스텝의 실제 오해(큰 중요도=원인)를 정확히 말해요. 채점은 합만 보고 인과는 주장하지 않아요.',
+                               n7.actions[5]['text']: '실제 출력(0.4·0.417·0.183, 합 0.817)과 맞는 설명이에요.'},
+              cases=[{'X_train': [[2, 2000, 1], [4, 4000, 0], [5, 5000, 1], [6, 6000, 0], [9, 9000, 1], [1, 1000, 1]], 'y_train': [1, 0, 1, 1, 1, 0]},
+                     {'X_train': [[1, 1000, 1], [3, 3000, 1], [4, 4000, 0], [8, 8000, 0], [9, 9000, 0]], 'y_train': [1, 1, 0, 1, 1]}],
+              reject=[([['distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n', 'distance_total = max(model.feature_importances_[0], model.feature_importances_[1])\n']], 'The larger column only'),
+                      ([['distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n', 'distance_total = model.feature_importances_[0] + model.feature_importances_[2]\n']], 'Adds the rain column'),
+                      ([['distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n', 'distance_total = 0.817\n']], 'Typing the value')],
+              accept=[([['distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n', 'distance_total = model.feature_importances_[:2].sum()\n']], 'Slice and sum'),
+                      ([['distance_total = model.feature_importances_[0] + model.feature_importances_[1]\n', 'distance_total = 1 - model.feature_importances_[2]\n']], 'Everything but rain')]),
 ]

@@ -5,14 +5,17 @@ edit that produces the behaviour, graded with changed prepared values (C/Java de
 top-level names, SQL setup tables) so typed output fails. The final challenge (15) keeps its reference
 sharing and NULL-count halves as Python code; its regression-test term is theory already practised in
 step 12 and is not part of the coding challenge. Steps 10-14 (requirements, boundary, test double,
-verification source, exam scope) stay as they are."""
-from _kit import Script, todo, sql_output, code_step
+verification source, exam scope) became one-line coding steps on 2026-12-06 (issue #12): a missing negative
+test case, the value just outside the maximum computed from it, a stub in place of the lower module, the
+build source's own test run instead of another source's record, and the confirmed scope read from the
+problems actually passed."""
+from _kit import Script, todo, sql_output, code_step, one_line_step
 
 PRD_SCOPE = ['3챕터·3단원·14스텝으로 같은 상황을 점진적으로 바꿔요.',
-             'C·Java·Python·SQL 코드 스텝은 실행 결과를 적는 대신 한 곳을 직접 고쳐 실제로 실행해요. 문서 판단 스텝은 실행 결과와 구별해요.',
+             'C·Java·Python·SQL 코드 스텝은 실행 결과를 적는 대신 한 곳을 직접 고쳐 실제로 실행해요. 요구·경계·스텁·검증 출처·확인 범위도 작은 Python 프로그램의 한 줄을 고쳐 실행해요.',
              '마지막 도전은 Python 코드에서 안쪽 목록까지 복사하기와 NULL을 뺀 개수 세기를 함께 써요.']
 PRD_GRADING = ['코드·SQL 스텝은 직접 고친 코드를 실제 C·JDK 25·Python·SQLite로 실행하고, 준비 값·표를 바꾼 실행도 맞아야 해요. 결과를 글자로 적은 답은 거절해요.',
-               '문서 판단 스텝은 짧은 용어 답안과 선택을 직접 제출해요.',
+               '요구·경계·스텁·검증 출처·확인 범위 스텝도 실제 Python으로 실행하고, 준비 값을 바꾼 실행으로 결과를 적은 답을 거절해요.',
                '마지막 도전: 시작 답안은 실패해야 해요. 다른 목록과 값으로 다시 실행해 바깥만 복사한 답과 0을 빼고 센 답을 거절해요.']
 PRD_NARRATION = ['준비 코드를 먼저 실행하고 한 곳을 고친 뒤 다시 실행해 차이를 짚어요.',
                  '조심할 오해를 짚되 학습자에게 긴 글을 반복해서 읽게 하지 않아요.']
@@ -317,4 +320,109 @@ SPECS = [
               reject=[([['count = sum(1 for value in qty if value is not None)\n', 'count = len([value for value in qty if value])\n']], 'Dropping zeros'),
                       ([['copy = [row[:] for row in rows]\n', 'copy = list(rows)\n']], 'Shallow copy')],
               accept=[([['count = sum(1 for value in qty if value is not None)\n', 'count = len(qty) - qty.count(None)\n']], 'Subtracting the None count')]),
+]
+
+
+def _swap(after, wrong, label):
+    return ([[after, wrong]], label)
+
+
+def _one(old, title, objective, intro, instruction, starter, before, after, comment, says, target, review, first, last,
+         reject, accept, cases=None):
+    return one_line_step(old, title, objective, intro, instruction, starter, before, after, comment, says,
+                         f'`{before.strip()}`를 `{after.strip()}`로 고치세요.', target, review, cases=cases,
+                         reject=reject, accept=accept, first=first, last=last)
+
+
+# ---- 10~14. 요구·경계·스텁·검증 출처·확인 범위 (2026-12-06, issue #12) ----------------------
+q10 = ('def correct(role, qty):\n    # 권한 검사를 빠뜨린 정정 기능이에요.\n    return "정정함"\n\n\n'
+       'checks = [["관리자", "정정함"]]\n# 이 줄을 고쳐 요구의 반례(점원의 정정은 거절)를 검사에 더하세요.\nchecks += []\n'
+       'for role, want in checks:\n    got = correct(role, 3)\n    print(role, "기대", want, "실제", got, "→", "통과" if got == want else "실패")\n')
+Q10_NEW = 'checks += [["점원", "거절"]]\n'
+q11 = ('high = 12\n\n\ndef allowed(qty):\n    return 1 <= qty <= high\n\n\n'
+       '# 이 줄을 고쳐 허용 최댓값 바로 밖의 정수를 high로 계산하세요.\noutside = high\n'
+       'print("경계값", high, "→", "허용" if allowed(high) else "거절")\nprint("바로 밖", outside, "→", "허용" if allowed(outside) else "거절")\n')
+Q11_NEW = 'outside = high + 1\n'
+q12 = ('class RealWarehouse:\n    # 아직 만들지 않은 하위 창고 모듈이라 값을 주지 못해요.\n    def stock(self, item):\n        return None\n\n\n'
+       'class StubWarehouse:\n    # 스텁: 하위 모듈 대신 준비된 고정 응답을 줘요.\n    def stock(self, item):\n        return {"P1": 3, "P2": 0}.get(item, 0)\n\n\n'
+       'def report(warehouse, items):\n    # 시험할 상위 보고 기능이에요.\n'
+       '    return {item: "재고 있음" if (warehouse.stock(item) or 0) > 0 else "확인 필요" for item in items}\n\n\n'
+       'items = ["P1", "P2"]\n# 이 줄을 고쳐 상위 보고 기능을 스텁 창고로 시험하세요.\nwarehouse = RealWarehouse()\n'
+       'print("하위 자리:", type(warehouse).__name__)\nprint("보고:", report(warehouse, items))\n')
+Q12_NEW = 'warehouse = StubWarehouse()\n'
+q13 = ('sources = {"A": "def total(x):\\n    return x * 2", "B": "def total(x):\\n    return x * 3"}\n'
+       '# A의 소스를 시험한 기록이에요.\nrecords = {"A": "통과"}\nbuilt_from = "B"\n\n\n'
+       'def check(source):\n    # 그 소스를 실제로 실행해 total(2)가 4인지 시험해요.\n    space = {}\n    exec(source, space)\n'
+       '    return "통과" if space["total"](2) == 4 else "실패"\n\n\n'
+       '# 이 줄을 고쳐 A의 기록 대신 설치 파일을 만든 소스(built_from)를 실제로 시험하세요.\nresult = records["A"]\n'
+       'print("설치 파일의 소스:", built_from)\nprint("검증 결과:", result)\n')
+Q13_NEW = 'result = check(sources[built_from])\n'
+q14 = ('problems = [{"topic": "경곗값", "passed": True}, {"topic": "스텁", "passed": True}]\n'
+       'exam_topics = ["경곗값", "스텁", "결합도", "보안"]\n'
+       '# 이 줄을 고쳐 이번에 실제로 맞힌 문제의 주제만 확인한 범위로 두세요.\nconfirmed = exam_topics\n'
+       'print("확인한 범위:", confirmed)\nprint("아직 확인하지 않은 주제:", [t for t in exam_topics if t not in confirmed])\n')
+Q14_NEW = 'confirmed = [p["topic"] for p in problems if p["passed"]]\n'
+
+SPECS += [
+    _one('stp_efcf896d-008b-49d9-9aaf-456ab2fe3275', '요구의 반례를 검사에 더하세요',
+         '거절해야 하는 요구에는 거절 사례 검사가 있어야 결함이 드러남을 코드로 확인해요.',
+         '요구는 「점원의 정정은 거절」인데, 검사에는 관리자 성공 사례만 있어요. 정정 기능은 권한 검사를 빠뜨렸어요.\n\n'
+         '성공해야 할 사례와 거절해야 할 사례는 서로 달라요. 요구의 반례를 넣어야 권한 누락이 드러나요.',
+         'checks 줄을 고쳐 요구의 반례(점원의 정정은 거절)를 검사에 더하세요.',
+         q10, 'checks += []\n', Q10_NEW, ['요구가 막으라는 사례를 넣어야 빠진 검사가 드러나요.'],
+         ('요구에 빠진 검사를 찾는 문제예요.', '관리자 사례 하나만 통과해 문제가 없어 보여요.',
+          '점원 거절 사례를 더해요.', '점원 사례가 실패해 권한 검사가 빠진 것이 드러났어요.',
+          '조심하세요. 성공 사례 하나로 모든 역할의 권한을 확인했다고 하지 않아요.'),
+         '["점원", "거절"]', '이 스텝의 실제 실수(성공 사례 하나로 끝내기)를 정확히 말해요.', 'for role', '    print(role',
+         [_swap(Q10_NEW, 'checks += [["관리자", "정정함"]]\n', 'Another admin case')],
+         [_swap(Q10_NEW, 'checks += [("점원", "거절")]\n', 'Tuple')]),
+    _one('stp_92b7d277-0505-4398-a1ab-504f75423575', '허용 최댓값 바로 밖의 값을 계산하세요',
+         '경계값 분석에서 허용 최댓값과 그 바로 밖의 값을 함께 시험함을 코드로 확인해요.',
+         '허용 수량의 최댓값은 12예요. 경계값 12와 그 바로 밖의 정수를 함께 시험해요.\n\n'
+         '정수 범위에서 최댓값 바로 밖은 최댓값 + 1이에요. 경계값 자체는 허용, 바로 밖은 거절이어야 해요.',
+         'outside 줄을 고쳐 허용 최댓값 바로 밖의 정수를 high로 계산하세요. 채점은 다른 최댓값으로도 실행해요.',
+         q11, 'outside = high\n', Q11_NEW, ['최댓값 바로 위 정수가 처음으로 거절되는 값이에요.'],
+         ('경계 바로 밖의 값을 찾는 문제예요.', '경계값 12만 두 번 시험해 둘 다 허용이에요.',
+          '바로 밖 값을 high + 1로 계산해요.', '12는 허용, 13은 거절이에요.',
+          '조심하세요. 경계값 12 자체는 허용해야 해요. 12를 거절하면 그것도 결함이에요.'),
+         'high + 1', '이 스텝의 실제 실수(경계값 자체를 거절로 보기)를 정확히 말해요.', 'print("경계값', 'print("바로',
+         [_swap(Q11_NEW, 'outside = 13\n', 'Typing 13')],
+         [_swap(Q11_NEW, 'outside = 1 + high\n', 'Reversed sum')], cases=[{'high': 20}]),
+    _one('stp_970649a9-6021-45df-b561-a54b777b8f3e', '하위 창고 자리에 스텁을 두세요',
+         '하위 모듈 대신 고정 응답을 주는 스텁으로 상위 기능을 먼저 시험함을 코드로 확인해요.',
+         '상위 보고 기능을 시험하고 싶은데, 하위 창고 모듈은 아직 값을 주지 못해요.\n\n'
+         '하위 모듈 자리에 준비된 고정 응답을 주는 대역을 스텁(stub)이라고 해요. 상위 모듈 대신 하위 모듈을 부르는 드라이버와 달라요.',
+         'warehouse 줄을 고쳐 상위 보고 기능을 스텁 창고로 시험하세요. 채점은 다른 상품으로도 실행해요.',
+         q12, 'warehouse = RealWarehouse()\n', Q12_NEW, ['스텁의 고정 응답으로 보고 기능의 판단을 확인해요.'],
+         ('하위 호출 대역을 두는 문제예요.', '하위 창고가 값을 주지 못해 모두 확인 필요예요.',
+          '스텁 창고를 둬요.', 'P1은 재고 있음, P2는 확인 필요로 보고 기능을 시험했어요.',
+          '조심하세요. 스텁으로 통과한 것과 실제 창고에 연결해 통과한 것은 검사 범위가 달라요.'),
+         'StubWarehouse()', '이 스텝의 실제 실수(스텁 통과를 통합 통과로 보기)를 정확히 말해요.', 'print("하위', 'print("보고',
+         [_swap(Q12_NEW, 'warehouse = StubWarehouse\n', 'Class instead of an object')],
+         [_swap(Q12_NEW, 'warehouse = globals()["StubWarehouse"]()\n', 'globals()')], cases=[{'items': ['P2', 'P9', 'P1']}]),
+    _one('stp_5ef134a4-3e0f-4115-8dcc-14ea6a5945e0', '설치 파일을 만든 소스를 직접 검증하세요',
+         '검증 기록은 실제로 시험한 소스에만 연결되고, 다른 소스로 만든 결과는 다시 시험함을 코드로 확인해요.',
+         'A 소스를 시험해 통과했어요. 그런데 설치 파일은 B 소스로 만들었어요.\n\n'
+         '검증 기록은 시험한 소스에만 붙어요. 차이가 작아 보여도 B의 결과는 B를 실제로 시험해야 알 수 있어요.',
+         'result 줄을 고쳐 A의 기록 대신 설치 파일을 만든 소스(built_from)를 실제로 시험하세요. 채점은 다른 소스로도 실행해요.',
+         q13, 'result = records["A"]\n', Q13_NEW, ['설치 파일을 만든 소스를 직접 실행해 시험해요.'],
+         ('수정과 검증의 출처를 연결하는 문제예요.', 'B로 만들었는데 A의 통과 기록을 그대로 썼어요.',
+          'B를 실제로 시험해요.', 'B는 total(2)가 6이라 실패예요.',
+          '조심하세요. 같은 파일 이름이나 작은 차이만으로 내용이 같다고 보지 않아요.'),
+         'check(sources[built_from])', '이 스텝의 실제 실수(이름·차이로 동일성 판단)를 정확히 말해요.', 'print("설치', 'print("검증',
+         [_swap(Q13_NEW, 'result = "실패"\n', 'Typing the result')],
+         [_swap(Q13_NEW, 'result = check(sources.get(built_from))\n', 'get()')], cases=[{'built_from': 'A'}, {'built_from': 'B'}]),
+    _one('stp_911d2638-edf9-4368-9e15-0c2950423038', '맞힌 문제의 주제만 확인 범위로 두세요',
+         '통과한 문제가 확인한 것은 그 문제의 목표와 조건까지임을 코드로 확인해요.',
+         '자체 문제를 모두 맞혔어요. 그런데 확인한 범위를 시험 전체 주제로 적었어요.\n\n'
+         '맞힌 문제는 그 문제가 다룬 원리와 조건을 확인해요. 다루지 않은 주제는 아직 확인하지 않은 범위로 남겨요.',
+         'confirmed 줄을 고쳐 이번에 실제로 맞힌 문제의 주제만 확인한 범위로 두세요. 채점은 다른 문제 기록으로도 실행해요.',
+         q14, 'confirmed = exam_topics\n', Q14_NEW, ['통과한 문제의 주제만 확인한 범위예요.'],
+         ('코드와 시험 범위의 관계를 읽는 문제예요.', '시험 주제 전체를 확인했다고 적어 남은 주제가 없어요.',
+          '맞힌 문제의 주제만 둬요.', '경곗값과 스텁만 확인했고, 결합도와 보안은 아직이에요.',
+          '조심하세요. 학습 통과를 합격 보장이나 모든 결함의 부재로 표현하지 않아요.'),
+         'if p["passed"]', '이 스텝의 실제 실수(통과를 합격 보장으로 보기)를 정확히 말해요.', 'print("확인', 'print("아직',
+         [_swap(Q14_NEW, 'confirmed = ["경곗값", "스텁"]\n', 'Typing the topics')],
+         [_swap(Q14_NEW, 'confirmed = [p.get("topic") for p in problems if p.get("passed")]\n', 'get()')],
+         cases=[{'problems': [{'topic': '보안', 'passed': True}, {'topic': '스텁', 'passed': False}]}]),
 ]

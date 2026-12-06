@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "72e2dc44bd57c28e3e45597937abf9a5fbb5ab01306d898ae56a875fd99cbceb",
+  "entry": [
+    {
+      "action": "say",
+      "text": "공유 전역 상태의 의존을 읽는 문제예요.",
+      "target": "text:shared 줄을 고쳐 두 함수(sell, audit)가 함께 쓰는 전역 자료 이름을 찾으세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        17
+      ]
+    },
+    {
+      "action": "say",
+      "text": "함께 쓰는 전역 자료를 찾지 못했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "shared = set()\n",
+      "after": "shared = set(sell.__code__.co_names) & set(audit.__code__.co_names) & set(data_names)\n",
+      "say": "두 함수의 co_names 교집합을 구해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        16,
+        17
+      ]
+    },
+    {
+      "action": "say",
+      "text": "둘 다 stock을 써서 공통 결합이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 전역 변수를 인수처럼 보면 안 돼요. 모든 함수가 몰래 같은 값에 묶여요.",
+      "target": "code:sell.__code__.co_names"
+    }
+  ]
+}

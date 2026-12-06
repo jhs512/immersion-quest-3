@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "5a38d44dea00c16b91ef1b0fd4cd5dae306d83f96a81817e19237b5b39cb7b5e",
+  "entry": [
+    {
+      "action": "say",
+      "text": "훈련 오차와 검증 오차가 다르게 움직이는 기록에서, 검증 기준으로 가장 좋았던 에포크를 찾는 문제예요.",
+      "target": "text:best 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "6과 0이에요. 훈련 오차는 마지막 에포크까지 계속 줄었어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "best = loss.index(min(loss)) + 1\n",
+      "after": "best = val_loss.index(min(val_loss)) + 1\n",
+      "say": "loss를 val_loss로 바꿔 검증 오차의 최솟값 위치를 찾아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        9
+      ]
+    },
+    {
+      "action": "say",
+      "text": "3과 3이에요. 검증 오차는 3번째 에포크의 2.2가 가장 작고, 그 뒤 세 에포크 동안 커졌어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 훈련 오차만 보면 마지막 에포크가 가장 좋아 보여서, 검증이 나빠지는 구간을 놓치고 계속 학습하게 돼요.",
+      "target": "code:val_loss.index(min(val_loss))"
+    }
+  ]
+}

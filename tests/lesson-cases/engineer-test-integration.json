@@ -2,80 +2,294 @@
   "course": "tests/fixtures/player-pilot/포/course.json",
   "lesson": "courses/redesigned/engineer-test-integration.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "검사 종류: 단위 테스트(창고는 대역)\n결과: 출고",
+      "검사 종류: 통합 테스트\n결과: 거절: 수량 형식"
+    ],
+    [
+      "스텁 응답: 0\n수량 2: 재고 부족\n수량 7: 재고 부족",
+      "스텁 응답: 5\n수량 2: 주문 접수\n수량 7: 재고 부족"
+    ],
+    [
+      "드라이버 결과: []",
+      "드라이버 결과: [3, 0, '재고 부족']"
+    ],
+    [
+      "스텁 → 출고",
+      "스텁 → 출고\n실제 창고 → 시간 초과"
+    ],
+    [
+      "실행한 문장: ['A', 'B']\n문장 커버리지: 2/2",
+      "실행한 문장: ['A', 'B']\n문장 커버리지: 2/3"
+    ],
+    [
+      "지난 분기: ['참']\n분기 커버리지: 100 %",
+      "지난 분기: ['참']\n분기 커버리지: 50 %"
+    ],
+    [
+      "문장 커버리지: 100 %\n분기 커버리지: 50 %",
+      "문장 커버리지: 100 %\n분기 커버리지: 100 %"
+    ],
+    [
+      "E 6 N 5 P 1\n순환 복잡도 V(G): 1",
+      "E 6 N 5 P 1\n순환 복잡도 V(G): 3"
+    ],
+    [
+      "같은 조건: False\n개선(ms): 1498",
+      "같은 조건: True\n개선(ms): 600"
+    ],
+    [
+      "구간별 시간: {'호출': 40, 'DB': 820, '대기': 120}\n병목: 서버 사양",
+      "구간별 시간: {'호출': 40, 'DB': 820, '대기': 120}\n병목: DB"
+    ],
+    [
+      "주문 10 vip → None\n문장 커버리지: 100 %\n분기 커버리지: 100 %",
+      "주문 10 vip → 승인\n문장 커버리지: 100 %\n분기 커버리지: 100 %",
+      "주문 10 vip → 승인\n문장 커버리지: 100 %\n분기 커버리지: 50 %"
+    ]
   ],
   "reject": [
     {
-      "step": 11,
+      "step": 1,
       "replacements": [
         [
-          "\"100\"",
-          "\"__오답__\""
+          "warehouse = real_warehouse\n",
+          "warehouse = lambda msg: \"거절: 수량 형식\"\n"
         ]
       ],
-      "reason": "실행문 4개 중 4개를 실행한 문장 커버리지(%)는?도 독립적으로 맞아야 해요."
+      "reason": "Fake failure"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return stock_answer\n",
+          "    return 100\n"
+        ]
+      ],
+      "reason": "Always enough stock"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "results = driver()\n",
+          "results = [3, 0, \"재고 부족\"]\n"
+        ]
+      ],
+      "reason": "Typing the results"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "targets = {\"스텁\": stub, \"실제 창고\": real}\n",
+          "targets = {\"스텁\": stub, \"실제 창고\": stub}\n"
+        ]
+      ],
+      "reason": "Stub twice"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "coverage = f\"{len(executed)}/{len(statements)}\"\n",
+          "coverage = \"2/3\"\n"
+        ]
+      ],
+      "reason": "Typing the ratio"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "percent = len(taken) * 100 // 2\n",
+          "percent = 50\n"
+        ]
+      ],
+      "reason": "Typing 50"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "inputs = [12, 3]\n",
+          "inputs = [12, 15]\n"
+        ]
+      ],
+      "reason": "Another true input"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "v = len(edges) - len(nodes) + 2 * parts\n",
+          "v = len(edges) - len(nodes) + parts\n"
+        ]
+      ],
+      "reason": "Adding P once"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "v = len(edges) - len(nodes) + 2 * parts\n",
+          "v = 3\n"
+        ]
+      ],
+      "reason": "Typing 3"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "candidate = next(r for r in runs if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"])\n",
+          "candidate = runs[1]\n"
+        ]
+      ],
+      "reason": "Fixed position"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "bottleneck = max(timings, key=timings.get)\n",
+          "bottleneck = \"DB\"\n"
+        ]
+      ],
+      "reason": "Typing the section"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"50\"",
-          "\"__오답__\""
+          "branch = len(outcomes) * 100 // 4\n",
+          "branch = 50\n"
         ]
       ],
-      "reason": "분기 결과 4개 중 참 결과 2개만 지난 분기 커버리지(%)는?도 독립적으로 맞아야 해요."
+      "reason": "Typing 50"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"스텁\"",
-          "\"__오답__\""
+          "branch = len(outcomes) * 100 // 4\n",
+          "branch = len(outcomes) * 100 // 2\n"
         ]
       ],
-      "reason": "아직 없는 하위 결제 모듈을 대신하는 테스트 대역은?도 독립적으로 맞아야 해요."
+      "reason": "Two outcomes instead of four"
     }
   ],
   "accept": [
     {
-      "step": 11,
+      "step": 1,
       "replacements": [
         [
-          "\"100\"",
-          "\"100%\""
+          "warehouse = real_warehouse\n",
+          "warehouse = globals()[\"real_warehouse\"]\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Lookup by name"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    return stock_answer\n",
+          "    return int(stock_answer)\n"
+        ]
+      ],
+      "reason": "int()"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "results = driver()\n",
+          "results = list(driver())\n"
+        ]
+      ],
+      "reason": "Copy"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "targets = {\"스텁\": stub, \"실제 창고\": real}\n",
+          "targets = dict(스텁=stub)\ntargets[\"실제 창고\"] = real\n"
+        ]
+      ],
+      "reason": "Adding a key"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "coverage = f\"{len(executed)}/{len(statements)}\"\n",
+          "coverage = str(len(executed)) + \"/\" + str(len(statements))\n"
+        ]
+      ],
+      "reason": "str()"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "percent = len(taken) * 100 // 2\n",
+          "percent = int(len(taken) / 2 * 100)\n"
+        ]
+      ],
+      "reason": "Division"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "inputs = [12, 3]\n",
+          "inputs = [12, 0]\n"
+        ]
+      ],
+      "reason": "Another false input"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "v = len(edges) - len(nodes) + 2 * parts\n",
+          "v = len(edges) - len(nodes) + parts * 2\n"
+        ]
+      ],
+      "reason": "Reordered"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "candidate = next(r for r in runs if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"])\n",
+          "candidate = [r for r in runs if r[\"code\"] == \"new\" and r[\"rows\"] == baseline[\"rows\"]][0]\n"
+        ]
+      ],
+      "reason": "List index"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "bottleneck = max(timings, key=timings.get)\n",
+          "bottleneck = max(timings.items(), key=lambda kv: kv[1])[0]\n"
+        ]
+      ],
+      "reason": "items()"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"50\"",
-          "\"50%\""
+          "branch = len(outcomes) * 100 // 4\n",
+          "branch = int(len(outcomes) / 4 * 100)\n"
         ]
       ],
-      "reason": "허용한 동의어도 정답이에요."
-    },
-    {
-      "step": 11,
-      "replacements": [
-        [
-          "\"스텁\"",
-          "\"stub\""
-        ]
-      ],
-      "reason": "허용한 동의어도 정답이에요."
+      "reason": "Division"
     }
   ]
 }

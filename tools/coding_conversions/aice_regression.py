@@ -1,7 +1,7 @@
-"""aice-regression: 6 answer-picking steps -> coding steps (2026-10-29).
+"""aice-regression: 7 answer-picking steps -> coding steps (2026-10-29; step 6 on 2026-12-06, issue #12).
 
-Step 6 (실행 성공과 현실의 타당성은 달라요) stays a choice: it asks whether a computed value is believable,
-an interpretation, not code. Converted steps fit real scikit-learn models on small exact data and print
+Step 6 (실행 성공과 현실의 타당성은 달라요) became a coding step: the learner filters impossible distances
+before predicting instead of patching the negative prediction. Converted steps fit real scikit-learn models on small exact data and print
 predictions, coefficients or errors; prepared cases rerun with other distances and times, so typed
 results, a hardcoded target list and the starter's setting fail."""
 from _kit import Script, code_step
@@ -9,9 +9,9 @@ from _kit import Script, code_step
 OPENING = ['이 수업에서는 숫자를 예측하는 회귀의 흐름을 직접 코드로 써요. 모델 생성·학습·예측을 구별해요.',
            '간단한 기준 모델과 선형 회귀를 비교해요. 남겨 둔 자료와 새 입력으로 예측을 확인해요.']
 PRD_SCOPE = ['두 챕터·세 단원·아홉 스텝으로 같은 배송 시간을 예측해요.',
-             '평균 기준의 strategy·LinearRegression·fit 호출·2차원 입력·절편을 더한 직접 예측·남겨 둔 자료의 오차를 한 곳씩 직접 고쳐 써요. 실행 결과의 현실 타당성 판단은 선택 문항으로 남겨요.']
+             '평균 기준의 strategy·LinearRegression·fit 호출·2차원 입력·절편을 더한 직접 예측·남겨 둔 자료의 오차를 한 곳씩 직접 고쳐 써요. 예측 전에 현실에 없는 입력(0 이하 거리)을 걸러 내는 줄도 직접 써요.']
 PRD_GRADING = ['직접 고친 코드를 실제 파이썬·scikit-learn으로 실행해 판정해요. 실행·해설만으로 성공시키지 않아요.',
-               '다른 선형 관계·다른 새 거리·다른 평가 정답으로 다시 실행해 기준 풀이와 비교해요. 결과를 글자로 적은 답, 정답 목록을 직접 적은 학습, 절편을 뺀 계산, 훈련 오차는 거절해요.',
+               '다른 선형 관계·다른 새 거리·다른 평가 정답으로 다시 실행해 기준 풀이와 비교해요. 결과를 글자로 적은 답, 정답 목록을 직접 적은 학습, 절편을 뺀 계산, 훈련 오차, 0 거리를 남기거나 음수를 abs로 바꾼 입력은 거절해요.',
                '미학습 모델·1차원 입력의 오류는 실패로 설명하며 정상 예측과 구별해요.',
                '마지막 도전(stp_8f967e0e-fb58-44c3-b9ba-2b94b21bb01b): 실제 Python 실행과 다른 준비 자료의 결과를 검사해요. 시작 코드는 실패하고 동등한 풀이도 통과해야 해요.']
 PRD_NARRATION = ['설정·호출·입력 모양을 고치고 실제 예측과 오류를 읽어요.',
@@ -106,6 +106,23 @@ n7 = (Script(s7)
       .say('70.0이에요. 새 예측 30과 실제 100이 70 차이 나요.', 'output')
       .say('조심하세요. 훈련 자료를 잘 맞혀도 남겨 둔 자료는 다를 수 있어요. 평가는 학습에 안 쓴 자료로 해요.', 'code:model.predict(X_test) - y_test'))
 
+NEW = ('from sklearn.linear_model import LinearRegression\n\n' + PAIR + 'X_train = [[1], [2], [3]]\ny_train = [10, 20, 30]\n'
+       'model = LinearRegression()\nmodel.fit(X_train, y_train)\n'
+       '# 새로 들어온 거리예요. -1은 수집 오류로 들어온 값이에요.\nX_new = [[4], [-1], [2]]\n')
+s6 = NEW + ('# 이 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요.\nvalid = X_new\n'
+            '# 걸러 낸 입력 수와 남은 입력의 예측을 확인해요.\nprint(len(X_new) - len(valid))\nprint(model.predict(valid).round(6).tolist())\n')
+s6_sol = s6.replace('valid = X_new\n',
+                    '# 모델은 어떤 숫자든 계산해 내요. 실행이 성공해도 현실에 없는 입력이면 예측도 뜻이 없어요.\n'
+                    '# 그래서 예측 전에 입력 범위를 확인해 실제 거리(0보다 큰 값)만 남겨요.\nvalid = [row for row in X_new if row[0] > 0]\n')
+n6 = (Script(s6)
+      .say('예측 전에 현실에 없는 입력을 걸러 내는 문제예요. 지금 valid는 받은 거리를 그대로 넘겨요.', 'text:valid 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요.')
+      .run('print(len(X_new)', 'print(model.predict')
+      .say('0과 [40.0, -10.0, 20.0]이에요. 오류 없이 실행됐지만 -10분이라는 시간은 있을 수 없어요.', 'output')
+      .patch('valid = X_new\n', 'valid = [row for row in X_new if row[0] > 0]\n', '각 행의 거리 row[0]이 0보다 큰 행만 남겨요.')
+      .run('print(len(X_new)', 'print(model.predict')
+      .say('1과 [40.0, 20.0]이에요. 거리 -1 한 건을 거르고 실제 거리만 예측했어요.', 'output')
+      .say('조심하세요. 음수 예측을 0으로 자르거나 abs로 바꾸면 수집 오류가 그럴듯한 숫자로 숨어요. 입력부터 확인해요.', 'code:row[0] > 0'))
+
 SPECS = [
     code_step('stp_0b6a63f4-0ec1-4e1b-bc32-754f3a22ff69', 'strategy="mean"으로 평균 기준 모델을 만드세요', '입력을 보지 않고 훈련 정답의 평균을 내는 비교 기준을 만들어요.',
               'strategy="median"은 10·20·60의 중앙값 20을 낸다. strategy="mean"으로 고쳐 두 거리 모두 평균 30을 확인한다. 채점은 다른 훈련 시간으로 실행한다.',
@@ -167,4 +184,18 @@ SPECS = [
               reject=[([['error = abs(model.predict(X_test) - y_test).max()\n', 'error = abs(model.predict(X_train) - y_train).max()\n']], 'Training error'),
                       ([['error = abs(model.predict(X_test) - y_test).max()\n', 'error = 70\n']], 'Typing the error')],
               accept=[([['error = abs(model.predict(X_test) - y_test).max()\n', 'from sklearn.metrics import max_error\nerror = max_error(y_test, model.predict(X_test))\n']], 'max_error')]),
+    code_step('stp_1e92ac56-0934-4765-9f5c-cae45eec313a', '음수 거리는 예측 전에 걸러 내세요', '실행이 성공해도 입력과 결과가 현실에서 말이 되는지 먼저 확인해요.',
+              '받은 거리를 그대로 넘기면 -1에 -10.0분을 예측한다. valid를 거리 > 0인 행만 남기게 고쳐 걸러 낸 수 1과 [40.0, 20.0]을 확인한다. 채점은 거리 0·여러 음수가 있는 다른 입력으로 실행한다.',
+              '거리에서 배송 시간을 예측하는 모델이에요. 새로 들어온 거리에 수집 오류인 -1이 섞였어요. 모델은 어떤 숫자를 넣어도 오류 없이 계산해요. 그래서 예측이 현실에서 말이 되는지는 입력 범위를 보고 따로 판단해야 해요. 거리 0도 실제 배송 거리가 아니에요.',
+              'valid 줄을 고쳐 거리가 0보다 큰 입력만 valid에 담으세요. 채점은 다른 입력으로도 실행해요.',
+              ['코드 실행을 눌러 예측에 음수 시간이 있는지 확인하세요.', '`valid = X_new`를 `valid = [row for row in X_new if row[0] > 0]`으로 고치세요.',
+               '코드 실행을 눌러 걸러 낸 입력 수와 남은 예측을 확인하세요.', SUBMIT],
+              s6, s6_sol, n6, {n6.actions[-1]['text']: '이 스텝에서 실제로 흔한 땜질(clip·abs)과 그 결과를 정확히 말해요. 채점이 abs 답을 거절해요.',
+                               n6.actions[2]['text']: '시작 코드의 실제 출력(-10.0)과 현실 타당성을 정확히 대조해요.'},
+              cases=[{'X_new': [[0], [5], [-3], [1]]}, {'X_train': [[2], [4], [6]], 'y_train': [15, 25, 35], 'X_new': [[-2], [3], [-5], [8]]}],
+              reject=[([['valid = [row for row in X_new if row[0] > 0]\n', 'valid = [row for row in X_new if row[0] >= 0]\n']], 'Keeps distance 0'),
+                      ([['valid = [row for row in X_new if row[0] > 0]\n', 'valid = [[abs(row[0])] for row in X_new]\n']], 'Turns the error into a distance'),
+                      ([['valid = [row for row in X_new if row[0] > 0]\n', 'valid = [row for row in X_new if row[0] != -1]\n']], 'Only the one wrong value')],
+              accept=[([['valid = [row for row in X_new if row[0] > 0]\n', 'valid = list(filter(lambda row: row[0] > 0, X_new))\n']], 'filter'),
+                      ([['valid = [row for row in X_new if row[0] > 0]\n', 'valid = [[d] for [d] in X_new if d > 0]\n']], 'Unpacked distance')]),
 ]

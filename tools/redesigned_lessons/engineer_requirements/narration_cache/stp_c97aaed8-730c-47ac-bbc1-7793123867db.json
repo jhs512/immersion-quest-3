@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "121de5afa30eeec691d270fce6934bbe10e76117bb797177833feb7ed1dfd925",
+  "entry": [
+    {
+      "action": "say",
+      "text": "모호한 요구를 확인 가능한 조건으로 바꾸는 문제예요.",
+      "target": "text:passed 줄을 고쳐 「각 응답은 limit초 이내」라는 확인 가능한 조건으로 판정하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "1.3초 응답이 있는데 요구 충족이 True예요. 판정하지 않았거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "passed = True\n",
+      "after": "passed = all(t <= limit for t in times)\n",
+      "say": "모든 응답이 limit 이내인지 확인해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "action": "say",
+      "text": "요구 충족이 False예요. 1.3초가 1초 한도를 넘어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 평균으로 판정하면 0.83초라 통과해요. 각 응답 조건은 하나씩 확인해야 해요.",
+      "target": "code:all(t <= limit for t in times)"
+    }
+  ]
+}

@@ -27,7 +27,8 @@
       "[4.5, 2.5]\n3.5"
     ],
     [
-      "[1, 1]\n0.0"
+      "{1: 0.75, 2: 0.75, 3: 1.0}\n3 1.0",
+      "{1: 1.0, 2: 1.0, 3: 0.75}\n1 0.75"
     ],
     [
       "",
@@ -161,6 +162,36 @@
       "reason": "Typing the means"
     },
     {
+      "step": 7,
+      "replacements": [
+        [
+          "    scores[depth] = model.score(X_valid, y_valid)\n",
+          "    scores[depth] = model.score(X_train, y_train)\n"
+        ]
+      ],
+      "reason": "Training accuracy"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    scores[depth] = model.score(X_valid, y_valid)\n",
+          "    scores[depth] = model.score(X_valid, y_valid) + model.score(X_test, y_test)\n"
+        ]
+      ],
+      "reason": "Mixes in the final test"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "best = max(scores, key=scores.get)\n",
+          "best = 1\n"
+        ]
+      ],
+      "reason": "Typing the depth"
+    },
+    {
       "step": 8,
       "replacements": [
         [
@@ -248,6 +279,26 @@
         [
           "result = cross_validate(model, X_train, y_train, cv=cv, return_estimator=True)\n",
           "result = cross_validate(model, X=X_train, y=y_train, cv=cv, return_estimator=True)\n"
+        ]
+      ],
+      "reason": "Keyword arguments"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    scores[depth] = model.score(X_valid, y_valid)\n",
+          "    scores[depth] = float((model.predict(X_valid) == y_valid).mean())\n"
+        ]
+      ],
+      "reason": "Accuracy by hand"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "    scores[depth] = model.score(X_valid, y_valid)\n",
+          "    scores[depth] = model.score(X=X_valid, y=y_valid)\n"
         ]
       ],
       "reason": "Keyword arguments"
