@@ -199,7 +199,7 @@ def task_of(step, sid):
                 narration=narration(step))
     if step.get('question'):
         task['question'] = step['question']
-    for field in ('entry_file', 'files', 'expected_files', 'variations', 'libraries', 'docker_images'):
+    for field in ('entry_file', 'files', 'expected_files', 'variations', 'libraries', 'docker_images', 'web_checks', 'web_api'):
         if step.get(field):
             task[field] = step[field]
     if step.get('git_terminal'):

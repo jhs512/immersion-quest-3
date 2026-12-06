@@ -121,9 +121,13 @@ async function startOrigins(file,html){
         case 'direct': {
           // A request from outside any browser: no CORS applies, the response is whatever the server sends.
           if(!servers)throw new Error('direct 검사는 API 서버가 있는 문제에만 써요.');
-          const response=await fetch(servers.origins[check.origin||'api']+check.path,{method:check.method||'GET',headers:check.headers||{}});
+          // {{PAGE_ORIGIN}} in a header value stands for the page's origin: any client outside a browser can send it.
+          const headers=Object.fromEntries(Object.entries(check.headers||{}).map(([name,value])=>[name,String(value).replaceAll('{{PAGE_ORIGIN}}',servers.origins.page)]));
+          const response=await fetch(servers.origins[check.origin||'api']+check.path,{method:check.method||'GET',headers});
           const body=await response.text();
-          console.log(`[브라우저 밖 요청] ${check.method||'GET'} ${check.path} → ${response.status} ${body}`);
+          const shown=Object.keys(headers).length?` (${Object.entries(check.headers).map(([name,value])=>`${name}: ${value}`).join(', ')})`:'';
+          console.log(`[브라우저 밖 요청] ${check.method||'GET'} ${check.path}${shown} → ${response.status} ${body}`);
+          if(!request.grade)break;
           if(check.status!==undefined)assert.equal(response.status,check.status);
           if(check.pattern!==undefined)assert.match(body,new RegExp(check.pattern,'s'));
           break;
@@ -131,7 +135,7 @@ async function startOrigins(file,html){
         default: throw new Error('Unknown browser check: ' + check.kind);
       }
       flushLog();
-      console.log(`브라우저 검사 ${index+1} 통과`);
+      if(request.grade!==false)console.log(`브라우저 검사 ${index+1} 통과`);
     }
     if (servers) {
       flushLog();
