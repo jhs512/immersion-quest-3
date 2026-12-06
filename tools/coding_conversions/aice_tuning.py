@@ -1,7 +1,7 @@
-"""aice-tuning: 6 answer-picking steps -> coding steps (2026-10-29).
+"""aice-tuning: 7 answer-picking steps -> coding steps (2026-10-29; step 7 on 2026-12-06, issue #12).
 
-Step 7 (최종 평가 표는 선택에 쓰지 않아요) stays a choice: it asks about the evaluation procedure, not
-code. Converted steps run real scikit-learn searches and cross-validation on small data (fixed folds
+Step 7 (최종 평가 표는 선택에 쓰지 않아요) became a coding step: the learner compares depths on the
+validation data and evaluates the final test once at the end. Converted steps run real scikit-learn searches and cross-validation on small data (fixed folds
 and random_state) and edit one line: the candidate count, the stratified splitter, the mean of the fold
 scores, refit, the direction of a negative error score and the raw table handed to a Pipeline. Prepared
 cases rerun with other grids, labels, targets and rows, so typed results and the starter's line fail."""
@@ -10,9 +10,9 @@ from _kit import Script, code_step
 OPENING = ['이 수업에서는 모델 설정을 비교하고 선택하는 흐름을 직접 코드로 써요. 최종 평가 자료는 따로 남겨 둬요.',
            '후보 조합과 교차검증 점수를 계산해요. Pipeline의 전처리와 최종 재학습까지 코드로 연결해요.']
 PRD_SCOPE = ['두 챕터·세 단원·아홉 스텝에서 같은 배송 모델 설정을 비교해요.',
-             'ParameterGrid의 조합 수·StratifiedKFold·fold 점수의 평균·refit·음수 오차 점수의 방향·Pipeline에 원래 표 넘기기를 한 곳씩 직접 고쳐 써요. 최종 평가 표를 선택에 다시 쓰지 않는 절차 판단은 선택 문항으로 남겨요.']
+             'ParameterGrid의 조합 수·StratifiedKFold·fold 점수의 평균·refit·음수 오차 점수의 방향·Pipeline에 원래 표 넘기기를 한 곳씩 직접 고쳐 써요. 깊이를 검증 자료로 고르고 최종 테스트는 마지막에 한 번만 평가하는 줄도 직접 써요.']
 PRD_GRADING = ['직접 고친 코드를 실제 파이썬·scikit-learn으로 실행해 판정해요. 실행·해설만으로 성공시키지 않아요.',
-               '다른 후보 목록·정답·목표·행으로 실제 탐색과 교차검증을 다시 실행해 기준 풀이와 비교해요. 결과를 글자로 적은 답, 후보 수의 합, 범주를 무시한 분리, 첫 fold만 본 점수, refit 없는 탐색, 더 음수인 점수를 고른 답, 전체로 미리 스케일한 표는 거절해요.',
+               '다른 후보 목록·정답·목표·행으로 실제 탐색과 교차검증을 다시 실행해 기준 풀이와 비교해요. 결과를 글자로 적은 답, 후보 수의 합, 범주를 무시한 분리, 첫 fold만 본 점수, refit 없는 탐색, 더 음수인 점수를 고른 답, 전체로 미리 스케일한 표, 훈련·최종 테스트 점수로 고른 깊이는 거절해요.',
                '마지막 도전(stp_d425c897-1d63-4d4d-b506-2a6226b835eb): 실제 Python 실행과 다른 준비 자료의 결과를 검사해요. 시작 코드는 실패하고 동등한 풀이도 통과해야 해요.']
 PRD_NARRATION = ['작은 자료와 후보로 같은 검증 조건을 유지하며 한 줄씩 고쳐 실제 결과를 비교해요.',
                  '조합수·범주비율·fold평균·refit·음수점수·fold전처리를 조심할 지점으로 짚어요.']
@@ -118,6 +118,29 @@ n6 = (Script(s6)
       .say('[4.5, 2.5]와 3.5예요. fold마다 그 fold의 훈련 몫 평균만 배웠어요.', 'output')
       .say('조심하세요. 교차검증 전에 전체 표로 스케일하면 검증 몫의 정보가 기준에 새어 들어가요.', 'code:cross_validate(model, X_train,'))
 
+PICK = ('from sklearn.tree import DecisionTreeClassifier\n\n'
+        '# 거리와 정상0·지연1이에요. 훈련 자료의 거리 2는 우연히 늦은 한 건이에요.\n'
+        'X_train = [[1], [2], [3], [4], [5], [6], [7], [8]]\ny_train = [0, 1, 0, 0, 1, 1, 1, 1]\n'
+        '# 설정을 고를 때 쓰는 검증 자료예요.\nX_valid = [[1.5], [2.5], [6.5], [7.5]]\ny_valid = [0, 0, 1, 1]\n'
+        '# 선택이 끝난 뒤 한 번만 보는 최종 테스트 자료예요.\nX_test = [[2.2], [3.5], [6.5], [7.5]]\ny_test = [1, 0, 1, 1]\n'
+        'scores = {}\nfor depth in [1, 2, 3]:\n'
+        '    model = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_train, y_train)\n')
+s7 = PICK + ('    # 이 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요.\n    scores[depth] = model.score(X_test, y_test)\n'
+             'print(scores)\nbest = max(scores, key=scores.get)\n'
+             '# 고른 깊이로 만든 모델을 최종 테스트로 딱 한 번 평가해요.\n'
+             'final = DecisionTreeClassifier(max_depth=best, random_state=0).fit(X_train, y_train)\nprint(best, final.score(X_test, y_test))\n')
+s7_sol = s7.replace('    scores[depth] = model.score(X_test, y_test)\n',
+                    '    # 선택은 검증 자료로 해요. 최종 테스트로 고르면 그 점수가 선택에 맞춰져 새 자료의 성능을 말하지 못해요.\n'
+                    '    scores[depth] = model.score(X_valid, y_valid)\n')
+n7 = (Script(s7)
+      .say('설정은 검증 자료로 고르고, 최종 테스트는 고른 뒤 한 번만 보는 문제예요. 지금은 반복문이 최종 테스트 점수로 깊이를 비교해요.', 'text:scores 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요.')
+      .run('print(scores)', 'print(best')
+      .say('깊이 3이 1.0으로 뽑혔어요. 최종 점수 1.0은 테스트를 보고 고른 결과라 믿을 수 없어요.', 'output')
+      .patch('model.score(X_test, y_test)\n', 'model.score(X_valid, y_valid)\n', '비교 점수를 검증 자료의 정확도로 바꿔요.')
+      .run('print(scores)', 'print(best')
+      .say('검증에서는 깊이 1이 1.0이고, 최종 테스트는 0.75예요. 이 0.75가 고른 모델을 처음 본 자료로 잰 점수예요.', 'output')
+      .say('조심하세요. 0.75가 아쉽다고 최종 테스트를 보며 깊이를 다시 고르면, 그 테스트도 선택에 쓴 자료가 돼요. 결과를 보고하고 새 검증 계획을 세워요.', 'code:model.score(X_valid, y_valid)'))
+
 SPECS = [
     code_step('stp_d5b4f4b3-8eb5-4754-801c-1b94b9d5a777', 'ParameterGrid로 설정 조합의 수를 세세요', '설정 후보의 조합이 곱으로 늘어나는 것을 계산해 확인해요.',
               '후보 수를 더하면 5로 실제 조합 6과 다르다. len(list(ParameterGrid(grid)))로 고쳐 3×2인 6을 확인한다. 채점은 다른 후보 목록으로 실행한다.',
@@ -180,4 +203,19 @@ SPECS = [
                       ([['print([round(float(fold.named_steps["scale"].mean_[0]), 3) for fold in result["estimator"]])', 'print([4.5, 2.5])']], 'Typing the means')],
               accept=[([['result = cross_validate(model, X_train, y_train, cv=cv, return_estimator=True)\n',
                          'result = cross_validate(model, X=X_train, y=y_train, cv=cv, return_estimator=True)\n']], 'Keyword arguments')]),
+    code_step('stp_128934cb-29fd-4513-a801-9e632cf08e2b', '깊이는 검증 자료로 고르고 최종 테스트는 마지막에 한 번만 보세요', '설정 선택과 최종 평가에 쓰는 자료를 나눠, 최종 점수가 처음 본 자료의 성능이 되게 해요.',
+              '최종 테스트로 깊이를 비교하면 깊이 3과 최종 1.0이 나온다. scores를 검증 자료 정확도로 고쳐 깊이 1과 최종 0.75를 확인한다. 채점은 다른 자료로 실행해 테스트·훈련 점수로 고른 답을 거절한다.',
+              '결정트리의 깊이(max_depth) 1·2·3 중 하나를 골라요. 설정은 검증 자료의 점수로 고르고, 최종 테스트 자료는 선택이 끝난 뒤 한 번만 평가해요. 최종 테스트로 고르면 그 점수가 선택에 맞춰져서, 처음 보는 자료에서의 성능을 말해 주지 못해요.',
+              'scores 줄을 고쳐 최종 테스트가 아니라 검증 자료의 정확도로 깊이를 비교하세요. 채점은 다른 자료로도 실행해요.',
+              ['코드 실행을 눌러 고른 깊이와 최종 점수를 확인하세요.', '`model.score(X_test, y_test)`를 `model.score(X_valid, y_valid)`로 고치세요.',
+               '코드 실행을 눌러 고른 깊이와 최종 점수가 어떻게 바뀌었는지 확인하세요.', SUBMIT],
+              s7, s7_sol, n7, {n7.actions[-1]['text']: '이 스텝의 실제 유혹(낮은 최종 점수를 보고 다시 고르기)과 그 결과를 정확히 말해요.',
+                               n7.actions[2]['text']: '시작 코드의 실제 출력(깊이 3, 최종 1.0)과 맞아요.'},
+              cases=[{'y_train': [0, 0, 0, 0, 1, 0, 1, 1], 'X_valid': [[5.5], [6.5], [2.5], [7.5]], 'y_valid': [1, 1, 0, 1], 'X_test': [[6.2], [5.5], [1.5], [7.5]], 'y_test': [0, 1, 0, 1]},
+                     {'X_valid': [[2.2], [3.5], [6.5], [7.5]], 'y_valid': [1, 0, 1, 1], 'X_test': [[1.5], [2.5], [5.5], [8.5]], 'y_test': [0, 0, 1, 1]}],
+              reject=[([['    scores[depth] = model.score(X_valid, y_valid)\n', '    scores[depth] = model.score(X_train, y_train)\n']], 'Training accuracy'),
+                      ([['    scores[depth] = model.score(X_valid, y_valid)\n', '    scores[depth] = model.score(X_valid, y_valid) + model.score(X_test, y_test)\n']], 'Mixes in the final test'),
+                      ([['best = max(scores, key=scores.get)\n', 'best = 1\n']], 'Typing the depth')],
+              accept=[([['    scores[depth] = model.score(X_valid, y_valid)\n', '    scores[depth] = float((model.predict(X_valid) == y_valid).mean())\n']], 'Accuracy by hand'),
+                      ([['    scores[depth] = model.score(X_valid, y_valid)\n', '    scores[depth] = model.score(X=X_valid, y=y_valid)\n']], 'Keyword arguments')]),
 ]

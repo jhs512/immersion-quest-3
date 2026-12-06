@@ -59,63 +59,61 @@
       ]
     },
     {
-      "id": "stp_51083364-c37c-4e24-be83-b87b70f94698",
-      "title": "훈련과 검증이 다르게 움직여요",
-      "goal": "동작 비교용으로 훈련과 검증의 정답 관계를 다르게 둔 표예요. 훈련 기록과 검증 기록을 함께 남겨 비교해요.\n어떻게 판단할까요?\n\n**할 일**\n\n1. 코드에서 근거를 찾아 결과를 먼저 예상하세요.\n2. 예상에 맞는 보기를 고르세요.\n3. 코드 실행을 눌러 예상과 실제 출력을 비교하세요.\n4. 선택한 보기를 제출하세요.",
+      "id": "stp_ef57bb1e-de66-45dd-b866-82d6e8e5b9bd",
+      "title": "검증 오차가 가장 작은 에포크를 고르세요",
+      "goal": "학습 기록에는 에포크마다 훈련 오차(loss)와 검증 오차(val_loss)가 있어요. 훈련 오차는 학습한 자료의 오차라 계속 줄 수 있어요. 처음 보는 자료에 대한 성능은 검증 오차로 판단해요. 훈련은 좋아지는데 검증이 나빠지면 그 지점부터 자료 관계와 학습을 함께 점검해요.\n\nbest 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요. 채점은 다른 기록으로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 고른 에포크를 확인하세요.\n2. `loss.index(min(loss))`를 `val_loss.index(min(val_loss))`로 고치세요.\n3. 코드 실행을 눌러 검증 기준의 에포크와 그 뒤 기록 수를 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "inspect",
-      "tests": [],
+      "starter_code": "# model.fit이 돌려준 history.history와 같은 모양의 기록이에요. 에포크마다 훈련·검증 오차를 한 값씩 남겨요.\nhistory = {\"loss\": [4.0, 2.5, 1.6, 1.0, 0.7, 0.5], \"val_loss\": [4.2, 2.9, 2.2, 2.4, 2.9, 3.5]}\nloss = history[\"loss\"]\nval_loss = history[\"val_loss\"]\n# 이 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요.\nbest = loss.index(min(loss)) + 1\nprint(best)\n# 고른 에포크 뒤로 검증 오차가 몇 에포크 더 기록됐는지 확인해요.\nprint(len(val_loss) - best)\n",
+      "solution": "# model.fit이 돌려준 history.history와 같은 모양의 기록이에요. 에포크마다 훈련·검증 오차를 한 값씩 남겨요.\nhistory = {\"loss\": [4.0, 2.5, 1.6, 1.0, 0.7, 0.5], \"val_loss\": [4.2, 2.9, 2.2, 2.4, 2.9, 3.5]}\nloss = history[\"loss\"]\nval_loss = history[\"val_loss\"]\n# 이 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요.\n# 훈련 오차는 학습한 자료라 계속 줄 수 있어요. 처음 보는 자료의 성능은 검증 오차로 판단해요.\n# index는 0부터 세므로 1을 더해 에포크 번호로 바꿔요.\nbest = val_loss.index(min(val_loss)) + 1\nprint(best)\n# 고른 에포크 뒤로 검증 오차가 몇 에포크 더 기록됐는지 확인해요.\nprint(len(val_loss) - best)\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "3\n3"
+        }
+      ],
       "required": true,
-      "example_code": "import os\nos.environ.setdefault(\"TF_CPP_MIN_LOG_LEVEL\", \"2\")\nimport numpy as np\nimport tensorflow as tf\nfrom tensorflow import keras\n\n# 작은 CPU 실습의 실행 자원을 제한해요.\ntf.config.threading.set_intra_op_parallelism_threads(1)\ntf.config.threading.set_inter_op_parallelism_threads(1)\nkeras.utils.set_random_seed(7)\ndef make_model(rate=0.1):\n    # 매 비교마다 같은 영 가중치에서 시작해요.\n    model = keras.Sequential([keras.Input(shape=(1,)), keras.layers.Dense(1, kernel_initializer=\"zeros\", bias_initializer=\"zeros\")])\n    model.compile(optimizer=keras.optimizers.SGD(learning_rate=rate), loss=\"mse\")\n    return model\n# 동작 비교용으로 훈련과 검증의 정답 관계를 다르게 둬요.\nX_train = np.array([[1.0], [2.0]], dtype=\"float32\")\ny_train = np.array([[2.0], [4.0]], dtype=\"float32\")\nX_valid = np.array([[1.0], [2.0]], dtype=\"float32\")\ny_valid = np.array([[0.0], [0.0]], dtype=\"float32\")\nmodel = make_model()\nhistory = model.fit(X_train, y_train, validation_data=(X_valid, y_valid), epochs=6, batch_size=2, shuffle=False, verbose=0)\nprint(history.history[\"loss\"][0] > history.history[\"loss\"][-1])\nprint(history.history[\"val_loss\"][0] < history.history[\"val_loss\"][-1])\n",
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "inspect",
-            "text": "악화 신호를 확인하고 자료 관계와 학습을 함께 점검해요"
-          },
-          {
-            "id": "always",
-            "text": "훈련 오차가 줄고 있으니 그대로 더 학습해요"
-          }
-        ],
-        "answer": "inspect"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "훈련 오차와 검증 오차가 서로 다르게 움직일 때 무엇을 점검할지 판단하는 문제예요.",
-          "target": "text:훈련 기록과 검증 기록을 함께 남겨 비교해요."
+          "text": "훈련 오차와 검증 오차가 다르게 움직이는 기록에서, 검증 기준으로 가장 좋았던 에포크를 찾는 문제예요.",
+          "target": "text:best 줄을 고쳐 훈련 오차가 아니라 검증 오차가 가장 작은 에포크(1부터 셈)를 고르세요."
         },
         {
           "action": "run",
           "lines": [
-            24,
-            24
+            7,
+            9
           ]
         },
         {
           "action": "say",
-          "text": "훈련은 좋아져도 의도적으로 다른 검증 관계에서는 악화돼요.",
+          "text": "6과 0이에요. 훈련 오차는 마지막 에포크까지 계속 줄었어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "best = loss.index(min(loss)) + 1\n",
+          "after": "best = val_loss.index(min(val_loss)) + 1\n",
+          "say": "loss를 val_loss로 바꿔 검증 오차의 최솟값 위치를 찾아요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            9
+          ]
+        },
+        {
+          "action": "say",
+          "text": "3과 3이에요. 검증 오차는 3번째 에포크의 2.2가 가장 작고, 그 뒤 세 에포크 동안 커졌어요.",
           "target": "output"
         },
         {
           "action": "say",
-          "text": "조심하세요. 여기서 검증이 나빠진 것은 일부러 바꾼 정답 관계 때문이에요. 실제 자료에서는 원인을 따로 확인해요.",
-          "target": "output"
-        },
-        {
-          "action": "say",
-          "text": "악화를 무조건 과적합 하나로 단정하지 않아요.",
-          "target": "output"
-        },
-        {
-          "action": "choose_answer",
-          "id": "inspect"
+          "text": "조심하세요. 훈련 오차만 보면 마지막 에포크가 가장 좋아 보여서, 검증이 나빠지는 구간을 놓치고 계속 학습하게 돼요.",
+          "target": "code:val_loss.index(min(val_loss))"
         }
-      ],
-      "predict_before_run": true
+      ]
     },
     {
       "id": "stp_cad01238-8af8-42ea-befb-628c85865af0",
@@ -732,6 +730,52 @@
           ]
         },
         "expected": "[0.1, 0.01]\n[0.1, 0.01]\n[1, 1]"
+      }
+    ],
+    "stp_ef57bb1e-de66-45dd-b866-82d6e8e5b9bd": [
+      {
+        "values": {
+          "history": {
+            "loss": [
+              3.0,
+              2.0,
+              1.5,
+              1.2
+            ],
+            "val_loss": [
+              3.1,
+              2.4,
+              2.6,
+              2.9
+            ]
+          }
+        },
+        "expected": "2\n2"
+      },
+      {
+        "values": {
+          "history": {
+            "loss": [
+              5.0,
+              3.2,
+              2.1,
+              1.4,
+              0.9,
+              0.6,
+              0.4
+            ],
+            "val_loss": [
+              5.2,
+              3.9,
+              3.0,
+              2.7,
+              2.5,
+              2.8,
+              3.3
+            ]
+          }
+        },
+        "expected": "5\n2"
       }
     ]
   },

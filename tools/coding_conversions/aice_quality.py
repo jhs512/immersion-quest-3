@@ -1,17 +1,17 @@
-"""aice-quality: 4 answer-picking steps -> coding steps (2026-10-29).
+"""aice-quality: 6 answer-picking steps -> coding steps (2026-10-29; steps 5 and 9 on 2026-12-06, issue #12).
 
-Steps 5 (모든 시간이 비면 중앙값 채움이 해결되나) and 9 (범위 밖의 실제 기록을 지울까) stay choices: they
-ask for a data-handling judgment, not for code. Converted steps vary the prepared data through prepared
+Step 5 (모든 시간이 비면 중앙값 채움이 해결되나) became a count() guard before filling, and step 9 (범위 밖의
+실제 기록을 지울까) became marking a review column instead of deleting rows. Converted steps vary the prepared data through prepared
 cases, so typed results and the starter's wrong rule fail."""
 from _kit import Script, code_step
 
 OPENING = ['이 수업에서는 결측과 중복을 다루는 기준을 직접 코드로 써 봐요. 정상 값과 검토할 값을 구별하는 게 목표예요.',
            '자료를 검사하고 처리 조건을 바꿔요. 어떤 행과 값이 남는지 실행 결과로 확인해요.']
 PRD_SCOPE = ['세 챕터·세 단원·열한 스텝으로 같은 배송 파일을 정리해요.',
-             '결측 표시(isna)·측정 건수(count)·전체 행 중복(duplicated)·IQR 경계 비교를 직접 고쳐 쓰고, 채움·중복 보존·처리 조합을 이어서 다뤄요. 관측 없음·실제 이상값 판단은 선택 문항으로 남겨요.']
+             '결측 표시(isna)·측정 건수(count)·전체 행 중복(duplicated)·IQR 경계 비교를 직접 고쳐 쓰고, 채움·중복 보존·처리 조합을 이어서 다뤄요. 관측값이 없는 열의 확인 분기와 실제 이상값을 지우지 않는 표시 열도 직접 써요.']
 PRD_GRADING = ['직접 고친 코드를 실제 파이썬·판다스로 실행해 판정해요. 실행·해설만으로 성공시키지 않아요.',
                '여러 자료에서 남은 주문 번호·시간·원래 결측 상태를 함께 검사해요. 준비 자료를 바꿔 다시 실행해 기준 풀이의 실제 결과와 비교하고, 결과를 글자로 적은 답이나 0을 결측으로 본 답은 거절해요.',
-               '처리 정책은 문제의 업무 조건으로 명시하고 하나의 만능 처리법을 암기시키지 않아요. 관측이 없는 열과 실제 이상값의 처리는 판단 문항으로 선택 답을 판정해요.',
+               '처리 정책은 문제의 업무 조건으로 명시하고 하나의 만능 처리법을 암기시키지 않아요. 관측이 없는 열은 일부만 빈 자료·빈칸 없는 자료로, 이상값 표시는 경계값이 있는 자료로 다시 실행해 판정해요.',
                '마지막 도전(stp_57fb87ab-7ab9-48e8-94d2-5cb5e2869448): 실제 파이썬 출력과 다른 자료 세 가지로 채점해요. 모든 열 dropna, 첫 수정본, 0분 제거는 실패해요.']
 PRD_NARRATION = ['한 조건·한 옵션씩 고치고 실제 행·값의 차이를 확인해요.',
                  '정상0·측정 건수·전체 행 중복·경계값·관측없음·이상치 오해를 조심할 지점으로 짚어요.',
@@ -80,6 +80,45 @@ n8 = (Script(s8)
 
 IQR_CASES = [{'base': [20, 22, 24, 26, 28], 'values': [4, 13, 14, 32, 33, 25]}, {'base': [1, 2, 3, 4, 5], 'values': [-2, -1, 7, 8]}]
 
+EMPTY = ('# 표를 다룰 판다스를 불러와요.\nimport pandas as pd\n'
+         "# None은 측정하지 못한 값이에요. 이번 파일은 네 시간이 모두 비었어요.\ndata = {'order_id': [101, 102, 103, 104], 'minutes': [None, None, None, None]}\n"
+         'df = pd.DataFrame(data)\n# 빈칸을 채울 값으로 쓸 중앙값이에요.\nmiddle = df["minutes"].median()\nprint(middle)\n')
+s5 = EMPTY + ('# 이 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요.\nno_values = df["minutes"].isna().sum() == 0\n'
+              'if no_values:\n    print("측정값 없음: 채우지 않고 처리 기준을 확인해요")\nelse:\n    print(df["minutes"].fillna(middle).tolist())\n')
+s5_sol = s5.replace('no_values = df["minutes"].isna().sum() == 0\n',
+                    '# count()는 비어 있지 않은 값만 세요. 0개면 중앙값을 계산할 관측값이 없어요.\n'
+                    '# 그때 중앙값은 NaN이라 fillna로 채워도 빈칸이 그대로 남아요.\nno_values = df["minutes"].count() == 0\n')
+n5 = (Script(s5)
+      .say('채우기 전에 채울 값을 계산할 관측값이 있는지 확인하는 문제예요. no_values 조건이 그 확인을 맡아요.', 'text:no_values 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요.')
+      .run('print(middle)', 'print(df["minutes"].fillna')
+      .say('nan과 [nan, nan, nan, nan]이에요. 중앙값이 nan이라 fillna가 아무것도 채우지 못했어요.', 'output')
+      .patch('no_values = df["minutes"].isna().sum() == 0\n', 'no_values = df["minutes"].count() == 0\n', 'isna().sum() == 0을 count() == 0으로 바꿔요. 측정된 값이 0개인지 세요.')
+      .run('print(middle)', 'print(df["minutes"].fillna')
+      .say('nan 다음에 측정값 없음 안내가 나왔어요. 채우지 않고 처리 기준을 확인하는 쪽으로 갔어요.', 'output')
+      .patch('[None, None, None, None]', '[None, 10, 30, None]', '두 시간은 측정된 파일로 바꿔 봐요.')
+      .run('print(middle)', 'print(df["minutes"].fillna')
+      .say('20.0과 [20.0, 10.0, 30.0, 20.0]이에요. 관측값이 있으면 중앙값으로 빈칸을 채워요.', 'output')
+      .patch('[None, 10, 30, None]', '[None, None, None, None]', '모두 빈 원래 파일로 돌아와요.')
+      .run('print(middle)', 'print(df["minutes"].fillna')
+      .say('다시 nan과 측정값 없음 안내예요. 제출할 코드는 이 상태예요.', 'output')
+      .say('조심하세요. isna().sum() == 0은 빈칸이 하나도 없다는 뜻이에요. 측정값이 하나도 없다는 뜻과 정반대예요.', 'code:count() == 0'))
+
+OUTLIER = ('# 같은 검토 규칙을 확인된 배송 자료에 적용해요.\nimport pandas as pd\nvalues = [10, 12, 14, 16, 100]\ndf = pd.DataFrame({"minutes": values})\n'
+           'q1, q3 = df["minutes"].quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\nprint(upper)\n'
+           '# 100분 배송은 실제 도로 사고로 늦어진 기록이에요.\n')
+s9 = OUTLIER + '# 이 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요.\ndf = df[df["minutes"] <= upper]\nprint(len(df))\nprint(df.to_dict("list"))\n'
+s9_sol = s9.replace('df = df[df["minutes"] <= upper]\n',
+                    '# 범위 밖인지 계산한 결과를 새 열에 담아요. 행은 그대로 두고 검토 대상만 표시해요.\n'
+                    '# 멀리 떨어진 값도 실제 기록일 수 있어서, 지울지는 기록의 뜻을 확인한 뒤 정해요.\ndf["review"] = df["minutes"] > upper\n')
+n9 = (Script(s9)
+      .say('범위 밖 값을 지우지 않고 검토 표시만 남기는 문제예요. 지금 df 줄은 범위 밖 행을 걸러 내요.', 'text:df 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요.')
+      .run('print(upper)', 'print(df.to_dict')
+      .say("22.0과 4예요. 실제 사고 기록인 100분 행이 표에서 사라졌어요.", 'output')
+      .patch('df = df[df["minutes"] <= upper]\n', 'df["review"] = df["minutes"] > upper\n', '거르는 대신 비교 결과를 review 열에 담아요.')
+      .run('print(upper)', 'print(df.to_dict')
+      .say("5와 review 열이 나왔어요. 100분만 True이고 다섯 행이 모두 남았어요.", 'output')
+      .say('조심하세요. 범위 밖이라는 계산만으로 행을 지우면 실제로 일어난 늦은 배송 기록까지 잃어요.', 'code:df["review"] = df["minutes"] > upper'))
+
 SPECS = [
     code_step('stp_70f3948e-7301-4e32-9e06-49251673f030', 'isna()로 측정하지 못한 시간을 표시하세요', '비어 있는 값과 실제 값 0을 구별해요.',
               'df["minutes"] == 0은 실제 0분을 고른다. isna()로 고쳐 비어 있는 시간만 True로 확인한다. 채점은 0과 빈 값이 섞인 다른 자료로 실행한다.',
@@ -122,4 +161,33 @@ SPECS = [
                       ([['(minutes < lower) | (minutes > upper)', '(minutes < 6) | (minutes > 22)']], 'Typing this data\'s bounds'),
                       ([['print(flag.tolist())', 'print([True, False, False, True])']], 'Typing the list')],
               accept=[([['flag = (minutes < lower) | (minutes > upper)', 'flag = ~minutes.between(lower, upper)']], 'Not between (inclusive)')]),
+    code_step('stp_af14310d-4f86-4286-9ebf-a1aa45a662c7', 'count()로 관측값이 하나도 없는지 먼저 확인하세요', '채울 값을 계산할 관측값이 있는지 확인한 뒤 결측 처리를 정해요.',
+              '모든 시간이 빈 파일에서 중앙값은 NaN이고 fillna 뒤에도 결측 네 개가 남는다. no_values를 count() == 0으로 고쳐 채우지 않고 안내하는 분기로 보낸다. 채점은 일부만 빈 자료·빈칸 없는 자료로도 실행한다.',
+              '이번 파일은 네 시간을 모두 측정하지 못했어요. 중앙값은 측정된 값으로 계산해요. 측정된 값이 하나도 없으면 중앙값도 비어 있어서(NaN) 채울 수 없어요. `count()`는 비어 있지 않은 값만 세요.',
+              'no_values 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요. 채점은 일부만 비었거나 빈칸이 없는 자료로도 실행해요.',
+              ['코드 실행을 눌러 중앙값과 채운 결과를 확인하세요.', '`df["minutes"].isna().sum() == 0`을 `df["minutes"].count() == 0`으로 고치세요.',
+               '코드 실행을 눌러 측정값 없음 안내가 나오는지 확인하세요.', SUBMIT],
+              s5, s5_sol, n5, {n5.actions[-1]['text']: '시작 코드의 실제 실수(빈칸 없음 검사)와 정반대 의미를 정확히 말해요.'},
+              cases=[{'data': {'order_id': [201, 202, 203, 204], 'minutes': [None, 10, 30, None]}},
+                     {'data': {'order_id': [301, 302, 303], 'minutes': [5, 7, 9]}},
+                     {'data': {'order_id': [401, 402], 'minutes': [None, None]}}],
+              reject=[([['no_values = df["minutes"].count() == 0\n', 'no_values = df["minutes"].isna().any()\n']], 'Any missing value'),
+                      ([['no_values = df["minutes"].count() == 0\n', 'no_values = df["minutes"].isna().sum() > 0\n']], 'Some missing values'),
+                      ([['no_values = df["minutes"].count() == 0\n', 'no_values = True\n']], 'Always the message')],
+              accept=[([['no_values = df["minutes"].count() == 0\n', 'no_values = df["minutes"].isna().all()\n']], 'All missing'),
+                      ([['no_values = df["minutes"].count() == 0\n', 'no_values = df["minutes"].notna().sum() == 0\n']], 'No present value'),
+                      ([['no_values = df["minutes"].count() == 0\n', 'no_values = pd.isna(middle)\n']], 'The median itself is missing')]),
+    code_step('stp_4b962eb4-6b0c-4043-8bdd-f180125f9c8d', '범위 밖 기록은 지우지 말고 review 열에 표시하세요', '이상값 후보를 지우지 않고 표시해, 기록의 뜻을 확인할 수 있게 남겨요.',
+              '범위 밖 행을 거르는 시작 코드는 실제 사고 기록인 100분 행을 지운다. df["review"] = df["minutes"] > upper로 고쳐 다섯 행을 남기고 후보만 표시한다. 채점은 경계값과 같은 값이 있는 다른 자료로 실행한다.',
+              '100분 배송은 도로 사고로 늦어진 실제 기록이에요. 사분위 범위 밖이라는 계산은 검토할 후보라는 뜻이에요. 잘못 기록했다는 뜻은 아니에요. 처리 기준을 정하기 전까지 행은 그대로 두고 후보만 표시해요.',
+              'df 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요. 범위 끝 값은 범위 안이에요. 채점은 다른 자료로도 실행해요.',
+              ['코드 실행을 눌러 남은 행 수를 확인하세요.', '`df = df[df["minutes"] <= upper]`를 `df["review"] = df["minutes"] > upper`로 고치세요.',
+               '코드 실행을 눌러 다섯 행이 남고 review 열이 생겼는지 확인하세요.', SUBMIT],
+              s9, s9_sol, n9, {n9.actions[-1]['text']: '시작 코드가 실제로 지운 100분 행과 그 결과를 정확히 말해요. 8번 스텝의 경고와 다른 문장이에요.'},
+              cases=[{'values': [10, 12, 14, 16, 22]}, {'values': [3, 30, 31, 32, 33, 50]}],
+              reject=[([['df["review"] = df["minutes"] > upper\n', 'df["review"] = df["minutes"] >= upper\n']], 'End value counted as outside'),
+                      ([['df["review"] = df["minutes"] > upper\n', 'df = df[df["minutes"] <= upper].assign(review=False)\n']], 'Deletes, then marks nothing'),
+                      ([['df["review"] = df["minutes"] > upper\n', 'df["review"] = df["minutes"] > 22\n']], 'Typed boundary')],
+              accept=[([['df["review"] = df["minutes"] > upper\n', 'df = df.assign(review=df["minutes"] > upper)\n']], 'assign'),
+                      ([['df["review"] = df["minutes"] > upper\n', 'df["review"] = ~(df["minutes"] <= upper)\n']], 'Negated inside test')]),
 ]

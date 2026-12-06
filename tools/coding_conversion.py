@@ -175,7 +175,9 @@ def apply(key):
     for course, base in zip(catalog['courses'], committed['courses']):
         for item, was in zip(course['lessons'], base['lessons']):
             if item['key'] == key and item['revision'] == was['revision']:
-                prefix, number = was['revision'].rsplit('-', 1)
+                # A published revision may carry an edit suffix (aice-quality-7-spacing-20261103-todo-20261103);
+                # the next revision is the base number + 1 without it (aice-quality-8), never the date + 1.
+                prefix, number = re.fullmatch(r'(.*?)-(\d+)(?:-[a-z].*)?', was['revision']).groups()
                 item['revision'] = f'{prefix}-{int(number) + 1}'
     dump(CATALOG, catalog)
     ledger = narration_review.load_ledger()

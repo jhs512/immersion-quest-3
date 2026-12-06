@@ -230,65 +230,95 @@
       ]
     },
     {
-      "id": "stp_af14310d-4f86-4286-9ebf-a1aa45a662c7",
-      "title": "모든 시간이 비어 있어요",
-      "goal": "모든 시간을 측정하지 못했어요.\n중앙값으로 채우면 해결될까요?\n\n**할 일**\n\n1. 코드 실행을 눌러 출력을 확인하세요.\n2. 출력을 근거로 질문에 맞는 보기를 고르세요.\n3. 선택한 보기를 제출하세요.",
+      "id": "stp_effa710e-cbeb-48bf-937d-b694f1aa7d09",
+      "title": "count()로 관측값이 하나도 없는지 먼저 확인하세요",
+      "goal": "이번 파일은 네 시간을 모두 측정하지 못했어요. 중앙값은 측정된 값으로 계산해요. 측정된 값이 하나도 없으면 중앙값도 비어 있어서(NaN) 채울 수 없어요. `count()`는 비어 있지 않은 값만 세요.\n\nno_values 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요. 채점은 일부만 비었거나 빈칸이 없는 자료로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 중앙값과 채운 결과를 확인하세요.\n2. `df[\"minutes\"].isna().sum() == 0`을 `df[\"minutes\"].count() == 0`으로 고치세요.\n3. 코드 실행을 눌러 측정값 없음 안내가 나오는지 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "no",
-      "tests": [],
+      "starter_code": "# 표를 다룰 판다스를 불러와요.\nimport pandas as pd\n# None은 측정하지 못한 값이에요. 이번 파일은 네 시간이 모두 비었어요.\ndata = {'order_id': [101, 102, 103, 104], 'minutes': [None, None, None, None]}\ndf = pd.DataFrame(data)\n# 빈칸을 채울 값으로 쓸 중앙값이에요.\nmiddle = df[\"minutes\"].median()\nprint(middle)\n# 이 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요.\nno_values = df[\"minutes\"].isna().sum() == 0\nif no_values:\n    print(\"측정값 없음: 채우지 않고 처리 기준을 확인해요\")\nelse:\n    print(df[\"minutes\"].fillna(middle).tolist())\n",
+      "solution": "# 표를 다룰 판다스를 불러와요.\nimport pandas as pd\n# None은 측정하지 못한 값이에요. 이번 파일은 네 시간이 모두 비었어요.\ndata = {'order_id': [101, 102, 103, 104], 'minutes': [None, None, None, None]}\ndf = pd.DataFrame(data)\n# 빈칸을 채울 값으로 쓸 중앙값이에요.\nmiddle = df[\"minutes\"].median()\nprint(middle)\n# 이 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요.\n# count()는 비어 있지 않은 값만 세요. 0개면 중앙값을 계산할 관측값이 없어요.\n# 그때 중앙값은 NaN이라 fillna로 채워도 빈칸이 그대로 남아요.\nno_values = df[\"minutes\"].count() == 0\nif no_values:\n    print(\"측정값 없음: 채우지 않고 처리 기준을 확인해요\")\nelse:\n    print(df[\"minutes\"].fillna(middle).tolist())\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "nan\n측정값 없음: 채우지 않고 처리 기준을 확인해요"
+        }
+      ],
       "required": true,
-      "example_code": "# 표를 다룰 판다스를 불러와요.\nimport pandas as pd\n# None은 측정하지 못한 값이에요. 0은 실제 시간이에요.\ndata = {'order_id': [101, 102, 103, 104], 'minutes': [None, None, None, None], 'region': ['서울', '부산', '서울', '부산'], 'note': [None, 'ok', 'ok', 'ok']}\n# 같은 배송 파일을 표로 확인해요.\ndf = pd.DataFrame(data)\n# 관측값이 없으면 중앙값 자체도 비어 있어요.\nprint(df[\"minutes\"].median())\nprint(df[\"minutes\"].fillna(df[\"minutes\"].median()).isna().sum())\n",
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "no",
-            "text": "관측값이 없어서 별도 기준이 필요해요"
-          },
-          {
-            "id": "yes",
-            "text": "fillna가 빈칸을 무엇으로든 채워 결측이 0개가 돼요"
-          }
-        ],
-        "answer": "no"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "네 시간이 모두 비었어요. 채울 값을 계산할 관측값이 없을 때 중앙값이 무엇이 되는지가 질문이에요.",
-          "target": "text:모든 시간을 측정하지 못했어요."
+          "text": "채우기 전에 채울 값을 계산할 관측값이 있는지 확인하는 문제예요. no_values 조건이 그 확인을 맡아요.",
+          "target": "text:no_values 줄을 고쳐 측정된 시간이 하나도 없을 때만 True가 되게 하세요."
         },
         {
           "action": "run",
           "lines": [
-            9,
-            9
+            8,
+            14
           ]
         },
         {
           "action": "say",
-          "text": "nan이 나오고 결측은 네 개 그대로예요.",
+          "text": "nan과 [nan, nan, nan, nan]이에요. 중앙값이 nan이라 fillna가 아무것도 채우지 못했어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "no_values = df[\"minutes\"].isna().sum() == 0\n",
+          "after": "no_values = df[\"minutes\"].count() == 0\n",
+          "say": "isna().sum() == 0을 count() == 0으로 바꿔요. 측정된 값이 0개인지 세요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            14
+          ]
+        },
+        {
+          "action": "say",
+          "text": "nan 다음에 측정값 없음 안내가 나왔어요. 채우지 않고 처리 기준을 확인하는 쪽으로 갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "[None, None, None, None]",
+          "after": "[None, 10, 30, None]",
+          "say": "두 시간은 측정된 파일로 바꿔 봐요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            14
+          ]
+        },
+        {
+          "action": "say",
+          "text": "20.0과 [20.0, 10.0, 30.0, 20.0]이에요. 관측값이 있으면 중앙값으로 빈칸을 채워요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "[None, 10, 30, None]",
+          "after": "[None, None, None, None]",
+          "say": "모두 빈 원래 파일로 돌아와요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            8,
+            14
+          ]
+        },
+        {
+          "action": "say",
+          "text": "다시 nan과 측정값 없음 안내예요. 제출할 코드는 이 상태예요.",
           "target": "output"
         },
         {
           "action": "say",
-          "text": "nan은 여기서 중앙값으로 쓸 관측값이 없다는 표시예요.",
-          "target": "output"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. fillna는 채울 값이 있어야 채워요. 중앙값이 nan이라 빈 시간은 하나도 채워지지 않았어요.",
-          "target": "output"
-        },
-        {
-          "action": "say",
-          "text": "업무 기준에 따라 확인하거나 다른 처리법을 정해야 해요.",
-          "target": "output"
-        },
-        {
-          "action": "choose_answer",
-          "id": "no"
+          "text": "조심하세요. isna().sum() == 0은 빈칸이 하나도 없다는 뜻이에요. 측정값이 하나도 없다는 뜻과 정반대예요.",
+          "target": "code:count() == 0"
         }
       ]
     },
@@ -507,65 +537,59 @@
       ]
     },
     {
-      "id": "stp_4b962eb4-6b0c-4043-8bdd-f180125f9c8d",
-      "title": "멀리 떨어진 값도 사실일 수 있어요",
-      "goal": "100분 배송은 도로 사고로 늦어진 실제 기록이에요.\n범위 밖이라고 표시됐으면 무조건 지울까요?\n\n**할 일**\n\n1. 코드 실행을 눌러 출력을 확인하세요.\n2. 출력을 근거로 질문에 맞는 보기를 고르세요.\n3. 선택한 보기를 제출하세요.",
+      "id": "stp_bc26a650-d3a7-4707-bbf1-b3bad6cf0f9f",
+      "title": "범위 밖 기록은 지우지 말고 review 열에 표시하세요",
+      "goal": "100분 배송은 도로 사고로 늦어진 실제 기록이에요. 사분위 범위 밖이라는 계산은 검토할 후보라는 뜻이에요. 잘못 기록했다는 뜻은 아니에요. 처리 기준을 정하기 전까지 행은 그대로 두고 후보만 표시해요.\n\ndf 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요. 범위 끝 값은 범위 안이에요. 채점은 다른 자료로도 실행해요.\n\n**할 일**\n\n1. 코드 실행을 눌러 남은 행 수를 확인하세요.\n2. `df = df[df[\"minutes\"] <= upper]`를 `df[\"review\"] = df[\"minutes\"] > upper`로 고치세요.\n3. 코드 실행을 눌러 다섯 행이 남고 review 열이 생겼는지 확인하세요.\n4. 수정한 코드를 제출하세요.",
       "language": "python",
-      "starter_code": "",
-      "solution": "review",
-      "tests": [],
+      "starter_code": "# 같은 검토 규칙을 확인된 배송 자료에 적용해요.\nimport pandas as pd\nvalues = [10, 12, 14, 16, 100]\ndf = pd.DataFrame({\"minutes\": values})\nq1, q3 = df[\"minutes\"].quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\nprint(upper)\n# 100분 배송은 실제 도로 사고로 늦어진 기록이에요.\n# 이 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요.\ndf = df[df[\"minutes\"] <= upper]\nprint(len(df))\nprint(df.to_dict(\"list\"))\n",
+      "solution": "# 같은 검토 규칙을 확인된 배송 자료에 적용해요.\nimport pandas as pd\nvalues = [10, 12, 14, 16, 100]\ndf = pd.DataFrame({\"minutes\": values})\nq1, q3 = df[\"minutes\"].quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\nprint(upper)\n# 100분 배송은 실제 도로 사고로 늦어진 기록이에요.\n# 이 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요.\n# 범위 밖인지 계산한 결과를 새 열에 담아요. 행은 그대로 두고 검토 대상만 표시해요.\n# 멀리 떨어진 값도 실제 기록일 수 있어서, 지울지는 기록의 뜻을 확인한 뒤 정해요.\ndf[\"review\"] = df[\"minutes\"] > upper\nprint(len(df))\nprint(df.to_dict(\"list\"))\n",
+      "tests": [
+        {
+          "input": "",
+          "expected": "22.0\n5\n{'minutes': [10, 12, 14, 16, 100], 'review': [False, False, False, False, True]}"
+        }
+      ],
       "required": true,
-      "example_code": "# 같은 검토 규칙을 확인된 배송 자료에 적용해요.\nimport pandas as pd\nminutes = pd.Series([10, 12, 14, 16, 100])\nq1, q3 = minutes.quantile([0.25, 0.75])\nupper = q3 + 1.5 * (q3 - q1)\n# 100분 배송은 실제 도로 사고로 늦어진 기록이에요.\nprint((minutes > upper).tolist())\nprint(len(minutes))\n",
-      "interaction": {
-        "kind": "choice",
-        "options": [
-          {
-            "id": "delete",
-            "text": "후보로 표시됐으니 오류라서 지워요"
-          },
-          {
-            "id": "review",
-            "text": "기록의 뜻을 확인하고 처리 기준을 정해요"
-          }
-        ],
-        "answer": "review"
-      },
       "narration": [
         {
           "action": "say",
-          "text": "같은 규칙이 100분 배송을 후보로 표시해요. 그런데 그 기록은 실제 사고로 늦어진 사실이에요. 표시와 삭제를 구별하는 문제예요.",
-          "target": "text:100분 배송은 도로 사고로 늦어진 실제 기록이에요."
+          "text": "범위 밖 값을 지우지 않고 검토 표시만 남기는 문제예요. 지금 df 줄은 범위 밖 행을 걸러 내요.",
+          "target": "text:df 줄을 고쳐 범위 밖 행을 지우지 말고 review 열에 True로 표시하세요."
         },
         {
           "action": "run",
           "lines": [
-            8,
-            8
+            7,
+            12
           ]
         },
         {
           "action": "say",
-          "text": "100분만 후보지만 자료는 다섯 건 그대로예요.",
+          "text": "22.0과 4예요. 실제 사고 기록인 100분 행이 표에서 사라졌어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "df = df[df[\"minutes\"] <= upper]\n",
+          "after": "df[\"review\"] = df[\"minutes\"] > upper\n",
+          "say": "거르는 대신 비교 결과를 review 열에 담아요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            7,
+            12
+          ]
+        },
+        {
+          "action": "say",
+          "text": "5와 review 열이 나왔어요. 100분만 True이고 다섯 행이 모두 남았어요.",
           "target": "output"
         },
         {
           "action": "say",
-          "text": "값이 멀다는 것과 잘못 기록했다는 것은 달라요.",
-          "target": "output"
-        },
-        {
-          "action": "say",
-          "text": "조심하세요. 후보 계산만으로 원래 행을 삭제하지 않아요.",
-          "target": "output"
-        },
-        {
-          "action": "say",
-          "text": "이번 기록은 확인된 사실이라는 업무 조건도 함께 봐요.",
-          "target": "output"
-        },
-        {
-          "action": "choose_answer",
-          "id": "review"
+          "text": "조심하세요. 범위 밖이라는 계산만으로 행을 지우면 실제로 일어난 늦은 배송 기록까지 잃어요.",
+          "target": "code:df[\"review\"] = df[\"minutes\"] > upper"
         }
       ]
     },
@@ -1428,6 +1452,86 @@
           ]
         },
         "expected": "-1.0 7.0\n[True, False, False, True]"
+      }
+    ],
+    "stp_effa710e-cbeb-48bf-937d-b694f1aa7d09": [
+      {
+        "values": {
+          "data": {
+            "order_id": [
+              201,
+              202,
+              203,
+              204
+            ],
+            "minutes": [
+              null,
+              10,
+              30,
+              null
+            ]
+          }
+        },
+        "expected": "20.0\n[20.0, 10.0, 30.0, 20.0]"
+      },
+      {
+        "values": {
+          "data": {
+            "order_id": [
+              301,
+              302,
+              303
+            ],
+            "minutes": [
+              5,
+              7,
+              9
+            ]
+          }
+        },
+        "expected": "7.0\n[5, 7, 9]"
+      },
+      {
+        "values": {
+          "data": {
+            "order_id": [
+              401,
+              402
+            ],
+            "minutes": [
+              null,
+              null
+            ]
+          }
+        },
+        "expected": "nan\n측정값 없음: 채우지 않고 처리 기준을 확인해요"
+      }
+    ],
+    "stp_bc26a650-d3a7-4707-bbf1-b3bad6cf0f9f": [
+      {
+        "values": {
+          "values": [
+            10,
+            12,
+            14,
+            16,
+            22
+          ]
+        },
+        "expected": "22.0\n5\n{'minutes': [10, 12, 14, 16, 22], 'review': [False, False, False, False, False]}"
+      },
+      {
+        "values": {
+          "values": [
+            3,
+            30,
+            31,
+            32,
+            33,
+            50
+          ]
+        },
+        "expected": "36.5\n6\n{'minutes': [3, 30, 31, 32, 33, 50], 'review': [False, False, False, False, False, True]}"
       }
     ]
   }
