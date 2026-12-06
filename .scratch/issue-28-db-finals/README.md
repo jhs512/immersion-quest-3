@@ -57,8 +57,13 @@
 - Library sets runtime validation 47679996195: 성공(windows-latest·macos-15·ubuntu-24.04 탐침).
 - Player pilot validation(core, `sql-*`) 47680004659 → 개수 수정 뒤 47683454507: 세 플랫폼 실패. 첫 실행의 macos-15-intel 실패는 이 브랜치의 낡은 개수(`test_lesson_registry` 119)였고 고친 뒤 그 단계를 지났다. 남은 실패는 macos-15 `engineer_c_arrays` 오답 가드, windows·macos-15-intel 네이티브 WebView 구동 종료로, #23(PR #44)·#21 PR과 main에서도 실패한 단계다. 앞 단계가 실패해 `sql-*` 수업 사례 단계는 실행되지 않았다. macOS·Windows CI에서 이 두 수업의 채점은 확인하지 못했다(Windows는 로컬 validate로 확인).
 
-## 게시 (보류)
+## 게시 (2026-12-07, 코디네이터 재개 지시 후)
 
 - 게시 도구: `tools/publish-db-finals-lessons.py`(공용 `publish_file` 경유, `require_publishable` 게이트, 범위 병합 `scoped_difference`). scope_note는 「…을/를 제공해요.」 앞에 「MySQL·PostgreSQL 엔진 차이와 버전 열·재시도」만 끼워 넣고, 그 밖의 변화가 있으면 멈춘다.
-- 드라이런(2026-12-07, 라이브 커밋 f8d74a20, 71수업): 71→73, `docker-compose-db` 뒤 66·67번째, 바뀌는 필드 `change_history`·`lesson_previews`·`lessons`·`scope_note`뿐, 기존 참조·순서 유지. `require_publishable`: 최신 공개 릴리스 v0.1.0-build.206이 두 묶음을 고정.
-- 코디네이터 지시(옛 앱 build.203의 schema 5 수업 거절 조사)로 게시 직전에서 멈췄다. 두 lesson.json은 schema_version 2다. 재개 시 최신 공개본을 다시 받아 드라이런 후 `--publish`, 공개본 재조회 대조, 실제 앱 확인을 한다.
+- 옛 앱 build.203의 schema 5 수업 거절 조사로 한때 보류했다. 두 lesson.json은 schema_version 2라 재개 지시를 받았다.
+- 게시 직전 라이브 course.json: 커밋 f8d74a20 기준 71수업(cors-origins 포함), 파일 sha256 `07cacf9e37e651f6…`(`evidence/live-before.course.json`). 드라이런 71→73, 바뀌는 필드 `change_history`·`lesson_previews`·`lessons`·`scope_note`뿐.
+- `require_publishable`: 최신 공개 릴리스 v0.1.0-build.206이 `mysql-connector-j`·`postgresql-jdbc`를 고정해 통과.
+- `--publish` 결과(`evidence/publish.log`): 불변 태그 `sql-engine-differences-1`·`sql-version-retry-1` 게시, 라이브 커밋 `854c77f7`, 73수업, course.json sha256 `3e44e39739e181b8…`.
+- 공개본을 다시 받아 대조했다(`evidence/live-after.course.json`). 기존 71수업의 참조·순서는 그대로(cors-origins 유지), 바뀐 필드는 위 네 개뿐, 새 수업은 `docker-compose-db` 뒤 66·67번째, 변경 이력 맨 앞 두 줄이 새 수업, 공개 태그의 lesson.json 바이트가 로컬 파일과 같고 sha256이 참조와 같다(`b2e7ed7e…`, `ad9578be…`).
+- 공개 앱 v0.1.0-build.206: 설치 파일 sha256 `d312a5ee…`이 SHA256SUMS와 일치, 설치 후 실행. 자바 백엔드 과정의 DB 분류에 「수업 66 · 같은 SQL, 다른 엔진 …」(선택, sql-engine-differences-1, 네 선수 학습, 필수 문제 0/6)과 「수업 67 · 버전 열과 재시도 …」(선택, sql-version-retry-1, 두 선수 학습, 0/5)이 보인다(`evidence/app-build206-db-list.png`).
+- 앱 안에서 수업을 열어 실행하지는 않았다. 앱이 오너 실계정으로 로그인돼 있어 진도를 남기지 않으려 했고, 「학습 시작」 버튼은 접근성 트리에서 중복 요소라 물리 입력(headed) 없이 누를 수 없었다. 수업 링크(`molipquest://open?…`)는 실행 중인 앱에서 「코스와 수업 링크를 확인하세요」로 열리지 않았다. 채점은 같은 앱 채점기(`validate_redesigned_lesson`)로 로컬 Windows에서 확인했다. 해설 음성·강조 동기도 앱에서 들어 보지 않았다.
