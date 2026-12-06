@@ -1,0 +1,167 @@
+{
+  "by": "hand",
+  "source_sha256": "5073463dd6a2db9ea114c988c40b64320e4ea0d2ecd1be2ce0fd8cf3ba56c7dd",
+  "entry": [
+    {
+      "action": "say",
+      "text": "점검 중에 보고서가 제대로 오게 두 곳을 고치는 문제예요.",
+      "target": "text:기록을 읽고 두 원인을 모두 고치세요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "세 서비스를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web과 보고서 앱 둘이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose stop app2",
+      "say": "app2를 멈춰요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2가 멈췄어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 80)/?n=1\"",
+      "say": "보고서를 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "504 Gateway Time-out이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 4 web",
+      "say": "기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "up=에 504가 둘이에요. 두 앱 모두 실패했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app1은 답을 1초만 기다려서, app2는 멈춰서예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose start app2",
+      "say": "설정을 바꾸기 전에 app2를 다시 켜요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2가 다시 켜졌어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "먼저 점검할 app2를 내린다고 표시해요.",
+      "target": "code:server app2:8080;"
+    },
+    {
+      "action": "patch_code",
+      "before": "    server app2:8080;\n",
+      "after": "    server app2:8080 down;\n",
+      "say": "app2 줄에 down을 더해요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "say",
+      "text": "다음은 3초 걸리는 보고서를 기다리게 해요.",
+      "target": "code:proxy_read_timeout 1s;"
+    },
+    {
+      "action": "patch_code",
+      "before": "proxy_read_timeout 1s;",
+      "after": "proxy_read_timeout 10s;",
+      "say": "읽기 대기를 10초로 늘려요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "바꾼 설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "app2가 켜져 있을 때 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose stop app2",
+      "say": "이제 app2를 멈춰요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2가 멈췄어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/?n=1\"",
+      "say": "보고서를 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "3초 뒤 보고서 완료가 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 80)/?n=2\"",
+      "say": "두 번째 보고서를 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이번에도 3초 뒤 보고서가 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 4 web",
+      "say": "기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "?n=2 줄이 app=app1, up=200, time=3초예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 한 곳만 고치면 504가 남거나 app2를 2초 더 기다려요. 두 값을 모두 읽어요.",
+      "target": "text:지금은 504가 오거나 멈춘 app2를 먼저 기다려요."
+    }
+  ]
+}

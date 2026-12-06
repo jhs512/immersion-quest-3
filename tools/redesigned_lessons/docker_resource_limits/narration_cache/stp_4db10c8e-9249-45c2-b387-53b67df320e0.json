@@ -1,0 +1,63 @@
+{
+  "by": "hand",
+  "source_sha256": "765cca6e169d332b70e1cb6001ad5030633b1cca2813e05ae09f7db159ea1e7e",
+  "entry": [
+    {
+      "action": "say",
+      "text": "한도는 그대로 두고 작업이 끝나게 하는 문제예요.",
+      "target": "text:한도는 16MB 그대로 둬야 해요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up job",
+      "say": "지금 파일로 job을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "64MB씩 올리다 Killed, code 137이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "한 번에 64MB를 올리라고 적혀 있어요.",
+      "target": "code:CHUNK_MB: \"64\""
+    },
+    {
+      "action": "patch_code",
+      "before": "CHUNK_MB: \"64\"",
+      "after": "CHUNK_MB: \"4\"",
+      "say": "조각을 4MB로 줄여요.",
+      "file": "compose.yaml"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up job",
+      "say": "다시 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "4MB씩 올려 작업 완료, code 0이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose ps -a",
+      "say": "상태를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "STATUS가 Exited (0)이에요. 한도는 16MB 그대로예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 64를 조금만 줄이면 안 돼요. 조각이 16MB를 넘으면 또 137이에요.",
+      "target": "code:mem_limit: 16m"
+    }
+  ]
+}

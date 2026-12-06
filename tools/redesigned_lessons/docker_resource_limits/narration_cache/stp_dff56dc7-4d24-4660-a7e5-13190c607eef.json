@@ -1,0 +1,101 @@
+{
+  "by": "hand",
+  "source_sha256": "15b170174f757fc61aa0f1a2102111a82a7090bafb557b707d8d0d13d11fb371",
+  "entry": [
+    {
+      "action": "say",
+      "text": "셸만 쓰는 작업이 nginx 이미지 위에 쌓인 문제예요.",
+      "target": "text:nginx 이미지의 레이어를 통째로 가져와요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build",
+      "say": "지금 파일로 두 이미지를 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "두 이미지가 만들어졌어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker history \"$MQ3_PROJECT-report\"",
+      "say": "report 이미지의 레이어를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "맨 아래가 BusyBox 베이스예요. 그 위에 COPY 두 줄이 있어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker history \"$MQ3_PROJECT-resize\"",
+      "say": "resize 이미지의 레이어를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "줄이 훨씬 많아요. 아래쪽은 nginx를 만든 레이어예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "resize만 nginx에서 시작해요.",
+      "target": "code:FROM nginx"
+    },
+    {
+      "action": "patch_code",
+      "before": "FROM nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+      "after": "FROM busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "say": "report와 같은 busybox로 바꿔요.",
+      "file": "resize/Dockerfile"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose build",
+      "say": "다시 빌드해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "빌드가 끝났어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker history \"$MQ3_PROJECT-report\"",
+      "say": "report 이미지를 다시 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "report는 그대로 BusyBox 위에 있어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker history \"$MQ3_PROJECT-resize\"",
+      "say": "resize 이미지를 다시 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이제 맨 아래가 report와 같은 BusyBox 베이스예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "두 이미지가 이 베이스 레이어 하나를 함께 써요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. FROM에 busybox만 적으면 다른 판이 올 수 있어요. 고정된 줄을 그대로 옮겨요.",
+      "target": "text:report/Dockerfile의 FROM 줄과 똑같이 적으면 돼요."
+    }
+  ]
+}

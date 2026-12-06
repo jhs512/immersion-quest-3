@@ -1,0 +1,101 @@
+{
+  "by": "hand",
+  "source_sha256": "28ce3fd65bca697a901099ba165e3325372944b170d8593aa326ff38a0910b14",
+  "entry": [
+    {
+      "action": "say",
+      "text": "코드는 맞는데 사진 작업이 끝나지 못하는 문제예요.",
+      "target": "text:코드에는 오류가 없어요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up job",
+      "say": "먼저 지금 파일 그대로 job을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "작업 시작 다음에 Killed가 찍혔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "job이 code 137로 끝났어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose ps -a",
+      "say": "컨테이너 상태를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "STATUS가 Exited (137)이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)",
+      "say": "누가 끝냈는지 상태 값을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "true 137이에요. 메모리 부족으로 커널이 끝냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이 줄이 메모리를 16MB로 묶어요.",
+      "target": "code:mem_limit: 16m"
+    },
+    {
+      "action": "patch_code",
+      "before": "    mem_limit: 16m\n",
+      "after": "    mem_limit: 256m\n",
+      "say": "한도를 256MB로 늘려요.",
+      "file": "compose.yaml"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up job",
+      "say": "같은 명령으로 다시 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "작업 완료가 찍혔고 code 0이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose ps -a",
+      "say": "상태를 다시 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "STATUS가 Exited (0)이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' $(docker compose ps -aq job)",
+      "say": "상태 값을 다시 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "false 0이에요. 스스로 끝까지 마쳤어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 137을 코드 오류로 보면 안 돼요. 코드는 그대로인데 한도만 바꿔 끝났어요.",
+      "target": "text:코드에는 오류가 없어요."
+    }
+  ]
+}

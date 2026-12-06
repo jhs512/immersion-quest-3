@@ -1,0 +1,266 @@
+{
+  "course": "tests/fixtures/player-pilot/한/course.json",
+  "lesson": "courses/redesigned/docker-resource-limits.json",
+  "expected_outputs": [
+    [
+      {
+        "pattern": "(?s)Killed.*job-1 exited with code 137"
+      },
+      {
+        "pattern": "(?m)job-1 .*Exited \\(137\\)"
+      },
+      {
+        "pattern": "(?m)^true 137\\s*$"
+      },
+      {
+        "pattern": "(?s)작업 완료: 64MB를 처리했어요.*job-1 exited with code 0"
+      },
+      {
+        "pattern": "(?m)job-1 .*Exited \\(0\\)"
+      },
+      {
+        "pattern": "(?m)^false 0\\s*$"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)Killed.*job-1 exited with code 137"
+      },
+      {
+        "pattern": "(?s)작업 완료: 64MB를 처리했어요.*job-1 exited with code 0"
+      },
+      {
+        "pattern": "(?m)job-1 .*Exited \\(0\\)"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)결과: 5초를 넘겼어요.*job-1 exited with code 0"
+      },
+      {
+        "pattern": "(?s)결과: 5초 안에 끝났어요.*job-1 exited with code 0"
+      },
+      {
+        "pattern": "(?m)job-1 .*Exited \\(0\\)"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)Image \\S+-report Built.*Image \\S+-resize Built"
+      },
+      {
+        "pattern": "(?s)COPY report\\.sh /app/report\\.sh.*COPY tools\\.sh /app/tools\\.sh.*BusyBox 1\\.36\\.1"
+      },
+      {
+        "pattern": "(?s)COPY resize\\.sh /app/resize\\.sh.*COPY tools\\.sh /app/tools\\.sh.*ADD alpine\\-minirootfs"
+      },
+      {
+        "pattern": "(?s)2/3\\] COPY tools\\.sh /app/tools\\.sh\\s*#[0-9]+ CACHED.*Image \\S+-report Built.*Image \\S+-resize Built"
+      },
+      {
+        "pattern": "(?s)COPY report\\.sh /app/report\\.sh.*COPY tools\\.sh /app/tools\\.sh.*BusyBox 1\\.36\\.1"
+      },
+      {
+        "pattern": "(?s)COPY resize\\.sh /app/resize\\.sh.*COPY tools\\.sh /app/tools\\.sh.*BusyBox 1\\.36\\.1"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)Image \\S+-report Built"
+      },
+      {
+        "pattern": "(?s)Image \\S+-resize Built"
+      },
+      {
+        "pattern": "(?s)2/3\\] COPY tools\\.sh /app/tools\\.sh\\s*#[0-9]+ CACHED.*Image \\S+-report Built"
+      },
+      {
+        "pattern": "(?s)2/3\\] COPY tools\\.sh /app/tools\\.sh\\s*#[0-9]+ CACHED.*Image \\S+-resize Built"
+      },
+      {
+        "pattern": "(?s)COPY resize\\.sh /app/resize\\.sh.*COPY tools\\.sh /app/tools\\.sh.*BusyBox 1\\.36\\.1"
+      }
+    ],
+    [
+      {
+        "pattern": "(?s)Image \\S+-report Built"
+      },
+      {
+        "pattern": "(?s)Image \\S+-resize Built"
+      },
+      {
+        "pattern": "(?s)Killed.*resize-1 exited with code 137"
+      },
+      {
+        "pattern": "(?s)2/3\\] COPY tools\\.sh /app/tools\\.sh\\s*#[0-9]+ CACHED.*Image \\S+-report Built"
+      },
+      {
+        "pattern": "(?s)2/3\\] COPY tools\\.sh /app/tools\\.sh\\s*#[0-9]+ CACHED.*Image \\S+-resize Built"
+      },
+      {
+        "pattern": "(?s)작업 완료: 64MB를 처리했어요.*resize-1 exited with code 0"
+      },
+      {
+        "pattern": "(?s)COPY resize\\.sh /app/resize\\.sh.*COPY tools\\.sh /app/tools\\.sh.*BusyBox 1\\.36\\.1"
+      }
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "    mem_limit: 256m\n",
+          "    mem_limit: 16m\n    cpus: 2\n"
+        ]
+      ],
+      "reason": "CPU를 늘려도 메모리 한도는 16MB라 다시 137이에요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "    # 이 작업이 쓸 수 있는 메모리 한도예요.\n    mem_limit: 256m\n",
+          ""
+        ]
+      ],
+      "reason": "한도를 지우면 끝나지만 다른 작업을 지킬 한도가 사라져요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "CHUNK_MB: \"4\"",
+          "CHUNK_MB: \"32\""
+        ]
+      ],
+      "reason": "32MB 조각은 한도 16MB를 넘어 137이에요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "CHUNK_MB: \"4\"",
+          "CHUNK_MB: \"64\""
+        ],
+        [
+          "mem_limit: 16m",
+          "mem_limit: 256m"
+        ]
+      ],
+      "reason": "한도를 늘리면 끝나지만 이 서버가 줄 수 있는 16MB를 어겨요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    cpus: 1\n",
+          "    cpus: 0.05\n    mem_limit: 512m\n"
+        ]
+      ],
+      "reason": "메모리를 늘려도 CPU 한도가 5%라 여전히 5초를 넘겨요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "FROM busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+          "FROM nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236\nRUN echo busybox"
+        ]
+      ],
+      "reason": "nginx 위에 줄을 더해도 베이스는 nginx 그대로예요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "COPY tools.sh /app/tools.sh\nCOPY resize.sh /app/resize.sh\n",
+          "COPY tools.sh resize.sh /app/\n"
+        ]
+      ],
+      "reason": "한 줄로 합치면 tools.sh만의 레이어가 없어 report와 함께 쓰지 못해요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    mem_limit: 256m\n",
+          "    mem_limit: 16m\n"
+        ]
+      ],
+      "reason": "한도가 16MB면 레이어를 고쳐도 resize가 137로 끝나요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "COPY tools.sh /app/tools.sh\nCOPY resize.sh /app/resize.sh\n",
+          "COPY resize.sh /app/resize.sh\nCOPY tools.sh /app/tools.sh\n"
+        ]
+      ],
+      "reason": "순서를 그대로 두면 작업은 끝나도 tools.sh 레이어를 따로 만들어요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "mem_limit: 256m",
+          "mem_limit: 128m"
+        ]
+      ],
+      "reason": "128MB도 이 작업이 쓰는 양보다 커요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "mem_limit: 256m",
+          "mem_limit: 1g"
+        ]
+      ],
+      "reason": "1GB도 한도를 남긴 채 충분해요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "CHUNK_MB: \"4\"",
+          "CHUNK_MB: \"8\""
+        ]
+      ],
+      "reason": "8MB 조각도 16MB 한도 안에서 끝나요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "cpus: 1",
+          "cpus: 2"
+        ]
+      ],
+      "reason": "코어 둘만큼이어도 5초 안에 끝나요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    # 이 작업이 쓸 수 있는 CPU 한도예요. 1이면 코어 하나만큼이에요.\n    cpus: 1\n",
+          ""
+        ]
+      ],
+      "reason": "한도를 지우면 제한 없이 돌아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "mem_limit: 256m",
+          "mem_limit: 128m"
+        ]
+      ],
+      "reason": "128MB도 이 작업이 쓰는 양보다 커요."
+    }
+  ]
+}
