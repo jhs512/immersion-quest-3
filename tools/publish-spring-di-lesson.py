@@ -40,6 +40,16 @@ LIVE_SCOPE_BEFORE = ('현재 Java·Git·터미널·화면 기초와 Docker·ngin
 LIVE_SCOPE_AFTER = ('현재 Java·Git·터미널·화면 기초와 Docker·nginx 웹서버·MySQL·PostgreSQL·H2·객체지향 원리 실습, '
                     '해시·비밀번호 저장·서명 같은 JDK 보안 기초, 스프링 컨테이너로 객체를 조립하는 Spring DI 기초를 제공해요. '
                     'Spring Boot·JPA·Spring Security는 후속 확장으로 계획하고 있어요. React·Tailwind는 기초만 다뤄요.')
+# The #31 HTTP reuse/cache publication (live commit 81431c6f) added its own phrase first.
+LIVE_SCOPE_BEFORE_31 = ('현재 Java·Git·터미널·화면 기초와 Docker·nginx 웹서버·MySQL·PostgreSQL·H2·객체지향 원리 실습, '
+                        '해시·비밀번호 저장·서명 같은 JDK 보안 기초, HTTP 연결 재사용과 캐시 검증을 제공해요. '
+                        'Spring Boot·JPA·Spring Security는 후속 확장으로 계획하고 있어요. React·Tailwind는 기초만 다뤄요.')
+LIVE_SCOPE_AFTER_31 = ('현재 Java·Git·터미널·화면 기초와 Docker·nginx 웹서버·MySQL·PostgreSQL·H2·객체지향 원리 실습, '
+                       '해시·비밀번호 저장·서명 같은 JDK 보안 기초, HTTP 연결 재사용과 캐시 검증, 스프링 컨테이너로 객체를 조립하는 Spring DI 기초를 제공해요. '
+                       'Spring Boot·JPA·Spring Security는 후속 확장으로 계획하고 있어요. React·Tailwind는 기초만 다뤄요.')
+# Each known live text and the same text with only the Spring DI phrase added. Any other live text stops.
+SCOPE = {LIVE_SCOPE_BEFORE: LIVE_SCOPE_AFTER, LIVE_SCOPE_AFTER: LIVE_SCOPE_AFTER,
+         LIVE_SCOPE_BEFORE_31: LIVE_SCOPE_AFTER_31, LIVE_SCOPE_AFTER_31: LIVE_SCOPE_AFTER_31}
 spec = importlib.util.spec_from_file_location('spring_di_content_publisher', ROOT / 'tools/publish-redesigned-courses.py')
 publisher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(publisher)
@@ -94,9 +104,9 @@ def merge_course(remote, local):
         if ref['id'] in previews and previews[ref['id']] != preview:
             raise ValueError('Concurrent Spring DI preview differs')
         previews[ref['id']] = copy.deepcopy(preview)
-    if value.get('scope_note') not in (LIVE_SCOPE_BEFORE, LIVE_SCOPE_AFTER):
-        raise ValueError('Live scope_note is not the expected #21 text; review it before publishing')
-    value['scope_note'] = LIVE_SCOPE_AFTER
+    if value.get('scope_note') not in SCOPE:
+        raise ValueError('Live scope_note is not a known #21/#31 text; review it before publishing')
+    value['scope_note'] = SCOPE[value['scope_note']]
     history = value.setdefault('change_history', [])
     if not any(h.get('summary') == SUMMARY for h in history):
         entry = next(h for h in json.loads((ROOT / 'tools/redesigned_courses/release.json').read_text(encoding='utf-8'))['course_changes']['java']
@@ -204,7 +214,7 @@ def main():
     for ref, _ in rows:
         if actual['lesson_previews'].get(ref['id']) != local['lesson_previews'][ref['id']]:
             raise ValueError('Live Spring DI preview differs')
-    if actual.get('scope_note') != LIVE_SCOPE_AFTER:
+    if actual.get('scope_note') not in (LIVE_SCOPE_AFTER, LIVE_SCOPE_AFTER_31):
         raise ValueError('Live scope_note lacks the Spring DI phrase')
     print(f'VERIFIED {COURSE} ({len(actual["lessons"])} live lessons, course.json sha256 {hashlib.sha256(raw).hexdigest()})', flush=True)
 

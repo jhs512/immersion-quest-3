@@ -40,13 +40,26 @@
 
 - `cargo test --test lesson_registry --test backend_journeys --test bundled_courses --test content_updates --test code_flow_policy`, `--lib course_authoring_tests`, `--lib library_sets`: 모두 통과. 개수(자바 과정 64→65, 등록 수업 118→119, 스텝 1164→1171)를 갱신했다.
 - `tools/test_*.py`: 이 브랜치 17건 실패, 같은 시점 `origin/main` 18건 실패. 이 브랜치에만 있는 실패는 없다. 남은 실패는 기존 것이다(Docker 데몬 없음, `aice` 분류 등). 줄어든 1건은 `test_narration_openings`의 낡은 총계(main 1145, 실제 1164)를 1171로 맞춘 것이다.
-- Windows·Mac·실제 엔진 CI는 PR에서 돈다.
+- Windows·Mac·실제 엔진 CI 결과는 아래 「CI」 절.
 
 ## 알려진 한계
 
 - 채점은 출력만 본다. 스텝 6에서 `@Primary` 대신 매개변수 이름을 `uniqueMemoStore`로 바꾸는 답(이름 대체 매칭)도 통과한다. 동등한 선택이라 막지 않았다.
 - 스텝 4의 「저장소를 만들어요」 1번은 싱글톤 빈이 미리 만들어지는(eager) 기본 동작에 기대고 있다. spring-context 7.1.0에서 확인했다.
 
-## 게시
+## 게시 (2026-12-06, 오너 위임 승인)
 
-(게시 후 기록)
+- 게시 직전 라이브 `jhs512/mq3-course-redesigned-java-backend` course.json: 커밋 `81431c6f`(같은 시각 #31 HTTP 수업이 먼저 게시됨), 67수업, 파일 sha256 `4ad18866…`.
+- 첫 게시 시도에서 도구가 멈췄다. #31이 scope_note에 자기 문구를 더해 #21 문장과 달라졌기 때문이다. 도구는 #21 문장과 #31 문장을 모두 알아보고, 각각에 Spring DI 문구만 더하게 고쳤다. 다른 문장이면 여전히 멈춘다.
+- 드라이런 차이: 수업 하나 추가(`password-and-signatures` 뒤 38번째), `spring` 분류 하나, 새 수업 예고 하나, 변경 이력 한 줄, scope_note에 「스프링 컨테이너로 객체를 조립하는 Spring DI 기초」 추가. 도구의 `scoped_difference`가 기존 참조·순서·예고·분류·변경 이력이 그대로인지 확인한다.
+- `require_publishable`: 최신 공개 릴리스 v0.1.0-build.203이 `spring-context`를 고정해 통과했다. 공용 `publish_file`에서 한 번 더 확인한다.
+- `python tools/publish-spring-di-lesson.py --publish` 결과: 라이브 커밋 `4f685c19`, 68수업, course.json sha256 `f8ed1a97d7049e4e…`.
+- 공개 course.json을 다시 받아 대조했다. 수업 참조의 sha256·revision이 로컬과 같고, 공개 `spring-di-1` 태그(커밋 `d6eb0aab`)의 lesson.json 바이트가 로컬 `courses/redesigned/spring-di.json`(sha256 `a26d394f…`)과 같다. 기존 67수업의 참조·순서·예고·분류·변경 이력은 같고, 기존 67개 태그가 가리키는 커밋도 게시 전후가 같다.
+- 공개 앱 v0.1.0-build.203(설치 파일 sha256 `e1ca6ba2…`, SHA256SUMS와 일치)에서 확인했다. 설치된 실행 파일은 spring-context 묶음을 고정하고 있고, 빌드 시각 14:40이 build.203 릴리스 실행 시간(14:22~14:48Z) 안에 든다. 수업 목록의 Spring 분류에 「수업 38 · DI · 객체를 누가 만들고 어디로 건네나요」가 선택 · spring-di-1 · 필수 문제 0/7과 세 선수 학습과 함께 보인다. 수업을 링크(`molipquest://open?course=…&lesson=lsn_ec43ed10-…`)로 열면 수업 예고가 보인다. 문제 4(spring-context)의 시작 코드를 「코드 실행」하면 1.52초 만에 기록된 출력(`저장소를 만들어요` 세 번)이 나온다. 코드 흐름 보기는 「프로젝트와 라이브러리 실행의 코드 흐름 보기는 아직 지원하지 않아요」로 막혀 있다.
+- 해설 재생의 음성과 강조 동기는 앱에서 들어 보지 않았다.
+
+## CI (`jhs512/lesson-23-spring-di`, 커밋 94132dd9)
+
+- Principles runtime validation 47665787103: 성공. ubuntu-24.04 실제 엔진에서 `PASS spring-di`.
+- Library sets runtime validation 47665793151: 성공. windows-latest·macos-15·ubuntu-24.04에서 spring-context DI 탐침 포함.
+- Player pilot validation 47665790271(core, `spring-*`): 세 플랫폼 실패. 실패 지점은 macos-15 `engineer_c_arrays` 오답 가드, windows·macos-intel 네이티브 WebView 구동 종료다. #21 PR(47633978860)과 main(47629557598)에서도 실패한 단계이고, 이 수업과 관계없다. 앞 단계가 실패해 `spring-*` 수업 사례 단계는 실행되지 않았다. macOS에서 이 수업 자체의 채점은 CI로 확인하지 못했다(macOS의 spring-context 실행은 탐침으로 확인).
