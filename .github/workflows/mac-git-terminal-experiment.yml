@@ -16,7 +16,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       MACOSX_DEPLOYMENT_TARGET: '12.0'
     steps:
@@ -28,23 +28,32 @@ jobs:
         with:
           key: macos-arm64
           save-if: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build the native check
-        run: cargo test --locked --test player_git_course_native --no-run
-      - name: Repeat the native Git course check
+      - name: Build the native checks
+        run: cargo test --locked --test player_toolbar_native --test player_course_identity_native --test player_lesson_link_native --test progress_exit_process --test player_loading_native --test player_java_launch_native --test player_java_arguments_native --test player_git_course_native --test player_bash_native --test player_async_progress_native --test player_course_guide_native --test player_content_submit_native --no-run
+      - name: Repeat the release job's native WebView step
         run: |
+          echo "MOLIP_NODE=$(command -v node)" >> "$GITHUB_ENV"
+          export MOLIP_NODE="$(command -v node)"
           python -m pip install edge-tts==7.3.1
           export MOLIP_PYTHON="$(which python)"
           mkdir -p target/exp
-          for i in $(seq 1 12); do
+          for i in $(seq 1 8); do
             start=$(date +%s)
-            cargo test --locked --test player_git_course_native -- --ignored --nocapture --test-threads=1 > target/exp/test-$i.log 2>&1; rc=$?
+            cargo test --locked --test player_toolbar_native --test player_course_identity_native --test player_lesson_link_native --test progress_exit_process --test player_loading_native --test player_java_launch_native --test player_java_arguments_native --test player_git_course_native --test player_bash_native --test player_async_progress_native --test player_course_guide_native --test player_content_submit_native -- --ignored --nocapture --test-threads=1 > target/exp/test-$i.log 2>&1; rc=$?
             cp target/pilot-git-course-native.log target/exp/app-$i.log 2>/dev/null || true
-            cp target/pilot-native-result.json target/exp/result-$i.json 2>/dev/null || true
-            echo "shard ${{ matrix.shard }} run $i rc=$rc secs=$(( $(date +%s) - start ))" | tee -a target/exp/summary.txt
-            grep "^practice terminal" target/exp/app-$i.log | head -12 || true
+            cp target/pilot-git-course-native-result.json target/exp/result-$i.json 2>/dev/null || true
+            echo "shard ${{ matrix.shard }} run $i rc=$rc secs=$(( $(date +%s) - start )) git=$(grep -o 'test restructured_git[a-z_]* \.\.\. [A-Za-z]*' target/exp/test-$i.log | awk '{print $NF}')" | tee -a target/exp/summary.txt
+            grep "^practice terminal" target/exp/app-$i.log | head -10 || true
           done
       - uses: actions/upload-artifact@v4
         if: always()
