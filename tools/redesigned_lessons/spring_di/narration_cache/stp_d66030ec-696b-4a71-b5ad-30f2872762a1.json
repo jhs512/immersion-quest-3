@@ -1,0 +1,78 @@
+{
+  "by": "hand",
+  "source_sha256": "491e1c44de227874087cc9b20ad6e5e8da4f9e0e5554c6647836852715a123a1",
+  "entry": [
+    {
+      "action": "say",
+      "text": "서비스와 통계가 기본 저장소 하나를 함께 받게 하는 도전이에요.",
+      "target": "text:서비스와 통계가 기본 저장소를 함께 받게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        113,
+        113
+      ],
+      "expect_error": "NoUniqueBeanDefinitionException"
+    },
+    {
+      "action": "say",
+      "text": "또 NoUniqueBeanDefinitionException이에요. 이번엔 memoStats에서 멈췄어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: MemoStore 타입 빈이 둘인데 어느 쪽이 기본인지 정하지 않았어요.\n    @Bean\n    MemoStore uniqueMemoStore() {",
+      "after": "    // 같은 타입 후보가 여럿이면 @Primary가 붙은 이 빈을 기본으로 건네요.\n    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {",
+      "say": "기본 저장소부터 정해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "action": "say",
+      "text": "기동은 했어요. 그런데 장보기가 두 번이고 통계는 0개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "서비스가 받은 저장소를 버리고 ListMemoStore를 직접 만들었거든요.",
+      "target": "code:this.store = new ListMemoStore();"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 받은 저장소는 버리고 스스로 만든 저장소를 써요.\n    MemoService(MemoStore store) {\n        this.store = new ListMemoStore();\n    }",
+      "after": "    // 컨테이너가 건네준 저장소를 그대로 써요. 서비스 안에서 new로 만들지 않아요.\n    MemoService(MemoStore store) {\n        this.store = store;\n    }",
+      "say": "받은 저장소를 그대로 저장하게 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        114,
+        114
+      ]
+    },
+    {
+      "action": "say",
+      "text": "메모는 장보기, 운동이고 통계도 2개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이제 만들고 건네는 일은 모두 컨테이너가 해요. 서비스는 받기만 하고요.",
+      "target": "text:서비스와 통계 모두 중복 없는 저장소 하나를 같이 써야 해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 생성자 안에서 new UniqueMemoStore로 맞추기 쉬워요. 메모 목록은 맞지만 통계가 0개가 돼요.",
+      "target": "code:this.store = store;#1"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
