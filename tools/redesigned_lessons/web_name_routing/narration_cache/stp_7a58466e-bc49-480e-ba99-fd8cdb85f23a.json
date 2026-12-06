@@ -1,0 +1,128 @@
+{
+  "by": "hand",
+  "source_sha256": "3e9efb2a17d68979a1e1d8a9a09194ed799318fcfeed80e3fd96763edacc8790",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 IP·같은 포트로 온 두 이름을 서로 다른 사이트로 나누는 문제예요.",
+      "target": "text:두 이름은 같은 IP·같은 포트로 와요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "안내 사이트 두 개를 가진 web을 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "web이 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app1-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "Host에 app1 이름을 담아 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "안내1이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "같은 주소에 Host만 app2 이름으로 바꿔요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2 이름인데도 안내1이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "두 요청의 web 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "두 줄 모두 server= 뒤가 비어 있어요. 이름 없는 첫 사이트가 둘 다 받았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "두 번째 사이트는 app2.example만 맡아요. 지금 Host와 맞지 않아요.",
+      "target": "code:server_name app2.example;"
+    },
+    {
+      "action": "patch_code",
+      "before": "server_name app2.example;",
+      "after": "server_name app2-127-0-0-1.nip.io;",
+      "say": "server_name을 app2 이름으로 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "새 이름 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app1-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app1 이름으로 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "그대로 안내1이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app2 이름으로 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "안내2가 왔어요. IP도 포트도 같은데 이름이 사이트를 골랐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "이번 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "마지막 줄의 server=app2-127-0-0-1.nip.io가 고른 사이트예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. server_name에 http://나 :80을 붙이면 Host와 맞지 않아요. 이름만 적어요.",
+      "target": "text:`server_name`은 이 사이트가 맡을 Host 이름이에요."
+    }
+  ]
+}

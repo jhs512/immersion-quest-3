@@ -1,0 +1,118 @@
+{
+  "by": "hand",
+  "source_sha256": "893b51a0b9cd1a47629b100dc3b9a7116a796ac4c495daeed028bd59364e2886",
+  "entry": [
+    {
+      "action": "say",
+      "text": "되던 이름이 갑자기 안내 페이지로 가는 문제예요. 어디서 갈렸는지 찾아요.",
+      "target": "text:오늘은 「등록되지 않은 이름이에요」를 보여 줘요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "고장 난 설정으로 세 서비스를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "고장 난 설정으로도 web은 떠요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "고장 난 app2 이름으로 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "「등록되지 않은 이름이에요」가 와요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "web이 이 요청을 받았는지 기록을 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "마지막 줄이 있어요. 요청은 nginx까지 왔고 server=가 비어 기본 서버가 받았어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://app2-127-0-0-1.nip.oi:$(docker compose port web 80 | cut -d: -f2)/\"",
+      "say": "비교해 볼게요. 도메인 끝을 nip.oi로 잘못 친 주소예요.",
+      "target": "#git-demo-terminal",
+      "fails": true
+    },
+    {
+      "action": "say",
+      "text": "Could not resolve host예요. 이름을 IP로 못 바꿔 nginx에 닿지도 못했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "이번 고장은 nginx 쪽 이름이에요. app2가 ap2로 적혀 있어요.",
+      "target": "code:server_name ap2-127-0-0-1.nip.io;"
+    },
+    {
+      "action": "patch_code",
+      "before": "server_name ap2-127-0-0-1.nip.io;",
+      "after": "server_name app2-127-0-0-1.nip.io;",
+      "say": "예약 앱 사이트의 이름을 바로잡아요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요. 이름 오타는 문법 오류가 아니라서 검사는 원래도 통과해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "바로잡은 이름을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "app2 이름으로 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "예약 목록이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "web의 기록을 다시 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "server=app2-127-0-0-1.nip.io, to=app2:8080이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 기본 서버 안내가 보이면 DNS부터 의심하기 쉬워요. 기록에 줄이 있으면 DNS는 이미 성공했어요.",
+      "target": "text:nginx 기록에 그 요청 줄이 있으면 요청은 nginx까지 왔어요."
+    }
+  ]
+}

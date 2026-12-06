@@ -79,18 +79,20 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
         // Native checks read these stage marks from the process log when a practice terminal never
         // becomes ready (pilot mode only).
         let opening=std::time::Instant::now();let pilot=molip_quest::pilot_source::enabled();let label=format!("{}{}",if demo{"demo "}else{""},step_id);
-        let mark=move |stage:&str|if pilot {eprintln!("practice terminal {label}: {stage} at {} ms",opening.elapsed().as_millis());};
+        let mark=move |stage:&str|if pilot {eprintln!("practice terminal {label}: {stage} at {} ms ({} ms uptime)",opening.elapsed().as_millis(),molip_quest::pilot_source::uptime_ms());};
         mark("opening");let marked=mark.clone();
         let opened=tokio::task::spawn_blocking(move||{
             let practice=if !demo {
                 if let Some(scope)=scope {
                     let scope=exercise.workspace_scope(&scope);
                     let store=molip_quest::git_practice::GitPracticeStore::installed()?;
+                    marked("store ready");
                     if fresh {store.reset_step(&scope,exercise,&step_id)?}else{store.open(&scope,exercise)?}
                 }else{GitPractice::new(exercise)?}
             }else{GitPractice::new(exercise.demonstration())?};
             marked("practice ready");
             if !demo {practice.remember_step_start(&step_id)?;}
+            marked("step start remembered");
             let practice=Arc::new(Mutex::new(practice));
             // Release the practice lock before the branches below take it again (an if-let
             // scrutinee's guard would otherwise live through the block and deadlock this thread).
@@ -187,18 +189,19 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
         // the readiness signal; shell exercises still wait for their prompt.
         let ready=if is_vim {format!("window.{bridge_name}.vimState('{owner}')?.state")}else{format!("window.{bridge_name}.text('{owner}').split('\\n').some(line=>line.trimEnd().endsWith('$'))")};
         let gate=if is_java&&!demo{"document.querySelector('.repository-task')?.dataset.predictBeforeRun==='true'"}else{"false"};
-        let script=format!("(async()=>{{window.{bridge_name}.mount(event=>{{if(event.kind==='input'&&event.data.includes('\\r')){{event.source=document.querySelector('[data-java-editor=\"{owner}\"]')?.value;if({gate}&&!document.querySelector('.repository-task input[type=radio]:checked')){{const pending=event.data.replaceAll('\\r','');if(pending)dioxus.send({{...event,data:pending}});dioxus.send({{kind:'prediction_required'}});return;}}}}dioxus.send(event)}},()=>{{}},'{owner}');dioxus.send({{kind:'mounted',data:document.getElementById('{host}')?'host':'no host'}});const slow=Date.now()+45000;let warned=false;while(!({ready})){{if(!document.querySelector('[data-terminal-session=\"{owner}\"]'))return;if(!warned&&Date.now()>slow){{warned=true;dioxus.send({{kind:'startup_slow',data:'no prompt in '+window.{bridge_name}.text('{owner}').length+' characters'}});}}await new Promise(resolve=>setTimeout(resolve,30));}}dioxus.send({{kind:'ready'}});{}}})().catch(error=>dioxus.send({{kind:'startup_error',data:String(error?.message||error)}}))",if demo {
+        let script=format!("(async()=>{{window.{bridge_name}.mount(event=>{{if(event.kind==='input'&&event.data.includes('\\r')){{event.source=document.querySelector('[data-java-editor=\"{owner}\"]')?.value;if({gate}&&!document.querySelector('.repository-task input[type=radio]:checked')){{const pending=event.data.replaceAll('\\r','');if(pending)dioxus.send({{...event,data:pending}});dioxus.send({{kind:'prediction_required'}});return;}}}}dioxus.send(event)}},()=>{{}},'{owner}');dioxus.send({{kind:'mounted',data:(document.getElementById('{host}')?'host':'no host')+' replacing '+(window.{bridge_name}.history?.().filter(entry=>entry.op==='mount'&&entry.owner==='{owner}').at(-1)?.current||'none')}});const slow=Date.now()+45000;let warned=false;while(!({ready})){{if(!document.querySelector('[data-terminal-session=\"{owner}\"]'))return;if(!warned&&Date.now()>slow){{warned=true;dioxus.send({{kind:'startup_slow',data:'no prompt in '+window.{bridge_name}.text('{owner}').length+' characters '+JSON.stringify(window.{bridge_name}.history?.())}});}}await new Promise(resolve=>setTimeout(resolve,30));}}dioxus.send({{kind:'ready'}});{}}})().catch(error=>dioxus.send({{kind:'startup_error',data:String(error?.message||error)}}))",if demo {
             "window.molipGitTutor={next:0,pending:new Map(),command(args){return new Promise(resolve=>{const token=++this.next;this.pending.set(token,resolve);dioxus.send({kind:'command',args,token});});},graph(){return new Promise(resolve=>{const token=++this.next;this.pending.set(token,resolve);dioxus.send({kind:'graph',token});});},resolve(token,value){this.pending.get(token)?.(value);this.pending.delete(token);},dispose(){for(const resolve of this.pending.values())resolve(false);this.pending.clear();}};"
         }else{""});
         let script=script.replace("window.molipGitTutor={next:",&format!("window.molipGitTutor={{owner:'{owner}',next:"));
         let command_owner=owner.clone();
         mark("mount script sent");
+        let bridge_mark=mark.clone();
         let mut bridge=document::eval(&script);let input_owned=owned.clone();let command_practice=practice.clone();
         spawn(async move {let mut announced=false;while let Ok(event)=bridge.recv::<Input>().await {
             // A command entered in this live shell means the terminal is in use, even if the prompt
             // check has not seen the prompt yet: grading reads the practice, not the screen.
             if !demo&&!is_vim&&!announced&&event.kind=="input"&&event.data.contains('\r')&&input_owned.lock().unwrap_or_else(|e|e.into_inner()).as_ref().is_some_and(|s|s.shell.is_some()) {announced=true;onready.call(command_practice.clone());}
-            if ["mounted","ready","startup_slow","startup_error"].contains(&event.kind.as_str()) {mark(&format!("{} {}",event.kind,event.data));}
+            if ["mounted","ready","startup_slow","startup_error"].contains(&event.kind.as_str()) {bridge_mark(&format!("{} {}",event.kind,event.data));}
             if is_compose&&event.kind=="input"&&event.data.contains('\r') {
                 // Record the files for this command and refresh the verdict the docker compose guard reads.
                 let source=command_practice.clone();
@@ -249,7 +252,8 @@ pub fn GitTerminal(exercise:GitExercise,demo:bool,#[props(default)] scope:Option
                 match event.kind.as_str(){"input"=>{let practice=session.practice.lock().unwrap_or_else(|e|e.into_inner());if let Some(source)=event.source{if let Err(e)=practice.save_java_source(&source){error.set(e);continue;}}if event.data.contains('\r'){error.set(String::new());}let _=practice.note_vim_input();let _=shell.input(&event.data);},"resize"=>{let _=shell.resize(event.rows,event.cols);},_=>{}}
             }
         }});
-        while let Some(bytes)=output.recv().await {let encoded=base64::engine::general_purpose::STANDARD.encode(bytes);document::eval(&format!("window.{bridge_name}?.write('{encoded}','{owner}')"));}
+        let mut first_output=true;let output_mark=mark.clone();
+        while let Some(bytes)=output.recv().await {if first_output{first_output=false;output_mark(&format!("first output {} bytes",bytes.len()));}let encoded=base64::engine::general_purpose::STANDARD.encode(bytes);document::eval(&format!("window.{bridge_name}?.write('{encoded}','{owner}')"));}
         if !is_vim{error.set("터미널이 종료됐어요. 초기화해 다시 여세요.".into());}
     }});
     let selected=editor_files().get(editor_tab()).cloned();

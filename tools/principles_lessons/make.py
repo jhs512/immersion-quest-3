@@ -39,7 +39,9 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            's0_sql_first', 's1_constraints', 's2_join_group', 's3_index_plan',
            't1_transactions', 'h1_h2_memory_file', 'j1_jdbc_basics',
            'd3_compose_db', 't2_concurrency',
-           'k1_hash_equality', 'k2_password_signatures']
+           'k1_hash_equality', 'k2_password_signatures',
+           # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
+           'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
              'docker-image-container', 'docker-network-ports', 'sql-first',
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',
@@ -48,6 +50,9 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
 LATER_ORDER = ['hash-and-equality', 'password-and-signatures']
+
+# Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
+WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']
 
 ADDED_ON = '2026-10-26'
 APPROVAL = dict(
@@ -282,6 +287,11 @@ def cases(lesson):
 
 def register(lesson, lid):
     key = lesson['key']
+    if key not in NEW_ORDER and not lesson.get('after'):
+        # Later lessons without an `after` anchor (issue #29 web server) keep the catalog order:
+        # register_web_lessons.py inserts them after docker-network-ports and writes their
+        # classification and pilot fixture. Lessons with `after` (issue #21 JDK security) register here.
+        return
     folder = lesson['folder']
     catalog_path = ROOT / 'tools/redesigned_courses/catalog.json'
     catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
@@ -429,7 +439,7 @@ def review(lessons, reviewer='작성자 문맥 검토'):
             if missing:
                 continue
             entry = dict(lesson=lesson['key'], state='reviewed', context_sha256=context_sha256(step, task),
-                         reviewed=ADDED_ON, checked=checked, findings=[])
+                         reviewed=lesson.get('added_on', ADDED_ON), checked=checked, findings=[])
             found = problems(lesson['key'], step, task, entry)
             if found:
                 raise ValueError('\n'.join(found))

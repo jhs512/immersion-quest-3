@@ -1,0 +1,120 @@
+{
+  "by": "hand",
+  "source_sha256": "ed5641cef7c0793c43c8003f2b1a7610a11d93da8b961c4aba32dba1ec16a3ce",
+  "entry": [
+    {
+      "action": "say",
+      "text": "두 앞 포트가 각자의 앱에 가도록 두 곳을 고치는 마지막 문제예요.",
+      "target": "text:설정에 잘못된 곳이 두 군데 있어요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "마지막 문제의 세 서비스를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "세 서비스가 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 80)/\"",
+      "say": "80번에 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "502예요. 80번 사이트가 app1의 엉뚱한 포트로 보내요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번에도 요청해요.",
+      "target": "#git-demo-terminal",
+      "fails": true
+    },
+    {
+      "action": "say",
+      "text": "81번은 응답 없이 끊겨요. 81번에서 받는 사이트가 없어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "patch_code",
+      "before": "proxy_pass http://app1:80;",
+      "after": "proxy_pass http://app1:8080;",
+      "say": "app1이 기다리는 8080으로 바꿔요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "say",
+      "text": "두 번째 사이트는 app2로 보내지만 80번에서 받아요.",
+      "target": "code:listen 80;#2"
+    },
+    {
+      "action": "patch_code",
+      "before": "listen 80;\n    location / {\n        proxy_pass http://app2:8080;",
+      "after": "listen 81;\n    location / {\n        proxy_pass http://app2:8080;",
+      "say": "두 번째 사이트가 81번에서 받게 해요.",
+      "file": "site.conf"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -t",
+      "say": "설정을 검사해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "문법이 맞아요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "두 곳을 고친 설정을 반영해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi \"http://$(docker compose port web 80)/\"",
+      "say": "80번에 다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "200 OK와 주문 목록이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS \"http://$(docker compose port web 81)/\"",
+      "say": "81번에 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "예약 목록이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose logs --no-log-prefix --tail 3 web",
+      "say": "두 요청이 남긴 web의 기록을 읽어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "port=80은 app1:8080, port=81은 app2:8080으로 갔어요.",
+      "target": "#git-demo-terminal"
+    }
+  ]
+}

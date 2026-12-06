@@ -135,3 +135,27 @@ fn legacy_resource_ids_with_colons_keep_distinct_lesson_and_step_identity() {
     let changes=after.changes_from(&before);
     assert_eq!(changes.removed,vec!["c"]);assert!(changes.modified.is_empty());assert!(changes.added.is_empty());
 }
+/// An app build that does not know a library set name (an older app meeting a newer course)
+/// rejects the whole candidate and keeps showing the installed course, never a lesson it
+/// cannot run. The same lesson with a set this build pins is accepted.
+#[test]
+fn a_course_naming_an_unknown_library_set_keeps_the_installed_course() {
+    use sha2::{Digest,Sha256};
+    let root=tempfile::tempdir().unwrap(); let store=SnapshotStore::new(root.path());
+    let repo="mq3-validation/course";
+    let original=store.prepare(repo,&fixture("a","course.json"),|_|Ok(fixture("a","lesson.json"))).unwrap();
+    store.apply(&original).unwrap();
+    let candidate=|set:&str|{
+        let mut lesson:serde_json::Value=serde_json::from_str(&fixture("a","lesson.json")).unwrap();
+        let task=&mut lesson["tasks"][0];
+        task["language"]="java_libraries".into();task["entry_file"]="Main.java".into();task["libraries"]=serde_json::json!([set]);
+        let document=lesson.to_string();
+        let mut course:serde_json::Value=serde_json::from_str(&fixture("a","course.json")).unwrap();
+        course["lessons"][0]["sha256"]=format!("{:x}",Sha256::digest(document.as_bytes())).into();
+        store.prepare(repo,&course.to_string(),|_|Ok(document.clone()))
+    };
+    for set in molip_quest::library_sets::NAMES {assert!(candidate(set).is_ok(),"{set}")}
+    let error=candidate("spring-boot-reactive").err().unwrap();
+    assert!(error.contains("spring-boot-reactive"),"{error}");
+    assert_eq!(store.active(repo).unwrap().unwrap().fingerprint(),original.fingerprint());
+}

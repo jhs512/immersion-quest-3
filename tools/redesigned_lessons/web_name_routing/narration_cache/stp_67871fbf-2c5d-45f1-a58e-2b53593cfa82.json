@@ -1,0 +1,117 @@
+{
+  "by": "hand",
+  "source_sha256": "4508b523ee87d650230a22774cccaa5df215a2f89eed365a05aee31c8ad720cb",
+  "entry": [
+    {
+      "action": "say",
+      "text": "설정은 맞는데 예약 앱이 멈췄을 때 손님이 무엇을 받는지 보는 문제예요.",
+      "target": "text:그동안 손님이 무엇을 받는지 직접 확인해요."
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose up -d --wait",
+      "say": "정상 설정으로 세 서비스를 실행해요.",
+      "target": "#git-demo-terminal",
+      "wait_seconds": 300
+    },
+    {
+      "action": "say",
+      "text": "예약 앱도 켜진 채 준비됐어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "예약 앱이 켜진 상태에서 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "200 OK와 예약 목록이에요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose stop app2",
+      "say": "예약 앱만 멈춰요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2가 Stopped예요. web과 app1은 그대로예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sSi -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "같은 요청을 보내요. 2초쯤 기다려요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "504 Gateway Time-out이에요. web이 앱 연결을 기다리다 포기했어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose ps -a",
+      "say": "서비스 상태를 봐요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2만 Exited예요. 이름도 포트도 맞았지만 받을 앱이 없었어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "answer.txt의 이 줄 끝에 방금 본 코드를 적어요.",
+      "target": "code:멈춘 앱에 요청했을 때 받은 상태 코드:"
+    },
+    {
+      "action": "patch_code",
+      "before": "멈춘 앱에 요청했을 때 받은 상태 코드: \n",
+      "after": "멈춘 앱에 요청했을 때 받은 상태 코드: 504\n",
+      "say": "받은 상태 코드 504를 적어요.",
+      "file": "answer.txt"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose start app2",
+      "say": "예약 앱을 다시 켜요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "app2가 Started예요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "docker compose exec web nginx -s reload",
+      "say": "nginx가 app2의 주소를 다시 찾게 해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "신호를 보냈어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "bash_command",
+      "command": "curl -sS -H \"Host: app2-127-0-0-1.nip.io\" \"http://$(docker compose port web 80)/\"",
+      "say": "다시 요청해요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "예약 목록이 왔어요.",
+      "target": "#git-demo-terminal"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 앱만 다시 켜고 reload를 빼면 nginx가 옛 주소로 연결하다 504가 계속될 수 있어요.",
+      "target": "text:다시 켠 앱의 주소가 바뀔 수 있어서 reload로 다시 찾게 해요."
+    }
+  ]
+}

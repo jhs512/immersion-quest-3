@@ -22,6 +22,9 @@ module=importlib.util.spec_from_file_location('redesigned_publisher',ROOT/'tools
 publisher=importlib.util.module_from_spec(module)
 module.loader.exec_module(publisher)
 gh=publisher.gh
+support_spec=importlib.util.spec_from_file_location('library_set_support',ROOT/'tools/library_sets/support.py')
+library_sets=importlib.util.module_from_spec(support_spec)
+support_spec.loader.exec_module(library_sets)
 COURSE='jhs512/mq3-course-redesigned-java-backend'
 APP='jhs512/immersion-quest-3'
 
@@ -105,6 +108,8 @@ def main():
     user=gh('user')
     if (user['login'],user['id'])!=('jhs512',4741844):raise ValueError('Unexpected GitHub account')
     require_runtime_release(args.runtime_release)
+    # The release must also pin every library set these lessons name.
+    library_sets.require_release_supports(args.runtime_release,library_sets.lesson_sets([json.loads(raw) for _,raw in rows]),gh)
     for reference,raw in rows:
         publisher.publish_file(reference['repository'],'lesson.json',raw,reference['revision'])
     endpoint=f'repos/{COURSE}/contents/course.json'
