@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "91499d15568c23825adb66546d60cfd306eb8c453b85c1b0cf13500782e7903b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "충돌한 뒤 다시 읽어서 B의 좋아요도 남기는 문제예요.",
+      "target": "text:충돌하면 다시 읽어 B의 좋아요도 남기세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        99,
+        99
+      ]
+    },
+    {
+      "action": "say",
+      "text": "B는 충돌을 알렸지만, 좋아요는 1개에 버전 1이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "B의 좋아요가 그냥 버려졌어요.",
+      "target": "code:System.out.println(\"B 충돌: 다시 읽어서 해요\");"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 충돌을 알리기만 해요. B의 좋아요는 버려져요.\n",
+      "after": "                // 지금 DB의 메모를 다시 읽어 그 값에 좋아요를 더해요. 버전도 새로 읽어요.\n                Memo fresh = memos.findById(id).orElseThrow();\n                fresh.likes++;\n                memos.save(fresh);\n",
+      "say": "지금의 메모를 다시 읽어 좋아요를 더해 저장해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        102,
+        102
+      ]
+    },
+    {
+      "action": "say",
+      "text": "충돌 뒤에 다시 읽고 저장해서 UPDATE가 한 번 더 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "좋아요 2개, 버전 2예요. 두 사람 몫이 모두 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 충돌한 seenByB를 그대로 다시 저장하면 또 충돌해요. 버전이 낡았거든요.",
+      "target": "code:Memo fresh = memos.findById(id).orElseThrow();"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

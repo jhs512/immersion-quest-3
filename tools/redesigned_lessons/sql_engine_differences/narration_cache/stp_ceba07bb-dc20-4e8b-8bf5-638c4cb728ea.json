@@ -1,0 +1,56 @@
+{
+  "by": "hand",
+  "source_sha256": "c631f9b048cf8a2b3f5be6c23b1034441a961540a41f1226b74ad9afd518f2d2",
+  "entry": [
+    {
+      "action": "say",
+      "text": "새 회원이 받은 번호를 두 엔진에서 받아 오는 문제예요.",
+      "target": "text:새 회원이 받은 번호를 두 엔진 모두에서 출력해야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "MySQL은 오류, PostgreSQL은 받은 번호 없음이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "두 엔진 모두 번호를 요청하지 않아서예요.",
+      "target": "text:JDBC는 생성 키(getGeneratedKeys)를 미리 요청한 INSERT에서만 돌려줘요."
+    },
+    {
+      "action": "say",
+      "text": "드라이버마다 반응만 달랐던 거예요.",
+      "target": "code:p.getGeneratedKeys()"
+    },
+    {
+      "action": "patch_code",
+      "before": "\"INSERT INTO member(name) VALUES (?)\")) {",
+      "after": "// 생성 키를 돌려 달라고 미리 말해 둬요.\n                \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {",
+      "say": "INSERT를 준비할 때 생성 키를 요청해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 두 엔진 모두 park 번호 4가 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "바로 뒤 가입자의 번호 5가 아니라 내 번호예요.",
+      "target": "code:INSERT INTO member(name) VALUES ('다음 회원')"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 생성 키 열 이름은 엔진마다 달라요. 첫 열로 읽어요.",
+      "target": "code:keys.getLong(1)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

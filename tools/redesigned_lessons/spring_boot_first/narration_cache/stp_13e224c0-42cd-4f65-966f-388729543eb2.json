@@ -1,0 +1,65 @@
+{
+  "by": "hand",
+  "source_sha256": "5f47292386843f24fbeffb967a809c87e9f976dac971032d6012ff994a429b90",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 하나를 JSON 본문으로 보내는 문제예요.",
+      "target": "text:메모를 JSON으로 응답하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "action": "say",
+      "text": "Content-Type이 text/plain이고, 본문은 장보기 글자뿐이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "반환 타입이 String이라 글자로 보내요.",
+      "target": "code:ResponseEntity<String> memo"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 제목 글자만 본문에 담아요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<String> memo(@PathVariable int id) {",
+      "after": "    // 객체를 돌려주면 스프링이 JSON으로 바꾸고 Content-Type을 application/json으로 정해요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<MemoResponse> memo(@PathVariable int id) {",
+      "say": "반환 타입을 MemoResponse로 바꿔요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        return ResponseEntity.ok(title);",
+      "after": "        // 제목을 MemoResponse에 담아 돌려줘요. 본문은 {\"title\":\"장보기\"} 모양이 돼요.\n        return ResponseEntity.ok(new MemoResponse(title));",
+      "say": "제목을 MemoResponse에 담아 돌려줘요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        64,
+        64
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 application/json이에요. 본문엔 title 키가 있고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "구성요소 이름 title이 그대로 JSON 키가 됐어요.",
+      "target": "text:레코드의 구성요소 이름이 JSON의 키가 돼요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. JSON 모양 글자를 이어 붙이기 쉬워요. 그러면 Content-Type은 text/plain이에요.",
+      "target": "code:new MemoResponse(title)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

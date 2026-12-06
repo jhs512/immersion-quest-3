@@ -1,0 +1,77 @@
+{
+  "by": "hand",
+  "source_sha256": "628cbacc66802586a942b6e566e0b7d8b3bffc5d53de38efc651c2e6f4ea85e5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "번호로 고른 메모를 JSON으로, 없으면 404로 답하는 도전이에요.",
+      "target": "text:번호로 고른 메모를 JSON으로, 없으면 404로 응답하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "action": "say",
+      "text": "1번도 9번도 500 Internal Server Error예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "주소는 {no}인데 매개변수는 id예요. 이름이 달라 값을 못 넣어요.",
+      "target": "code:@GetMapping(\"/memos/{no}\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳이 두 군데 있어요. 실행해서 출력부터 확인하세요.\n    @GetMapping(\"/memos/{no}\")",
+      "after": "    // 주소의 {id}와 매개변수 이름 id가 같아야 값이 들어와요.\n    @GetMapping(\"/memos/{id}\")",
+      "say": "주소의 변수 이름을 id로 맞춰요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    {
+      "action": "say",
+      "text": "1번은 JSON으로 왔어요. 그런데 9번이 200이고 title은 null이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "        String title = memos.get(id);\n        return ResponseEntity.ok(",
+      "after": "        String title = memos.get(id);\n        // 없는 번호면 본문 없이 404로 응답해요. 빈 제목을 200으로 보내지 않아요.\n        if (title == null) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(",
+      "say": "없는 번호는 404로 돌려보내요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    {
+      "action": "say",
+      "text": "1번은 JSON, 9번은 본문 없는 404예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "주소, 상태 코드, 본문 모양을 모두 맞췄어요.",
+      "target": "text:있는 번호는 200과 JSON, 없는 번호는 본문 없는 404여야 해요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 주소 이름만 고치면 9번이 여전히 200으로 나가요. null 제목을 담아서요.",
+      "target": "code:if (title == null)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

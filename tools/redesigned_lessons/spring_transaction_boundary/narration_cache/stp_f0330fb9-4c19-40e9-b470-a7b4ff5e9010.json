@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "dad7c85c2685877c20c504ac1027b79cd9f6c6874803ca1c411623fa689bd23a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "체크 예외로 멈출 때도 저장을 되돌리는 문제예요.",
+      "target": "text:체크 예외로 멈출 때도 되돌리세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "action": "say",
+      "text": "실패했다고 나왔는데, 장보기와 운동이 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "InvalidTitleException은 체크 예외예요. 기본 규칙은 커밋이에요.",
+      "target": "code:class InvalidTitleException extends Exception"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 체크 예외로 끝날 때 되돌릴지 적지 않았어요.\n    @Transactional\n",
+      "after": "    // 기본 규칙은 런타임 예외만 되돌려요. 이 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n",
+      "say": "rollbackFor에 이 예외를 적어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        77,
+        77
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 체크 예외로 멈춰도 메모가 남지 않았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이 표시는 모든 실패를 되돌리지 않아요. 규칙을 적어야 해요.",
+      "target": "text:rollbackFor로 되돌릴 예외를 더할 수 있어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. @Transactional은 모든 실패를 되돌리지 않아요. 체크 예외는 기본으로 커밋해요.",
+      "target": "code:rollbackFor = InvalidTitleException.class"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

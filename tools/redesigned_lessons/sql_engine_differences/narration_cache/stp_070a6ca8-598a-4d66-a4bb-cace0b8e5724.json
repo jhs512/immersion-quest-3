@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "32b0922032e1f83309b0e56bc51f45af7c9923b9518c8c8d0296ee576b426519",
+  "entry": [
+    {
+      "action": "say",
+      "text": "가입 번호와 중복 거절을 두 엔진에서 맞추는 도전이에요.",
+      "target": "text:두 엔진의 줄이 같아야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "MySQL은 오류이고, PostgreSQL도 첫 가입에서 멈췄어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "번호를 요청하지 않아 생성 키가 비어 있거든요.",
+      "target": "code:\"INSERT INTO member(name) VALUES (?)\")) {"
+    },
+    {
+      "action": "patch_code",
+      "before": "                    \"INSERT INTO member(name) VALUES (?)\")) {",
+      "after": "                    // 생성 키를 돌려 달라고 미리 말해 둬요.\n                    \"INSERT INTO member(name) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {",
+      "say": "생성 키를 요청해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "PostgreSQL은 맞았는데 MySQL은 오류 23000이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "                if (\"23505\".equals(e.getSQLState())) {",
+      "after": "                // 23은 두 엔진이 함께 쓰는 「제약 위반」 분류예요.\n                if (e.getSQLState().startsWith(\"23\")) {",
+      "say": "제약 위반을 분류 23으로 묶어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "두 엔진 모두 park 1번, lee 2번, 거절, kim 4번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 거절된 가입도 번호 하나를 써 버려요.",
+      "target": "text:거절된 INSERT도 자동 번호를 하나 써요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

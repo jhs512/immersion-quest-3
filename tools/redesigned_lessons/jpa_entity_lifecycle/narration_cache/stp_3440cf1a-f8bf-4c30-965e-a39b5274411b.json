@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "3fc68544ebd3a1ffbfa36c534b903a0aaaca592ff7fb9ff45f5c4c317cae1b11",
+  "entry": [
+    {
+      "action": "say",
+      "text": "트랜잭션 밖에서 고친 메모를 DB에 반영하는 문제예요.",
+      "target": "text:트랜잭션 밖에서 고친 메모를 save로 넘기세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    {
+      "action": "say",
+      "text": "쿼리는 0번이에요. DB의 제목도 그대로고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "새 트랜잭션은 edited를 모르니 비교할 것도 없죠.",
+      "target": "code:Memo edited"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 밖에서 바꾼 객체를 이 트랜잭션에 넘기지 않았어요.\n",
+      "after": "                // 트랜잭션이 모르는 객체를 save로 넘기면, DB의 행을 읽어 와 값을 합쳐요(merge).\n                memos.save(edited);\n",
+      "say": "edited를 save로 넘겨요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        91,
+        91
+      ]
+    },
+    {
+      "action": "say",
+      "text": "SELECT로 행을 읽고, 커밋 때 UPDATE가 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "읽어 온 행에 넘긴 값을 합친 거예요. 이게 merge예요.",
+      "target": "text:이런 객체를 save로 넘기면 DB의 행을 읽어 와 넘긴 값을 합쳐요(merge)."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. save가 돌려준 객체가 관리되는 객체예요. 넘긴 객체를 더 바꿔도 반영되지 않아요.",
+      "target": "code:memos.save(edited);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

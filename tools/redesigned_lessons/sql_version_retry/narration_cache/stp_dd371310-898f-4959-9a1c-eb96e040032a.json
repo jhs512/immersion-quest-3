@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "4add0cda0a8c3987c3b0eaf020366a364a1b346e4bed3e12dd3b867724f1b8ea",
+  "entry": [
+    {
+      "action": "say",
+      "text": "충돌한 B가 다시 시도해서 성공하게 하는 문제예요.",
+      "target": "text:B의 항목도 A의 항목 뒤에 남아야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "B는 세 번 시도하고 포기했어요. 메모엔 빵이 없어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "세 번 모두 처음 읽은 옛 버전을 보냈거든요.",
+      "target": "code:rows = save(b, seenByB, in[1]);"
+    },
+    {
+      "action": "patch_code",
+      "before": "                rows = save(b, seenByB, in[1]);\n",
+      "after": "                rows = save(b, seenByB, in[1]);\n                // 충돌했으면 최신 메모와 버전을 다시 읽어, 그 위에 다시 붙여요.\n                if (rows == 0) seenByB = read(b);\n",
+      "say": "충돌했으면 최신 메모를 다시 읽어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "두 번째 시도에 저장됐고, 우유 뒤에 빵이 붙었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 처음부터 다시 읽으면 충돌 자체가 안 보여요.",
+      "target": "code:if (rows == 0) seenByB = read(b);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,524 @@
+{
+  "description": "여러 저장을 @Transactional로 묶어 실패하면 되돌려요. 같은 클래스 안 호출과 체크 예외처럼 되돌리지 않는 경우를 직접 찾고, @Version으로 덮어쓰기를 충돌로 바꿔 다시 시도해요.",
+  "tasks": [
+    {
+      "id": "stp_7cc1115b-0979-4d79-a444-84dd4e85b2bf",
+      "title": "빈 제목에서 멈추면 앞의 저장도 남지 않게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\naddAll은 제목을 하나씩 저장해요. 셋째 줄이 빈 제목이라 예외로 멈춰요. 그런데 앞의 두 메모는 DB에 남아요.\n\n**알아두세요**\n\n@Transactional을 붙인 메서드는 시작할 때 트랜잭션을 열고, 정상으로 끝나면 커밋해요. 런타임 예외로 끝나면 되돌려요(롤백). 스프링은 이 일을 하려고 서비스를 대리 객체(프록시)로 감싸서 건네요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 서비스의 클래스 이름과 남은 메모를 확인하세요.\n2. `addAll` 메서드 위에 `@Transactional`을 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    // 고칠 곳: 여러 번의 저장을 트랜잭션 하나로 묶는 표시가 없어요.\n    public void addAll(List<String> titles) {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new IllegalArgumentException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.addAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    // 이 메서드 전체가 트랜잭션 하나예요. 런타임 예외로 끝나면 앞의 저장까지 되돌려요.\n    @Transactional\n    public void addAll(List<String> titles) {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new IllegalArgumentException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.addAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동\n\n독서",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: []"
+        },
+        {
+          "input": "장보기\n운동",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n저장 성공\n남은 메모: [장보기, 운동]"
+        },
+        {
+          "input": "독서\n\n산책",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: []"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "빈 제목에서 멈출 때 앞의 저장도 남기지 않는 문제예요.",
+          "target": "text:빈 제목에서 멈추면 앞의 저장도 남지 않게 하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            69,
+            69
+          ]
+        },
+        {
+          "action": "say",
+          "text": "실패했는데 장보기와 운동이 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "저장마다 따로 커밋됐거든요. 묶는 표시가 없어요.",
+          "target": "code:public void addAll"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 여러 번의 저장을 트랜잭션 하나로 묶는 표시가 없어요.\n",
+          "after": "    // 이 메서드 전체가 트랜잭션 하나예요. 런타임 예외로 끝나면 앞의 저장까지 되돌려요.\n    @Transactional\n",
+          "say": "addAll 위에 @Transactional을 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            70,
+            70
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 남은 메모가 빈 목록이에요. 앞의 저장까지 되돌렸어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서비스 이름 뒤엔 SpringCGLIB가 붙었어요. 스프링이 감싼 프록시예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 아무 메서드에나 붙이면 되는 게 아니에요. 스프링이 건넨 빈의 메서드여야 해요.",
+          "target": "code:@Transactional"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_4f0ab348-3e6d-46a1-afad-e7f8baf04b9a",
+      "title": "바깥에서 부르는 메서드에 트랜잭션을 거세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이번엔 Main이 importAll을 불러요. importAll은 같은 클래스의 addAll을 불러요. addAll에는 @Transactional이 있어요.\n\n서비스는 프록시인데, 빈 제목에서 멈춘 뒤 앞의 메모가 남아요.\n\n**알아두세요**\n\n프록시는 바깥에서 들어오는 호출만 가로채요. importAll 안의 addAll(titles)는 this.addAll이라서 프록시를 거치지 않아요. 그래서 addAll의 표시는 이 호출에서 쓰이지 않아요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 서비스의 클래스 이름과 남은 메모를 확인하세요.\n2. `importAll` 메서드 위에 `@Transactional`을 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 바깥(Main)에서 부르는 메서드예요. 몇 줄을 받았는지 알리고 addAll에 맡겨요.\n    // 고칠 곳: 트랜잭션 표시는 addAll에만 있어요.\n    public void importAll(List<String> titles) {\n        System.out.println(\"가져오기: \" + titles.size() + \"줄\");\n        addAll(titles);\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    @Transactional\n    public void addAll(List<String> titles) {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new IllegalArgumentException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.importAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 바깥(Main)에서 부르는 메서드예요. 몇 줄을 받았는지 알리고 addAll에 맡겨요.\n    // 바깥에서 들어오는 이 메서드에 붙여야 스프링의 대리 객체(프록시)가 트랜잭션을 열어요.\n    @Transactional\n    public void importAll(List<String> titles) {\n        System.out.println(\"가져오기: \" + titles.size() + \"줄\");\n        addAll(titles);\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    @Transactional\n    public void addAll(List<String> titles) {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new IllegalArgumentException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.importAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동\n\n독서",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 4줄\n실패: 빈 제목이 있어요\n남은 메모: []"
+        },
+        {
+          "input": "장보기\n운동",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 2줄\n저장 성공\n남은 메모: [장보기, 운동]"
+        },
+        {
+          "input": "독서\n\n산책",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 3줄\n실패: 빈 제목이 있어요\n남은 메모: []"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "바깥에서 부르는 메서드에 트랜잭션을 거는 문제예요.",
+          "target": "text:바깥에서 부르는 메서드에 트랜잭션을 거세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            76,
+            76
+          ]
+        },
+        {
+          "action": "say",
+          "text": "서비스는 프록시인데, 장보기와 운동이 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "addAll은 importAll 안에서 불렸어요. 프록시를 거치지 않았죠.",
+          "target": "code:addAll(titles);"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 트랜잭션 표시는 addAll에만 있어요.\n",
+          "after": "    // 바깥에서 들어오는 이 메서드에 붙여야 스프링의 대리 객체(프록시)가 트랜잭션을 열어요.\n    @Transactional\n",
+          "say": "importAll 위에 @Transactional을 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            77,
+            77
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 아무 메모도 남지 않았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "Main에서 들어온 importAll 호출을 프록시가 가로챘어요.",
+          "target": "text:프록시는 바깥에서 들어오는 호출만 가로채요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 같은 클래스 안에서 부르면 프록시를 거치지 않아요. 그래서 표시가 있어도 무시돼요.",
+          "target": "code:addAll(titles);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_f0330fb9-4c19-40e9-b470-a7b4ff5e9010",
+      "title": "체크 예외로 멈출 때도 되돌리세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이번엔 빈 제목을 체크 예외 InvalidTitleException으로 알려요. addAll에는 @Transactional이 있고, Main이 직접 불러요.\n\n그런데 빈 제목에서 멈춘 뒤 앞의 메모가 남아요.\n\n**알아두세요**\n\n@Transactional의 기본 규칙은 런타임 예외(RuntimeException)와 Error에서만 되돌려요. Exception을 상속한 체크 예외로 끝나면 커밋해요. rollbackFor로 되돌릴 예외를 더할 수 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 실패 메시지와 남은 메모를 확인하세요.\n2. `@Transactional`을 `@Transactional(rollbackFor = InvalidTitleException.class)`로 바꾸세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 저장 규칙을 어긴 입력을 알리는 체크 예외예요. 부르는 쪽이 반드시 처리해야 해요.\nclass InvalidTitleException extends Exception {\n    InvalidTitleException(String message) {\n        super(message);\n    }\n}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    // 고칠 곳: 체크 예외로 끝날 때 되돌릴지 적지 않았어요.\n    @Transactional\n    public void addAll(List<String> titles) throws InvalidTitleException {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new InvalidTitleException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.addAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 저장 규칙을 어긴 입력을 알리는 체크 예외예요. 부르는 쪽이 반드시 처리해야 해요.\nclass InvalidTitleException extends Exception {\n    InvalidTitleException(String message) {\n        super(message);\n    }\n}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    // 기본 규칙은 런타임 예외만 되돌려요. 이 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n    public void addAll(List<String> titles) throws InvalidTitleException {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new InvalidTitleException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.addAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동\n\n독서",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: []"
+        },
+        {
+          "input": "장보기\n운동",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n저장 성공\n남은 메모: [장보기, 운동]"
+        },
+        {
+          "input": "독서\n\n산책",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n실패: 빈 제목이 있어요\n남은 메모: []"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "체크 예외로 멈출 때도 저장을 되돌리는 문제예요.",
+          "target": "text:체크 예외로 멈출 때도 되돌리세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            77,
+            77
+          ]
+        },
+        {
+          "action": "say",
+          "text": "실패했다고 나왔는데, 장보기와 운동이 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "InvalidTitleException은 체크 예외예요. 기본 규칙은 커밋이에요.",
+          "target": "code:class InvalidTitleException extends Exception"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 체크 예외로 끝날 때 되돌릴지 적지 않았어요.\n    @Transactional\n",
+          "after": "    // 기본 규칙은 런타임 예외만 되돌려요. 이 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n",
+          "say": "rollbackFor에 이 예외를 적어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            77,
+            77
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 체크 예외로 멈춰도 메모가 남지 않았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "이 표시는 모든 실패를 되돌리지 않아요. 규칙을 적어야 해요.",
+          "target": "text:rollbackFor로 되돌릴 예외를 더할 수 있어요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. @Transactional은 모든 실패를 되돌리지 않아요. 체크 예외는 기본으로 커밋해요.",
+          "target": "code:rollbackFor = InvalidTitleException.class"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_41f15199-d966-4575-908d-0364e37f2f51",
+      "title": "B의 덮어쓰기를 충돌로 알리세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nA와 B가 각자 좋아요를 눌렀으니 2개여야 해요. 그런데 1개만 남고, 둘 다 「저장」이라고 나와요.\n\n**알아두세요**\n\n@Version을 붙인 필드는 JPA가 관리해요. 저장할 때마다 1씩 올리고, UPDATE의 where에 「and version=읽었던 버전」을 붙여요. 바뀐 행이 없으면 ObjectOptimisticLockingFailureException을 던져요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 좋아요 수와 버전을 확인하세요.\n2. `Long version;` 위에 `@Version`을 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. UPDATE의 where 조건을 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Version;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.orm.ObjectOptimisticLockingFailureException;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이에요. 좋아요 수와 버전 열이 있어요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n    int likes;\n\n    // 고칠 곳: 이 열을 버전으로 쓰라는 표시가 없어요. 지금은 아무도 값을 올리지 않아요.\n    Long version;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            Long id = memos.save(new Memo(new Scanner(System.in).nextLine())).id;\n            // 두 사람이 같은 메모를 각자 읽어 가요. 둘 다 좋아요 0개를 봤어요.\n            Memo seenByA = memos.findById(id).orElseThrow();\n            Memo seenByB = memos.findById(id).orElseThrow();\n            Sql.watch();\n            // A가 먼저 좋아요를 누르고 저장해요.\n            seenByA.likes++;\n            memos.save(seenByA);\n            System.out.println(\"A 저장\");\n            // B는 자기가 읽은 좋아요 0개에 1을 더해 저장해요.\n            seenByB.likes++;\n            try {\n                memos.save(seenByB);\n                System.out.println(\"B 저장\");\n            } catch (ObjectOptimisticLockingFailureException e) {\n                System.out.println(\"B 충돌: 그사이 다른 사람이 먼저 저장했어요\");\n            }\n            Sql.done();\n            Memo last = memos.findById(id).orElseThrow();\n            System.out.println(\"좋아요 \" + last.likes + \"개, 버전 \" + last.version);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Version;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.orm.ObjectOptimisticLockingFailureException;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이에요. 좋아요 수와 버전 열이 있어요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n    int likes;\n\n    // 저장할 때마다 JPA가 1씩 올리고, UPDATE의 where에 읽었던 버전을 붙여요.\n    @Version\n    Long version;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            Long id = memos.save(new Memo(new Scanner(System.in).nextLine())).id;\n            // 두 사람이 같은 메모를 각자 읽어 가요. 둘 다 좋아요 0개를 봤어요.\n            Memo seenByA = memos.findById(id).orElseThrow();\n            Memo seenByB = memos.findById(id).orElseThrow();\n            Sql.watch();\n            // A가 먼저 좋아요를 누르고 저장해요.\n            seenByA.likes++;\n            memos.save(seenByA);\n            System.out.println(\"A 저장\");\n            // B는 자기가 읽은 좋아요 0개에 1을 더해 저장해요.\n            seenByB.likes++;\n            try {\n                memos.save(seenByB);\n                System.out.println(\"B 저장\");\n            } catch (ObjectOptimisticLockingFailureException e) {\n                System.out.println(\"B 충돌: 그사이 다른 사람이 먼저 저장했어요\");\n            }\n            Sql.done();\n            Memo last = memos.findById(id).orElseThrow();\n            System.out.println(\"좋아요 \" + last.likes + \"개, 버전 \" + last.version);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기",
+          "expected": "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 그사이 다른 사람이 먼저 저장했어요\n쿼리 3번\n좋아요 1개, 버전 1"
+        },
+        {
+          "input": "운동",
+          "expected": "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 그사이 다른 사람이 먼저 저장했어요\n쿼리 3번\n좋아요 1개, 버전 1"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "B의 덮어쓰기를 충돌로 알리는 문제예요.",
+          "target": "text:B의 덮어쓰기를 충돌로 알리세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            97,
+            97
+          ]
+        },
+        {
+          "action": "say",
+          "text": "A도 B도 저장인데, 좋아요는 1개예요. 버전은 null이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "B는 자기가 본 0에 1을 더해 저장했어요. A의 몫이 사라졌죠.",
+          "target": "code:seenByB.likes++;"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 이 열을 버전으로 쓰라는 표시가 없어요. 지금은 아무도 값을 올리지 않아요.\n",
+          "after": "    // 저장할 때마다 JPA가 1씩 올리고, UPDATE의 where에 읽었던 버전을 붙여요.\n    @Version\n",
+          "say": "version 필드에 @Version을 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            98,
+            98
+          ]
+        },
+        {
+          "action": "say",
+          "text": "UPDATE 끝에 and version=?이 붙었어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "B는 충돌로 거절됐고, 좋아요 1개에 버전 1이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 버전 열을 두기만 하면 아무 일도 안 해요. @Version이 있어야 조건을 붙여요.",
+          "target": "code:@Version"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_5034d60d-fc1e-44b4-b93d-74f5248dd240",
+      "title": "충돌하면 다시 읽어 B의 좋아요도 남기세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이제 B의 덮어쓰기는 충돌로 들켜요. 그런데 B의 좋아요는 버려져서 1개예요. 두 사람 몫인 2개가 남아야 해요.\n\n**알아두세요**\n\n충돌은 「내가 읽은 뒤 누가 먼저 고쳤다」는 뜻이에요. 지금 DB의 행을 다시 읽으면 새 좋아요 수와 새 버전을 받아요. 거기에 변경을 다시 적용해 저장해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 좋아요 수와 버전을 확인하세요.\n2. `catch` 안의 `// 고칠 곳` 줄 아래에 메모를 다시 읽고 좋아요를 더해 저장하는 세 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Version;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.orm.ObjectOptimisticLockingFailureException;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이에요. 좋아요 수와 버전 열이 있어요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n    int likes;\n\n    // 저장할 때마다 JPA가 1씩 올리고, UPDATE의 where에 읽었던 버전을 붙여요.\n    @Version\n    Long version;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            Long id = memos.save(new Memo(new Scanner(System.in).nextLine())).id;\n            // 두 사람이 같은 메모를 각자 읽어 가요. 둘 다 좋아요 0개를 봤어요.\n            Memo seenByA = memos.findById(id).orElseThrow();\n            Memo seenByB = memos.findById(id).orElseThrow();\n            Sql.watch();\n            // A가 먼저 좋아요를 누르고 저장해요.\n            seenByA.likes++;\n            memos.save(seenByA);\n            System.out.println(\"A 저장\");\n            // B는 자기가 읽은 좋아요 0개에 1을 더해 저장해요.\n            seenByB.likes++;\n            try {\n                memos.save(seenByB);\n                System.out.println(\"B 저장\");\n            } catch (ObjectOptimisticLockingFailureException e) {\n                System.out.println(\"B 충돌: 다시 읽어서 해요\");\n                // 고칠 곳: 충돌을 알리기만 해요. B의 좋아요는 버려져요.\n            }\n            Sql.done();\n            Memo last = memos.findById(id).orElseThrow();\n            System.out.println(\"좋아요 \" + last.likes + \"개, 버전 \" + last.version);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Version;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.orm.ObjectOptimisticLockingFailureException;\nimport org.hibernate.resource.jdbc.spi.StatementInspector;\nimport org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모 한 건이에요. 좋아요 수와 버전 열이 있어요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n    int likes;\n\n    // 저장할 때마다 JPA가 1씩 올리고, UPDATE의 where에 읽었던 버전을 붙여요.\n    @Version\n    Long version;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            Long id = memos.save(new Memo(new Scanner(System.in).nextLine())).id;\n            // 두 사람이 같은 메모를 각자 읽어 가요. 둘 다 좋아요 0개를 봤어요.\n            Memo seenByA = memos.findById(id).orElseThrow();\n            Memo seenByB = memos.findById(id).orElseThrow();\n            Sql.watch();\n            // A가 먼저 좋아요를 누르고 저장해요.\n            seenByA.likes++;\n            memos.save(seenByA);\n            System.out.println(\"A 저장\");\n            // B는 자기가 읽은 좋아요 0개에 1을 더해 저장해요.\n            seenByB.likes++;\n            try {\n                memos.save(seenByB);\n                System.out.println(\"B 저장\");\n            } catch (ObjectOptimisticLockingFailureException e) {\n                System.out.println(\"B 충돌: 다시 읽어서 해요\");\n                // 지금 DB의 메모를 다시 읽어 그 값에 좋아요를 더해요. 버전도 새로 읽어요.\n                Memo fresh = memos.findById(id).orElseThrow();\n                fresh.likes++;\n                memos.save(fresh);\n            }\n            Sql.done();\n            Memo last = memos.findById(id).orElseThrow();\n            System.out.println(\"좋아요 \" + last.likes + \"개, 버전 \" + last.version);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// Sql.watch()부터 Sql.done()까지 DB로 나가는 SQL을 한 줄씩 보여 주고, 끝에 쿼리 수를 출력해요.\n@Configuration\nclass SqlLog {\n    @Bean\n    HibernatePropertiesCustomizer showSql() {\n        return properties -> properties.put(\"hibernate.session_factory.statement_inspector\", new Sql());\n    }\n}\n\nclass Sql implements StatementInspector {\n    private static boolean watching;\n    private static int count;\n\n    static void watch() {\n        watching = true;\n        count = 0;\n    }\n\n    static void done() {\n        watching = false;\n        System.out.println(\"쿼리 \" + count + \"번\");\n    }\n\n    @Override\n    public String inspect(String sql) {\n        if (watching) {\n            count++;\n            // IN 목록의 물음표 개수는 배치 크기마다 달라서 줄여 보여 줘요.\n            System.out.println(\"  SQL \" + sql.replaceAll(\"\\\\(\\\\?(,\\\\?)+\\\\)\", \"(?, …)\"));\n        }\n        return sql;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기",
+          "expected": "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 다시 읽어서 해요\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\n쿼리 6번\n좋아요 2개, 버전 2"
+        },
+        {
+          "input": "운동",
+          "expected": "  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\nA 저장\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\nB 충돌: 다시 읽어서 해요\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL select m1_0.id,m1_0.likes,m1_0.title,m1_0.version from memo m1_0 where m1_0.id=?\n  SQL update memo set likes=?,title=?,version=? where id=? and version=?\n쿼리 6번\n좋아요 2개, 버전 2"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "충돌한 뒤 다시 읽어서 B의 좋아요도 남기는 문제예요.",
+          "target": "text:충돌하면 다시 읽어 B의 좋아요도 남기세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            99,
+            99
+          ]
+        },
+        {
+          "action": "say",
+          "text": "B는 충돌을 알렸지만, 좋아요는 1개에 버전 1이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "B의 좋아요가 그냥 버려졌어요.",
+          "target": "code:System.out.println(\"B 충돌: 다시 읽어서 해요\");"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 충돌을 알리기만 해요. B의 좋아요는 버려져요.\n",
+          "after": "                // 지금 DB의 메모를 다시 읽어 그 값에 좋아요를 더해요. 버전도 새로 읽어요.\n                Memo fresh = memos.findById(id).orElseThrow();\n                fresh.likes++;\n                memos.save(fresh);\n",
+          "say": "지금의 메모를 다시 읽어 좋아요를 더해 저장해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            102,
+            102
+          ]
+        },
+        {
+          "action": "say",
+          "text": "충돌 뒤에 다시 읽고 저장해서 UPDATE가 한 번 더 나갔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "좋아요 2개, 버전 2예요. 두 사람 몫이 모두 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 충돌한 seenByB를 그대로 다시 저장하면 또 충돌해요. 버전이 낡았거든요.",
+          "target": "code:Memo fresh = memos.findById(id).orElseThrow();"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    },
+    {
+      "id": "stp_dcbd1f8f-94fb-4998-a8f6-b51f71646280",
+      "title": "실패한 가져오기가 메모를 하나도 남기지 않게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nimportAll이 addAll을 부르고, addAll은 빈 제목을 체크 예외로 알려요. addAll에만 @Transactional이 있어요.\n\n빈 제목이 있으면 남은 메모가 없고, 모두 정상이면 모두 남아야 해요.\n\n**알아두세요**\n\n고칠 곳은 한 줄이지만 두 가지를 함께 맞춰야 해요. 앞 단원의 두 스텝에서 한 것을 함께 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 남은 메모를 확인하세요.\n2. `importAll` 위에 체크 예외도 되돌리는 `@Transactional`을 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 저장 규칙을 어긴 입력을 알리는 체크 예외예요. 부르는 쪽이 반드시 처리해야 해요.\nclass InvalidTitleException extends Exception {\n    InvalidTitleException(String message) {\n        super(message);\n    }\n}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 바깥(Main)에서 부르는 메서드예요. 몇 줄을 받았는지 알리고 addAll에 맡겨요.\n    // 고칠 곳이 있어요. 실행해서 남은 메모부터 확인하세요.\n    public void importAll(List<String> titles) throws InvalidTitleException {\n        System.out.println(\"가져오기: \" + titles.size() + \"줄\");\n        addAll(titles);\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    @Transactional\n    public void addAll(List<String> titles) throws InvalidTitleException {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new InvalidTitleException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.importAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "solution": "package app;\n\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 메모 한 건이 memo 테이블의 한 행이에요.\n@Entity\nclass Memo {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    Long id;\n    String title;\n\n    protected Memo() {}\n\n    Memo(String title) {\n        this.title = title;\n    }\n}\n\ninterface MemoRepository extends JpaRepository<Memo, Long> {}\n\n// 저장 규칙을 어긴 입력을 알리는 체크 예외예요. 부르는 쪽이 반드시 처리해야 해요.\nclass InvalidTitleException extends Exception {\n    InvalidTitleException(String message) {\n        super(message);\n    }\n}\n\n// 메모 여러 개를 한 번에 저장하는 서비스예요. 스프링이 만들어서 Main에 건네요.\n@Service\nclass MemoService {\n    private final MemoRepository memos;\n\n    MemoService(MemoRepository memos) {\n        this.memos = memos;\n    }\n\n    // 바깥(Main)에서 부르는 메서드예요. 몇 줄을 받았는지 알리고 addAll에 맡겨요.\n    // 바깥에서 들어오는 메서드에 붙이고, 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n    public void importAll(List<String> titles) throws InvalidTitleException {\n        System.out.println(\"가져오기: \" + titles.size() + \"줄\");\n        addAll(titles);\n    }\n\n    // 제목을 차례로 저장해요. 빈 제목을 만나면 예외로 멈춰요.\n    @Transactional\n    public void addAll(List<String> titles) throws InvalidTitleException {\n        for (String title : titles) {\n            if (title.isBlank()) {\n                throw new InvalidTitleException(\"빈 제목이 있어요\");\n            }\n            memos.save(new Memo(title));\n        }\n    }\n}\n\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            MemoRepository memos = context.getBean(MemoRepository.class);\n            MemoService service = context.getBean(MemoService.class);\n            // 서비스 객체의 실제 클래스 이름이에요. 스프링이 감싼 객체인지 볼 수 있어요.\n            System.out.println(\"서비스: \" + service.getClass().getSimpleName());\n            try {\n                service.importAll(readLines());\n                System.out.println(\"저장 성공\");\n            } catch (Exception e) {\n                System.out.println(\"실패: \" + e.getMessage());\n            }\n            // 예외가 난 뒤 DB에 남은 메모를 다시 읽어요.\n            System.out.println(\"남은 메모: \" + memos.findAll().stream().map(memo -> memo.title).toList());\n        }\n    }\n\n    // 준비 코드예요. 입력의 모든 줄을 제목 목록으로 읽어요. 빈 줄은 빈 제목이에요.\n    static List<String> readLines() {\n        List<String> lines = new ArrayList<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            lines.add(in.nextLine());\n        }\n        return lines;\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기\n운동\n\n독서",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 4줄\n실패: 빈 제목이 있어요\n남은 메모: []"
+        },
+        {
+          "input": "장보기\n운동",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 2줄\n저장 성공\n남은 메모: [장보기, 운동]"
+        },
+        {
+          "input": "독서\n\n산책",
+          "expected": "서비스: MemoService$$SpringCGLIB$$0\n가져오기: 3줄\n실패: 빈 제목이 있어요\n남은 메모: []"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "실패한 가져오기가 메모를 하나도 남기지 않게 하는 도전이에요.",
+          "target": "text:실패한 가져오기가 메모를 하나도 남기지 않게 하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            83,
+            83
+          ]
+        },
+        {
+          "action": "say",
+          "text": "빈 제목에서 실패했는데 장보기와 운동이 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "표시는 addAll에만 있어요. importAll 안에서 불렸죠.",
+          "target": "code:addAll(titles);"
+        },
+        {
+          "action": "say",
+          "text": "게다가 예외가 체크 예외라, 표시가 걸려도 기본은 커밋이에요.",
+          "target": "code:class InvalidTitleException extends Exception"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳이 있어요. 실행해서 남은 메모부터 확인하세요.\n",
+          "after": "    // 바깥에서 들어오는 메서드에 붙이고, 체크 예외도 되돌리라고 적어요.\n    @Transactional(rollbackFor = InvalidTitleException.class)\n",
+          "say": "importAll에 rollbackFor를 적은 @Transactional을 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            84,
+            84
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 남은 메모가 빈 목록이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 한 가지만 고치면 메모가 남아요. 들어오는 자리와 예외 종류를 함께 보세요.",
+          "target": "code:@Transactional(rollbackFor = InvalidTitleException.class)"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-jpa"
+      ]
+    }
+  ],
+  "presentation": {
+    "objectives": [
+      "@Transactional이 붙은 빈 메서드가 런타임 예외로 끝나면 앞의 저장까지 되돌리는 것을 남은 행으로 확인해요.",
+      "같은 클래스 안의 호출과 체크 예외처럼 @Transactional이 되돌리지 않는 경우를 실행으로 찾아 고쳐요.",
+      "@Version으로 덮어쓰기를 충돌로 바꾸고, 충돌하면 다시 읽어 재시도해 좋아요 수와 버전 값을 맞춰요."
+    ],
+    "chapters": {
+      "chp_d1a112ca-fb43-495c-b632-1ee71bb2ccf4": [
+        "@Transactional이 되돌리는 경우와 되돌리지 않는 경우를 남은 행으로 구별해요."
+      ],
+      "chp_8d91f3a8-b7d4-460a-b053-f613323a29ce": [
+        "두 사람이 같은 메모를 고칠 때 @Version으로 덮어쓰기를 충돌로 바꾸고, 다시 읽어 재시도해요."
+      ],
+      "chp_050e5d4a-c456-4844-8638-11d420aad669": [
+        "프록시 경계와 롤백 규칙을 한 메서드에서 함께 맞춰요."
+      ]
+    },
+    "units": {
+      "unt_11dc3924-e220-4077-a7dd-6c1675a9cad6": {
+        "objectives": [
+          "@Transactional을 붙인 서비스 메서드가 런타임 예외로 끝나면 앞의 저장이 되돌려지고, 서비스가 프록시로 바뀌는 것을 확인해요.",
+          "같은 클래스 안 호출과 체크 예외에서는 표시가 있어도 커밋되는 것을 보고 고쳐요."
+        ],
+        "premise": "입력 한 줄이 메모 제목 하나이고, 빈 줄은 빈 제목이에요. 서비스는 제목을 차례로 저장하다가 빈 제목에서 예외로 멈춰요. Main은 서비스의 클래스 이름과, 예외 뒤에 DB에 남은 메모를 출력해요."
+      },
+      "unt_87523a6c-b1e3-4476-89dc-50a55071b519": {
+        "objectives": [
+          "@Version이 UPDATE에 버전 조건을 붙여, 낡은 버전으로 저장한 쪽을 충돌로 알리는 것을 확인해요.",
+          "충돌하면 다시 읽은 메모에 변경을 다시 적용해 두 사람의 좋아요를 모두 남겨요."
+        ],
+        "premise": "두 사람 A와 B가 같은 메모를 각자 읽어 가요. 둘 다 좋아요 0개를 봤어요. A가 먼저 좋아요를 누르고 저장한 뒤 B가 저장해요. 이 순서는 준비 코드가 정해 두었어요. 입력은 메모 제목이에요."
+      },
+      "unt_115be2a6-f6a4-4cb6-8169-d12dce38c44d": {
+        "objectives": [
+          "바깥에서 들어오는 메서드와 체크 예외 규칙을 함께 고쳐, 실패한 가져오기가 아무것도 남기지 않게 해요."
+        ],
+        "premise": "앞 단원처럼 입력 한 줄이 제목 하나이고 빈 줄은 빈 제목이에요. Main은 importAll을 부르고, 빈 제목은 체크 예외로 알려요."
+      }
+    },
+    "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "54f2b638ca5930a1d8c3a561e30cc6276c058d76245ad2435c894c42624c6136",
+  "entry": [
+    {
+      "action": "say",
+      "text": "직렬화 실패한 구매를 다시 시도하게 하는 문제예요.",
+      "target": "text:B의 구매는 다시 시도해서 성공해야 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "B는 첫 시도에서 40001로 실패했고, 재고는 4예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "B가 읽은 뒤 A가 같은 행을 고쳐 확정했거든요.",
+      "target": "text:이때 B가 그 행을 바꾸면 PostgreSQL은 40001(직렬화 실패)로 거절해요."
+    },
+    {
+      "action": "patch_code",
+      "before": "                b.rollback();\n",
+      "after": "                b.rollback();\n                // 40001(직렬화 실패)만 다시 시도해요. 다른 오류는 다시 해도 같아요.\n                if (\"40001\".equals(e.getSQLState())) continue;\n",
+      "say": "되돌린 뒤 40001이면 다음 시도로 넘어가요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "두 번째 시도에서 재고 4를 보고 성공했어요. 남은 재고는 2예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 모든 오류를 다시 시도하면 재고 부족도 세 번 반복해요.",
+      "target": "code:if (\"40001\".equals(e.getSQLState())) continue;"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

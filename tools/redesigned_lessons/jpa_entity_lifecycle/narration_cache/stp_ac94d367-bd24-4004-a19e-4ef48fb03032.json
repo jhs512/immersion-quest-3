@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "84123a36a099696942e4e7562b562bb0f396f8f5bcaff91e30142b44038ff8fd",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 클래스를 DB 테이블에 연결하는 문제예요.",
+      "target": "text:Memo 클래스를 memo 테이블에 연결하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        83,
+        83
+      ],
+      "expect_error": "Not a managed type"
+    },
+    {
+      "action": "say",
+      "text": "Not a managed type, 관리되는 타입이 아니래요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "Memo에는 @Id는 있지만 @Entity가 없거든요.",
+      "target": "code:class Memo {"
+    },
+    {
+      "action": "patch_code",
+      "before": "// 고칠 곳: 이 클래스가 테이블과 연결된 엔티티라는 표시가 없어요.\nclass Memo {",
+      "after": "// @Entity가 붙은 클래스를 JPA가 memo 테이블과 연결해요.\n@Entity\nclass Memo {",
+      "say": "클래스 위에 @Entity를 붙여요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        84,
+        84
+      ]
+    },
+    {
+      "action": "say",
+      "text": "메모마다 insert into memo가 하나씩 나갔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "번호는 DB가 매겨서 1번, 2번으로 채워졌죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. @Id만 있으면 엔티티라고 생각하기 쉬워요. @Entity가 없으면 JPA가 이 클래스를 몰라요.",
+      "target": "code:@Entity#2"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

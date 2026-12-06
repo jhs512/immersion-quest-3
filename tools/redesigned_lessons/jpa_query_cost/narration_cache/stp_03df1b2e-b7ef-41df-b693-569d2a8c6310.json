@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "e21c096bcba77ce5184dadedc094c9e58465221acf3037c3878404d80fd46e5c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "제목만 읽는데 나가는 작성자 SELECT를 없애는 문제예요.",
+      "target": "text:제목만 읽을 때 작성자 SELECT를 없애세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "action": "say",
+      "text": "메모 SELECT 뒤에 작성자 SELECT가 세 번 나갔어요. 쿼리 4번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "작성자가 김·이·박 세 명이라 세 번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 작성자를 언제 읽을지 적지 않았어요. @ManyToOne의 기본값은 즉시(EAGER)예요.\n    @ManyToOne\n",
+      "after": "    // 지연(LAZY)이면 작성자는 실제로 쓸 때 읽어요. 제목만 쓰면 작성자 SELECT가 없어요.\n    @ManyToOne(fetch = FetchType.LAZY)\n",
+      "say": "작성자를 지연(LAZY)으로 읽게 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        129,
+        129
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 메모 SELECT 하나, 쿼리 1번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "작성자를 쓰지 않으니 읽지도 않았어요.",
+      "target": "text:LAZY(지연)는 작성자를 실제로 쓸 때 읽어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 제목만 쓰는데도 작성자 SELECT가 나갔죠? @ManyToOne은 따로 적지 않으면 즉시 읽어요.",
+      "target": "code:@ManyToOne(fetch = FetchType.LAZY)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

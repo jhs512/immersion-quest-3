@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "7e7840a5dfb93387f5bd60b773249caee2d32933735800a201e037647f65cd14",
+  "entry": [
+    {
+      "action": "say",
+      "text": "스프링 부트 앱에 처음으로 요청을 보내는 문제예요.",
+      "target": "text:서버가 실제로 연 포트로 요청을 보내세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        56,
+        56
+      ],
+      "expect_error": "ConnectException"
+    },
+    {
+      "action": "say",
+      "text": "server.port는 0이에요. 그리고 ConnectException으로 멈췄어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "0은 빈 포트를 알아서 고르라는 뜻이에요. 8080에는 아무도 없죠.",
+      "target": "code:int port = 8080;"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 요청을 보낼 포트를 8080으로 정해 두었어요.\n            int port = 8080;\n",
+      "after": "            // 서버가 실제로 연 포트를 읽어요. 실행할 때마다 바뀌니 숫자로 적어 두지 않아요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n",
+      "say": "서버가 실제로 연 포트를 읽어서 보내요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 200과 text/plain, 본문 안녕하세요가 왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "실제 포트는 실행마다 달라요. 그래서 실행 중에 읽어요.",
+      "target": "text:실제 포트는 실행 중에 local.server.port 속성으로 읽어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 8080처럼 익숙한 포트를 적기 쉬워요. 서버는 다른 포트에 열려서 연결이 거부돼요.",
+      "target": "code:local.server.port"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

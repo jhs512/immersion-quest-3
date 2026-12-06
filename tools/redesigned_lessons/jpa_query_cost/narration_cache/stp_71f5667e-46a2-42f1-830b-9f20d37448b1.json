@@ -1,0 +1,72 @@
+{
+  "by": "hand",
+  "source_sha256": "0cbfd8523a2b981a952f282f877346b8c91fea1593013d68889b3be05c759895",
+  "entry": [
+    {
+      "action": "say",
+      "text": "두 목록을 작성자 수와 상관없이 같은 쿼리 수로 읽는 도전이에요.",
+      "target": "text:두 목록을 작성자 수와 상관없이 같은 쿼리 수로 읽으세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "action": "say",
+      "text": "메모 목록도 쿼리 4번, 작성자 목록도 쿼리 4번이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "메모 쪽은 작성자 열을 안 가져와서 늘었어요.",
+      "target": "code:@Query(\"select m from Memo m join m.writer\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "    @Query(\"select m from Memo m join m.writer\")",
+      "after": "    // 작성자 열까지 함께 가져와요.\n    @Query(\"select m from Memo m join fetch m.writer\")",
+      "say": "join을 join fetch로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        164,
+        164
+      ]
+    },
+    {
+      "action": "say",
+      "text": "메모 목록은 쿼리 1번이 됐어요. 작성자 목록은 아직 4번이고요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    @OneToMany(mappedBy = \"writer\")\n",
+      "after": "    @OneToMany(mappedBy = \"writer\")\n    // 여러 작성자의 메모 목록을 IN 조건 한 번으로 읽어요.\n    @BatchSize(size = 100)\n",
+      "say": "메모 목록에 @BatchSize를 붙여요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이번엔 1번과 2번이에요. IN 조건의 SELECT 하나로 읽었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 한 목록만 고치면 다른 목록은 작성자 수만큼 늘어요. 입력을 바꿔 쿼리 수를 보세요.",
+      "target": "code:@BatchSize(size = 100)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
