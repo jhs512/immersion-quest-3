@@ -29,6 +29,13 @@ PREFIX = 'jhs512/mq3-lesson-redesigned-'
 KEYS = ('hash-and-equality', 'password-and-signatures')
 ANCHOR = 'java-crud'
 SUMMARY = '보안 기초 수업 두 개를 추가했어요.'
+# The live scope_note is kept by publication, not by the catalog. Add the security phrase to the
+# exact text the #29 web-server publication left; any other live text stops the merge.
+LIVE_SCOPE_BEFORE = ('현재 Java·Git·터미널·화면 기초와 Docker·nginx 웹서버·MySQL·PostgreSQL·H2·객체지향 원리 실습을 제공해요. '
+                     'Spring Boot·JPA·Spring Security는 후속 확장으로 계획하고 있어요. React·Tailwind는 기초만 다뤄요.')
+LIVE_SCOPE_AFTER = ('현재 Java·Git·터미널·화면 기초와 Docker·nginx 웹서버·MySQL·PostgreSQL·H2·객체지향 원리 실습, '
+                    '해시·비밀번호 저장·서명 같은 JDK 보안 기초를 제공해요. '
+                    'Spring Boot·JPA·Spring Security는 후속 확장으로 계획하고 있어요. React·Tailwind는 기초만 다뤄요.')
 spec = importlib.util.spec_from_file_location('security_content_publisher', ROOT / 'tools/publish-redesigned-courses.py')
 publisher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(publisher)
@@ -81,7 +88,9 @@ def merge_course(remote, local):
         if ref['id'] in previews and previews[ref['id']] != preview:
             raise ValueError('Concurrent security preview differs')
         previews[ref['id']] = copy.deepcopy(preview)
-    value['scope_note'] = local['scope_note']
+    if value.get('scope_note') not in (LIVE_SCOPE_BEFORE, LIVE_SCOPE_AFTER):
+        raise ValueError('Live scope_note is not the expected #29 text; review it before publishing')
+    value['scope_note'] = LIVE_SCOPE_AFTER
     history = value.setdefault('change_history', [])
     if not any(h.get('summary') == SUMMARY for h in history):
         entry = next(h for h in json.loads((ROOT / 'tools/redesigned_courses/release.json').read_text(encoding='utf-8'))['course_changes']['java']
