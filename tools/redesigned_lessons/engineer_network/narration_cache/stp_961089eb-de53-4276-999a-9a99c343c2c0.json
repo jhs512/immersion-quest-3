@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "8e4d065867d4ed174301b2719f4939e7db74addc92f80524556d1c8c4bad18a9",
+  "entry": [
+    {
+      "action": "say",
+      "text": "라우터가 다음 홉을 고르는 규칙을 쓰는 문제예요.",
+      "target": "text:best 줄을 고쳐 맞는 프리픽스 중 가장 긴(prefixlen이 큰) 경로를 고르세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "세 프리픽스가 모두 맞는데 인터넷 출구로 보냈어요. 표의 첫 경로를 골랐거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "best = matches[0]\n",
+      "after": "best = max(matches, key=lambda net: ipaddress.ip_network(net).prefixlen)\n",
+      "say": "prefixlen이 가장 큰 경로를 골라요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        7,
+        10
+      ]
+    },
+    {
+      "action": "say",
+      "text": "다음 홉이 창고 라우터예요. /28이 가장 구체적이죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 표의 마지막 경로를 고르면 표 순서에 따라 결과가 바뀌어요. 길이로 비교해야 해요.",
+      "target": "code:.prefixlen)"
+    }
+  ]
+}

@@ -2,48 +2,294 @@
   "course": "tests/fixtures/player-pilot/루/course.json",
   "lesson": "courses/redesigned/engineer-build.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    []
+    [
+      "소스: ['app.py', 'view.py']\n배포 파일: []",
+      "소스: ['app.py', 'view.py']\n배포 파일: ['stock-1.4.3.zip']"
+    ],
+    [
+      "빌드 출처 커밋: c9e2\n검증한 소스와 같음: False",
+      "빌드 출처 커밋: a1f3\n검증한 소스와 같음: True"
+    ],
+    [
+      "받은 파일의 해시: 837a6482033b9606\n무결성: 같은 내용인지 확인되지 않음",
+      "받은 파일의 해시: cc79637535e1a454\n무결성: 확인됨"
+    ],
+    [
+      "설치 매뉴얼에 적을 준비 항목: []\n바로 시작할 수 있음: True",
+      "설치 매뉴얼에 적을 준비 항목: ['Python 3.12', '재고 앱 설치 파일']\n바로 시작할 수 있음: False"
+    ],
+    [
+      "PATCH 변경: 1.4.2 → 1.5.2",
+      "PATCH 변경: 1.4.2 → 1.4.3"
+    ],
+    [
+      "MINOR 변경: 1.4.2 → 1.5.2",
+      "MINOR 변경: 1.4.2 → 1.5.0"
+    ],
+    [
+      "MAJOR 변경: 1.4.2 → 2.4.2",
+      "MAJOR 변경: 1.4.2 → 2.0.0"
+    ],
+    [
+      "더 높은 버전: 1.9.9",
+      "더 높은 버전: 1.10.0"
+    ],
+    [
+      "1.4.3 변경 이력 - 표시 관련 버그를 수정했어요",
+      "1.4.3 변경 이력 - 재고 화면: 재고 0이 빈칸으로 보임 → 재고 0이 0으로 보임"
+    ],
+    [
+      "준비 안 된 항목: ['설정', '복구 절차', '자료 스키마']\n이전 릴리즈로 되돌릴 수 있음: True",
+      "준비 안 된 항목: ['설정', '복구 절차', '자료 스키마']\n이전 릴리즈로 되돌릴 수 있음: False"
+    ],
+    [
+      "결함 수정 PATCH 2.4.7 → 2.4.8\n새 공개 기능 PATCH 2.4.7 → 2.4.8\nAPI 호출 변경 PATCH 2.4.7 → 2.4.8",
+      "결함 수정 PATCH 2.4.7 → 2.4.8\n새 공개 기능 MINOR 2.4.7 → 2.5.7\nAPI 호출 변경 MAJOR 2.4.7 → 3.0.0",
+      "결함 수정 PATCH 2.4.7 → 2.4.8\n새 공개 기능 MINOR 2.4.7 → 2.5.0\nAPI 호출 변경 MAJOR 2.4.7 → 3.0.0"
+    ]
   ],
   "reject": [
     {
-      "step": 11,
+      "step": 1,
       "replacements": [
         [
-          "\"2.4.8\"",
-          "\"__오답__\""
+          "dist = [package(source, version)]\n",
+          "dist = [{\"name\": \"stock-1.4.3.zip\"}]\n"
         ]
       ],
-      "reason": "기존 공개 API를 유지한 결함 수정의 다음 버전은?도 독립적으로 맞아야 해요."
+      "reason": "Typing the artifact name"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "build_from = verified[\"commit\"]\n",
+          "build_from = \"a1f3\"\n"
+        ]
+      ],
+      "reason": "Typing the commit"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "digest = hashlib.sha256(downloaded.encode()).hexdigest()\n",
+          "digest = published\n"
+        ]
+      ],
+      "reason": "Copying the published hash"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [item for item in requires if item not in installed]\n",
+          "missing = [item for item in installed if item not in requires]\n"
+        ]
+      ],
+      "reason": "Reversed difference"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [item for item in requires if item not in installed]\n",
+          "missing = requires\n"
+        ]
+      ],
+      "reason": "Listing everything"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "patch += 1\n",
+          "patch = 3\n"
+        ]
+      ],
+      "reason": "Typing the patch number"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "minor, patch = minor + 1, 0\n",
+          "patch = 0\n"
+        ]
+      ],
+      "reason": "Resetting without raising"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "major, minor, patch = major + 1, 0, 0\n",
+          "major, minor = major + 1, 0\n"
+        ]
+      ],
+      "reason": "Keeping the patch"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "higher = max(a, b, key=lambda v: tuple(map(int, v.split(\".\"))))\n",
+          "higher = max(a, b, key=len)\n"
+        ]
+      ],
+      "reason": "Longer text"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "entry = f\"{area}: {before} → {after}\"\n",
+          "entry = \"재고 화면: 재고 0이 빈칸으로 보임 → 재고 0이 0으로 보임\"\n"
+        ]
+      ],
+      "reason": "Typing the entry"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "can_rollback = ready == previous\n",
+          "can_rollback = ready[\"산출물\"] == previous[\"산출물\"] and ready[\"설정\"] == previous[\"설정\"] and ready[\"복구 절차\"] == previous[\"복구 절차\"]\n"
+        ]
+      ],
+      "reason": "Ignoring data compatibility"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"2.5.0\"",
-          "\"__오답__\""
+          "    kind = \"MAJOR\" if change[\"breaks_api\"] else \"MINOR\" if change[\"adds_feature\"] else \"PATCH\"\n",
+          "    kind = \"MINOR\" if change[\"adds_feature\"] else \"MAJOR\" if change[\"breaks_api\"] else \"PATCH\"\n"
         ]
       ],
-      "reason": "기존 API와 호환되는 새 공개 기능 추가의 다음 버전은?도 독립적으로 맞아야 해요."
+      "reason": "Feature checked before compatibility"
     },
     {
       "step": 11,
       "replacements": [
         [
-          "\"3.0.0\"",
-          "\"__오답__\""
+          "        version = f\"{major}.{minor + 1}.0\"\n",
+          "        version = f\"{major}.{minor + 1}.{patch}\"\n"
         ]
       ],
-      "reason": "기존 API 호출을 깨뜨리는 변경의 다음 버전은?도 독립적으로 맞아야 해요."
+      "reason": "Keeping the patch on MINOR"
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "dist = [package(source, version)]\n",
+          "dist = []\ndist.append(package(source, version))\n"
+        ]
+      ],
+      "reason": "append"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "build_from = verified[\"commit\"]\n",
+          "build_from = verified.get(\"commit\")\n"
+        ]
+      ],
+      "reason": "dict.get"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "digest = hashlib.sha256(downloaded.encode()).hexdigest()\n",
+          "digest = hashlib.new(\"sha256\", downloaded.encode()).hexdigest()\n"
+        ]
+      ],
+      "reason": "hashlib.new"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "missing = [item for item in requires if item not in installed]\n",
+          "missing = sorted(set(requires) - set(installed), key=requires.index)\n"
+        ]
+      ],
+      "reason": "Set difference in order"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "patch += 1\n",
+          "patch = patch + 1\n"
+        ]
+      ],
+      "reason": "Explicit addition"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "minor, patch = minor + 1, 0\n",
+          "minor += 1\npatch = 0\n"
+        ]
+      ],
+      "reason": "Two statements"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "major, minor, patch = major + 1, 0, 0\n",
+          "major += 1\nminor = patch = 0\n"
+        ]
+      ],
+      "reason": "Chained assignment"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "higher = max(a, b, key=lambda v: tuple(map(int, v.split(\".\"))))\n",
+          "higher = max(a, b, key=lambda v: [int(x) for x in v.split(\".\")])\n"
+        ]
+      ],
+      "reason": "List of ints"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "entry = f\"{area}: {before} → {after}\"\n",
+          "entry = area + \": \" + before + \" → \" + after\n"
+        ]
+      ],
+      "reason": "Concatenation"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "can_rollback = ready == previous\n",
+          "can_rollback = all(ready[k] == previous[k] for k in previous)\n"
+        ]
+      ],
+      "reason": "all() over the items"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "    kind = \"MAJOR\" if change[\"breaks_api\"] else \"MINOR\" if change[\"adds_feature\"] else \"PATCH\"\n",
+          "    if change[\"breaks_api\"]:\n        kind = \"MAJOR\"\n    elif change[\"adds_feature\"]:\n        kind = \"MINOR\"\n    else:\n        kind = \"PATCH\"\n"
+        ]
+      ],
+      "reason": "if/elif chain"
     }
   ]
 }

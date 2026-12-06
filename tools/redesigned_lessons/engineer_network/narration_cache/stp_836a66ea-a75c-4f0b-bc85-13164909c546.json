@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "0e637af74f6bfe0aa336041abf5dca30a498e41e35bf1eb6147ef5f481587135",
+  "entry": [
+    {
+      "action": "say",
+      "text": "프리픽스로 서브넷 마스크의 마지막 옥텟을 구하는 문제예요.",
+      "target": "text:last_octet 줄을 고쳐 마스크 마지막 옥텟을 구하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "마스크가 255.255.255.8이에요. 호스트 부분의 크기만 구했어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "last_octet = 2 ** host_bits\n",
+      "after": "last_octet = 256 - 2 ** host_bits\n",
+      "say": "256에서 그 크기를 빼요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        5,
+        6
+      ]
+    },
+    {
+      "action": "say",
+      "text": "255.255.255.248이에요. 이진수로 11111000, 앞 5비트가 1이죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 2 ** host_bits - 1은 호스트 비트만 1인 와일드카드 마스크예요. 서브넷 마스크와 반대예요.",
+      "target": "code:256 - 2 ** host_bits"
+    }
+  ]
+}

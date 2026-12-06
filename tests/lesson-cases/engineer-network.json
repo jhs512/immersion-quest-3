@@ -2,20 +2,62 @@
   "course": "tests/fixtures/player-pilot/두/course.json",
   "lesson": "courses/redesigned/engineer-network.json",
   "expected_outputs": [
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
+    [
+      "/29 네트워크 비트: 29 호스트 비트: 29",
+      "/29 네트워크 비트: 29 호스트 비트: 3"
+    ],
+    [
+      "호스트 비트: 3 전체 주소 수: 6",
+      "호스트 비트: 3 전체 주소 수: 8"
+    ],
+    [
+      "네트워크 주소: 192.0.2.8\n브로드캐스트 주소: 192.0.2.16",
+      "네트워크 주소: 192.0.2.8\n브로드캐스트 주소: 192.0.2.15"
+    ],
+    [
+      "전체 주소 수: 8 호스트 수: 8",
+      "전체 주소 수: 8 호스트 수: 6"
+    ],
+    [
+      "호스트 비트: 3\n서브넷 마스크: 255.255.255.8",
+      "호스트 비트: 3\n서브넷 마스크: 255.255.255.248"
+    ],
+    [
+      "192.0.2.14/29 → 네트워크 주소 192.0.2.14",
+      "192.0.2.14/29 → 네트워크 주소 192.0.2.8"
+    ],
+    [
+      "/29 → /30 블록 수: 1 블록 크기: 4",
+      "/29 → /30 블록 수: 2 블록 크기: 4"
+    ],
+    [
+      "/31 전체 주소: 2 장비에 줄 주소: 0",
+      "/31 전체 주소: 2 장비에 줄 주소: 2"
+    ],
+    [
+      "DNS 조회: stock.example → None",
+      "DNS 조회: stock.example → 192.0.2.10"
+    ],
+    [
+      "TCP로 읽은 횟수: 3\n메시지: ['재고 7\\n재', '고 ', '3\\n']",
+      "TCP로 읽은 횟수: 3\n메시지: ['재고 7', '재고 3']"
+    ],
+    [
+      "UDP 수량 순서: [5, 7, 3]\n도착하지 않은 번호: [3]",
+      "UDP 수량 순서: [7, 5, 3]\n도착하지 않은 번호: [3]"
+    ],
+    [
+      "TCP 연결: True\n재고 저장 성공: True",
+      "TCP 연결: True\n재고 저장 성공: False"
+    ],
+    [
+      "맞는 프리픽스: ['0.0.0.0/0', '192.0.2.0/24', '192.0.2.0/28']\n다음 홉: 인터넷 출구",
+      "맞는 프리픽스: ['0.0.0.0/0', '192.0.2.0/24', '192.0.2.0/28']\n다음 홉: 창고 라우터"
+    ],
+    [
+      "IPv6 주소 비트 수: 16",
+      "IPv6 주소 비트 수: 128"
+    ],
     [
       "0.0.0.0\n0.0.0.0\n-1",
       "192.168.10.64\n192.168.10.64\n-1",
@@ -23,6 +65,186 @@
     ]
   ],
   "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "host_bits = 32 - prefix\n",
+          "host_bits = 8 - prefix % 8\n"
+        ]
+      ],
+      "reason": "Only within the last octet"
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "host_bits = 32 - prefix\n",
+          "host_bits = 3\n"
+        ]
+      ],
+      "reason": "Typing the answer"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "total = 2 ** host_bits\n",
+          "total = host_bits ** 2\n"
+        ]
+      ],
+      "reason": "Squaring the bit count"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "broadcast = start + size - 1\n",
+          "broadcast = 15\n"
+        ]
+      ],
+      "reason": "Typing the answer"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "broadcast = start + size - 1\n",
+          "broadcast = start + 32 - prefix\n"
+        ]
+      ],
+      "reason": "Adding the host bit count"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "hosts = total - 2\n",
+          "hosts = total - 1\n"
+        ]
+      ],
+      "reason": "Removing only one address"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "last_octet = 256 - 2 ** host_bits\n",
+          "last_octet = 2 ** host_bits - 1\n"
+        ]
+      ],
+      "reason": "Wildcard mask"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "network = host - host % size\n",
+          "network = host // size\n"
+        ]
+      ],
+      "reason": "Block index instead of address"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "blocks = 2 ** (new - old)\n",
+          "blocks = (new - old) * 2\n"
+        ]
+      ],
+      "reason": "Doubling the bit count"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "blocks = 2 ** (new - old)\n",
+          "blocks = 2\n"
+        ]
+      ],
+      "reason": "Typing the answer"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "usable = total if prefix == 31 else total - 2\n",
+          "usable = total\n"
+        ]
+      ],
+      "reason": "Never removing the two addresses"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "address = dns[server]\n",
+          "address = dns[\"stock.example\"]\n"
+        ]
+      ],
+      "reason": "Fixed name"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "messages = \"\".join(received).splitlines()\n",
+          "messages = [chunk.strip() for chunk in received]\n"
+        ]
+      ],
+      "reason": "Each read as a message"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "ordered = sorted(arrived, key=lambda d: d[\"seq\"])\n",
+          "ordered = list(reversed(arrived))\n"
+        ]
+      ],
+      "reason": "Reversing the arrival"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "success = response[\"status\"] == 200 and response[\"saved\"]\n",
+          "success = connected and response[\"status\"] == 200\n"
+        ]
+      ],
+      "reason": "Status only"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "best = max(matches, key=lambda net: ipaddress.ip_network(net).prefixlen)\n",
+          "best = matches[-1]\n"
+        ]
+      ],
+      "reason": "Last route in the table"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "best = max(matches, key=lambda net: ipaddress.ip_network(net).prefixlen)\n",
+          "best = min(matches, key=lambda net: ipaddress.ip_network(net).prefixlen)\n"
+        ]
+      ],
+      "reason": "Shortest prefix"
+    },
+    {
+      "step": 14,
+      "replacements": [
+        [
+          "bits = len(address.packed) * 8\n",
+          "bits = 128\n"
+        ]
+      ],
+      "reason": "Typing 128"
+    },
     {
       "step": 15,
       "replacements": [
@@ -45,6 +267,156 @@
     }
   ],
   "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "host_bits = 32 - prefix\n",
+          "host_bits = len(range(prefix, 32))\n"
+        ]
+      ],
+      "reason": "Counting the remaining positions"
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "total = 2 ** host_bits\n",
+          "total = 1 << host_bits\n"
+        ]
+      ],
+      "reason": "Bit shift"
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "broadcast = start + size - 1\n",
+          "broadcast = start | (size - 1)\n"
+        ]
+      ],
+      "reason": "Setting the host bits"
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "hosts = total - 2\n",
+          "hosts = len(range(1, total - 1))\n"
+        ]
+      ],
+      "reason": "Counting the middle addresses"
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "last_octet = 256 - 2 ** host_bits\n",
+          "last_octet = (0xFF << host_bits) & 0xFF\n"
+        ]
+      ],
+      "reason": "Shifted ones"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "network = host - host % size\n",
+          "network = host // size * size\n"
+        ]
+      ],
+      "reason": "Quotient times size"
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "network = host - host % size\n",
+          "network = host & ~(size - 1)\n"
+        ]
+      ],
+      "reason": "Clearing the host bits"
+    },
+    {
+      "step": 7,
+      "replacements": [
+        [
+          "blocks = 2 ** (new - old)\n",
+          "blocks = 2 ** (32 - old) // 2 ** (32 - new)\n"
+        ]
+      ],
+      "reason": "Size ratio"
+    },
+    {
+      "step": 8,
+      "replacements": [
+        [
+          "usable = total if prefix == 31 else total - 2\n",
+          "usable = total - (0 if prefix == 31 else 2)\n"
+        ]
+      ],
+      "reason": "Conditional subtraction"
+    },
+    {
+      "step": 9,
+      "replacements": [
+        [
+          "address = dns[server]\n",
+          "address = dns.get(server)\n"
+        ]
+      ],
+      "reason": "dict.get"
+    },
+    {
+      "step": 10,
+      "replacements": [
+        [
+          "messages = \"\".join(received).splitlines()\n",
+          "messages = \"\".join(received).strip().split(\"\\n\")\n"
+        ]
+      ],
+      "reason": "split on newline"
+    },
+    {
+      "step": 11,
+      "replacements": [
+        [
+          "ordered = sorted(arrived, key=lambda d: d[\"seq\"])\n",
+          "import operator\nordered = sorted(arrived, key=operator.itemgetter(\"seq\"))\n"
+        ]
+      ],
+      "reason": "itemgetter"
+    },
+    {
+      "step": 12,
+      "replacements": [
+        [
+          "success = response[\"status\"] == 200 and response[\"saved\"]\n",
+          "success = response == {\"status\": 200, \"saved\": True}\n"
+        ]
+      ],
+      "reason": "Whole response comparison"
+    },
+    {
+      "step": 13,
+      "replacements": [
+        [
+          "best = max(matches, key=lambda net: ipaddress.ip_network(net).prefixlen)\n",
+          "best = sorted(matches, key=lambda net: ipaddress.ip_network(net).prefixlen)[-1]\n"
+        ]
+      ],
+      "reason": "Sorted by length"
+    },
+    {
+      "step": 14,
+      "replacements": [
+        [
+          "bits = len(address.packed) * 8\n",
+          "bits = address.max_prefixlen\n"
+        ]
+      ],
+      "reason": "max_prefixlen"
+    },
     {
       "step": 15,
       "replacements": [

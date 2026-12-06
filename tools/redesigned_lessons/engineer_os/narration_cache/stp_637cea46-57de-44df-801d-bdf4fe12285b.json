@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "7812e5530e1293673263851db65a8577fe78fbeee76e44e53663ccdd2e59c2ef",
+  "entry": [
+    {
+      "action": "say",
+      "text": "교착 상태의 마지막 조건인 순환 대기를 판단하는 문제예요.",
+      "target": "text:cycle 줄을 고쳐 A가 B를, B가 A를 기다릴 때만 True가 되게 하세요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        13
+      ]
+    },
+    {
+      "action": "say",
+      "text": "A는 B를, B는 A를 기다리는데 조건이 셋뿐이에요. cycle이 늘 False거든요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "cycle = False\n",
+      "after": "cycle = waits_for[\"A\"] == \"B\" and waits_for[\"B\"] == \"A\"\n",
+      "say": "서로를 기다리는지 두 방향을 모두 확인해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        6,
+        13
+      ]
+    },
+    {
+      "action": "say",
+      "text": "네 조건이 모두 성립해서 교착 상태예요. 둘은 서로 놓지 않고 기다리죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. A가 B를 기다리는지만 보면 B가 다른 자원을 기다릴 때도 교착이라고 잘못 판단해요.",
+      "target": "code:waits_for[\"B\"] == \"A\""
+    }
+  ]
+}

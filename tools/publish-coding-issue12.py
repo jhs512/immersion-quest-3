@@ -16,6 +16,7 @@ Default: verify and print the plan (no writes). --publish performs the writes (o
     python tools/publish-coding-issue12.py aice-associate [--publish]
 """
 import importlib.util
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,12 +30,23 @@ remaining.RUNTIME = 'fe496069af688851f8106e06f0a315dfc04900d0'
 remaining.BASELINE = remaining.RUNTIME
 remaining.LESSONS = {
     'aice-associate': ['aice-selection', 'aice-quality', 'aice-regression', 'aice-models', 'aice-tuning', 'aice-training'],
+    # 정보처리기사 batch 1 of 4 (os·network·build); later batches add their lessons here.
+    'engineer-practical': ['engineer-os', 'engineer-network', 'engineer-build'],
 }
 remaining.COURSE = {}
+# The public engineer course has 62 lessons; this repository's app bundle has 30. The other 32 (bottom-up
+# lessons, course commit c026f867) come from the reviewed organization plan and are never touched here.
+_bundle = {row['repository'].removeprefix(remaining.PREFIX) for row in json.loads(
+    (ROOT / 'courses/redesigned-courses/engineer-practical.json').read_text(encoding='utf-8'))['lessons']}
+_plan = json.loads((ROOT / 'tools/redesigned_courses/engineer-organization.json').read_text(encoding='utf-8'))['order']
+remaining.REMOTE_ONLY = {'engineer-practical': sorted(set(_plan) - _bundle)}
+if len(remaining.REMOTE_ONLY['engineer-practical']) != 32 or not _bundle <= set(_plan):
+    raise ValueError('The engineer organization plan no longer matches the 30 + 32 split')
 remaining.CHALLENGE_MOVES = {}
 remaining.PUBLISHED = {}
 remaining.SUMMARY = {
     'aice-associate': '마지막으로 남은 AICE 선택 문제 7개도 직접 코드를 고쳐 실행하는 문제로 바꿨어요.',
+    'engineer-practical': '운영체제·네트워크·빌드와 배포 3수업의 손 계산·선택 문제 39개를 코드를 고쳐 실행하는 문제로 바꿨어요.',
 }
 remaining.DETAILS = {
     'aice-associate': ['선택·품질·회귀·모델·튜닝·학습 개선 6수업에서 해석을 고르던 7문제를 코드로 바꿨어요. 상관의 방향, 관측값 없는 열의 확인, '
@@ -43,6 +55,14 @@ remaining.DETAILS = {
                        '채점은 실제 파이썬·pandas·scikit-learn 실행 결과로 해요. 다른 준비 자료로도 다시 실행해 결과를 글자로 적은 답은 통과하지 못해요.',
                        '이제 AICE 과정에 보기를 고르는 문제가 없어요.',
                        '본질이 바뀐 문제는 새 문제로 열려요. 이전 문제의 완료 기록은 이전 버전에 남아요.'],
+    'engineer-practical': ['운영체제 14문제: FCFS·SJF·RR 스케줄링, 반환 시간, 페이지 번호와 물리 주소, 페이지 폴트, FIFO·LRU 교체, '
+                           '순환 대기와 자원 순서, 교착 회피의 안전 순서, 대기 상태를 작은 모델의 한 줄을 고쳐 계산해요.',
+                           '네트워크 14문제: 호스트 비트, 주소 수, 브로드캐스트, 서브넷 마스크, 서브네팅, /31 점대점, DNS 조회, '
+                           'TCP 스트림, UDP 데이터그램, 다음 홉(최장 일치), IPv6 길이를 코드로 확인해요.',
+                           '빌드와 배포 11문제: 빌드·패키징, 검증한 커밋, SHA-256 무결성, 설치 준비, SemVer PATCH·MINOR·MAJOR, '
+                           '버전 비교, 변경 이력, 되돌림 준비를 코드로 판단해요. 마지막 도전은 변경을 분류해 다음 버전을 계산해요.',
+                           '시험 용어는 문제·출력·해설에 그대로 나와요. 채점은 실제 Python 실행 결과로 하고, 다른 준비 값으로도 다시 실행해 결과를 적은 답은 통과하지 못해요.',
+                           '본질이 바뀐 문제는 새 문제로 열려요. 이전 문제의 완료 기록은 이전 버전에 남아요.'],
 }
 remaining.REASON = ('사용자 결정(이슈 #12, 2026-10-26): 「전체적으로 객관식 다 빼」. 남은 해석 선택 문제도 학생이 직접 코드를 '
                     '고쳐 실행하는 문제로 바꾸고, 해석의 요점은 문제와 해설에 남겨요.')
