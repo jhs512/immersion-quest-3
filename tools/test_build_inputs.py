@@ -58,7 +58,13 @@ winresource = "0.1"
             print(json.dumps(measurements[-1]), flush=True)
             assert rebuilt == changed, '\n'.join(line for line in result.stderr.splitlines()
                                                  if 'Dirty' in line or 'missing' in line or 'Fresh mq-' in line)
-            return next((root / 'target/debug/build').glob(OUT))
+
+        def written(output):
+            # Cargo can keep more than one out directory for the package, and glob order differs
+            # by filesystem (macOS APFS picked one without the file): read the file the last run wrote.
+            files = list((root / 'target/debug/build').glob(OUT + '/' + output))
+            assert files, f'no {output} under target/debug/build'
+            return json.loads(max(files, key=lambda path: path.stat().st_mtime_ns).read_text())
 
         build('initial absent inputs', True)
         build('unchanged absent inputs', False)
@@ -67,18 +73,18 @@ winresource = "0.1"
             path = root / source
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('{"synthetic": 1}')
-            out = build(source + ': created', True)
-            assert json.loads((out / output).read_text()) == {'synthetic': 1}
+            build(source + ': created', True)
+            assert written(output) == {'synthetic': 1}
             build(source + ': unchanged', False)
             # Force a distinct mtime even on coarse timestamp filesystems.
             time.sleep(1.05)
             path.write_text('{"synthetic": 2}')
-            out = build(source + ': changed', True)
-            assert json.loads((out / output).read_text()) == {'synthetic': 2}
+            build(source + ': changed', True)
+            assert written(output) == {'synthetic': 2}
             build(source + ': unchanged again', False)
             path.unlink()
-            out = build(source + ': deleted', True)
-            assert json.loads((out / output).read_text()) == {}
+            build(source + ': deleted', True)
+            assert written(output) == {}
             build(source + ': still absent', False)
         print('PASS: optional input creation, edits, deletion and idle builds')
 
