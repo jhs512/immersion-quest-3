@@ -1,0 +1,45 @@
+# Experiment for issue #13 (not for main): the early-terminal native check on macos-15.
+name: macOS early terminal regression experiment
+on:
+  push:
+    branches: [experiment/13-regression]
+permissions:
+  contents: read
+concurrency:
+  group: mac-terminal-regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-arm64
+          save-if: false
+      - name: Build
+        run: cargo test --locked --test player_terminal_early_native --test player_git_course_native --test player_bash_native --no-run
+      - name: Early terminal check, three times, then the Git and Bash checks
+        run: |
+          set +e
+          mkdir -p target/exp
+          for i in 1 2 3; do
+            cargo test --locked --test player_terminal_early_native -- --ignored --nocapture --test-threads=1 > target/exp/early-$i.log 2>&1; echo "early $i rc=$?" | tee -a target/exp/summary.txt
+            cp target/pilot-terminal-early-native.log target/exp/early-app-$i.log
+          done
+          for t in player_git_course_native player_bash_native; do
+            cargo test --locked --test $t -- --ignored --nocapture --test-threads=1 > target/exp/$t.log 2>&1; echo "$t rc=$?" | tee -a target/exp/summary.txt
+          done
+          grep -h "^app \|startup_error\|\"error\"" target/exp/early-*.log target/exp/early-app-*.log | cut -c1-400
+          ! grep -q "rc=[^0]" target/exp/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-terminal-regression
+          path: target/exp
