@@ -151,7 +151,8 @@ def main():
     for ref, raw in rows:
         # The same gate publish_file applies; checked first so a plan already shows the result.
         tag = library_sets.require_publishable('lesson.json', raw, gh)
-        print(f'require_publishable {ref["repository"]}: accepted by the latest public app release {tag}', flush=True)
+        reason = f'the latest public app release {tag} accepts it' if tag else 'no library set and lesson schema within the baseline'
+        print(f'require_publishable {ref["repository"]}: passed ({reason})', flush=True)
     endpoint = f'repos/{COURSE}/contents/course.json'
     current = gh(endpoint + '?ref=main')
     remote = json.loads(base64.b64decode(current['content']))
