@@ -29,7 +29,7 @@ CPU 판정 경계는 5초다. 시작 파일(0.05 CPU)은 12.6초, 정답(1 CPU)�
 | 수업 | 결과 파일 | 스텝 | 거절 오답 | 다른 정답 | 시간 | lesson sha256 |
 | --- | --- | --- | --- | --- | --- | --- |
 | web-proxy-operations | `evidence/web-proxy-operations.validate.json` | 6 통과 | 10 | 9 | 829.0s | 7fcb9ccd6796… |
-| docker-resource-limits | `evidence/docker-resource-limits.validate.json` | 6 통과 | 9 | 6 | 415.3s | b8c6a7572f0e… |
+| docker-resource-limits | `evidence/docker-resource-limits.validate.json` | 6 통과 | 9 | 6 | 412.6s | b8c6a7572f0e… |
 
 반복 실행(`evidence/repeats.json`, Windows 11 · Docker Desktop 29.8.1 linux/amd64, `all_stable: true`) 결과는 다음과 같다.
 
@@ -72,3 +72,7 @@ CPU 판정 경계는 5초다. 시작 파일(0.05 CPU)은 12.6초, 정답(1 CPU)�
 
 - 수업 원본: `tools/principles_lessons/w4_proxy_operations.py`, `d4_resource_limits.py`. 생성물은 `make.py --only web-proxy-operations docker-resource-limits`로 만든다.
 - 게시 도구: `tools/publish-infra-deep-lessons.py`(기본은 계획만 보여 줌, `--publish`, `--verify-only`).
+
+## CI
+
+- 첫 Principles runtime(47688121984, ubuntu-24.04 실제 엔진)에서 docker-resource-limits 4단계가 실패했다. 리눅스 Compose의 빌드 완료 줄이 ` report  Built` 형식이라, Docker Desktop의 `Image …-report Built`에 맞춘 패턴이 맞지 않았다. 두 형식과 두 완료 순서를 모두 받게 패턴을 고쳤고, 로컬에서 다시 통과했다(412.6s). 같은 실행에서 web-proxy-operations는 PASS였다.

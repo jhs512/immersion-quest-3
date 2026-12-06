@@ -81,7 +81,11 @@ def propose(output, later_build=False):
         if later_build and re.search(r'2/3\] COPY tools\.sh /app/tools\.sh\s*#[0-9]+ CACHED', output):
             # A rebuild right after the other image: the shared tools.sh layer must come from the cache.
             cached = r'2/3\] COPY tools\.sh /app/tools\.sh\s*#[0-9]+ CACHED.*'
-        return '(?s)' + cached + '.*'.join(rf'Image \S+-{b} Built' for b in built)
+        # Docker Desktop's Compose prints 'Image <project>-report Built'; the Linux CI's prints ' report  Built'.
+        # Two images may finish in either order (the Rust regex crate has no lookahead, so spell both orders).
+        done = [rf'[ -]{b}\s+Built' for b in built]
+        orders = ['.*'.join(done)] if len(done) < 2 else ['.*'.join(done), '.*'.join(reversed(done))]
+        return '(?s)' + cached + ('(?:' + '|'.join(orders) + ')' if len(orders) > 1 else orders[0])
     if ' logs ' in command or command.startswith('docker compose logs'):
         access = [l for l in body if 'status=' in l]
         if access:
