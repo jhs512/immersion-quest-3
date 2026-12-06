@@ -1,0 +1,512 @@
+{
+  "description": "느린 받는 쪽에 조각을 보내는 프로그램과, 동시에 몰려든 요청을 처리하는 프로그램을 고쳐요. 쌓인 바이트, 동시 실행 수, 거절 수를 출력으로 세요.",
+  "tasks": [
+    {
+      "id": "stp_a9eae003-3e84-4bf9-9e81-aaaedff997ea",
+      "title": "write가 돌려주는 값을 출력하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 보낼 조각 수와 조각 크기예요. 입력 `8 4`면 4바이트 조각 여덟 개를 보내요.\n\n지금은 조각마다 쌓인 바이트만 출력하고, `write`가 돌려주는 값은 버리고 있어요.\n\n**알아두세요**\n\n`write(조각)`은 조각을 버퍼에 넣고, 쌓인 양(`writableLength`)이 `highWaterMark`보다 작으면 `true`, 같거나 크면 `false`를 돌려줘요. `false`는 「그만 보내 주세요」라는 부탁이에요. 조각을 거절한다는 뜻이 아니에요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 조각마다 쌓인 바이트가 어떻게 늘어나는지 보세요.\n2. `고칠 곳` 아래 `write` 줄을 `const ok = `로 반환값을 받도록 고치세요.\n3. 출력 줄을 `조각 번호 · write → ok · 대기 바이트` 모양으로 고치세요. 예: `조각 1 · write → true · 대기 4바이트`\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "javascript",
+      "starter_code": "// 입력: 보낼 조각 수와 조각 크기(바이트)\nconst [count, size] = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nconst { Writable } = require('stream');\nlet received = 0;\n\n// 받는 쪽(느린 소비자): 조각 하나를 받을 때마다 이벤트 루프를 한 바퀴 돈 뒤에야 다음 조각을 받아요.\nconst out = new Writable({\n  highWaterMark: 16, // 16바이트 이상 쌓이면 「그만 보내 주세요」(false)라고 알려요.\n  write(chunk, encoding, done) {\n    received += chunk.length;\n    setImmediate(done);\n  },\n});\n\nfor (let i = 1; i <= count; i++) {\n  // 고칠 곳: write가 돌려주는 값을 버리고 있어요. 받아서 출력에 넣어요.\n  out.write('x'.repeat(size));\n  console.log('조각 ' + i + ' · 대기 ' + out.writableLength + '바이트');\n}\nout.end(() => console.log('받은 바이트 ' + received));\n",
+      "solution": "// 입력: 보낼 조각 수와 조각 크기(바이트)\nconst [count, size] = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nconst { Writable } = require('stream');\nlet received = 0;\n\n// 받는 쪽(느린 소비자): 조각 하나를 받을 때마다 이벤트 루프를 한 바퀴 돈 뒤에야 다음 조각을 받아요.\nconst out = new Writable({\n  highWaterMark: 16, // 16바이트 이상 쌓이면 「그만 보내 주세요」(false)라고 알려요.\n  write(chunk, encoding, done) {\n    received += chunk.length;\n    setImmediate(done);\n  },\n});\n\nfor (let i = 1; i <= count; i++) {\n  // write는 쌓인 양이 highWaterMark보다 작으면 true, 같거나 크면 false예요. false여도 조각은 버퍼에 들어가요.\n  const ok = out.write('x'.repeat(size));\n  console.log('조각 ' + i + ' · write → ' + ok + ' · 대기 ' + out.writableLength + '바이트');\n}\nout.end(() => console.log('받은 바이트 ' + received));\n",
+      "tests": [
+        {
+          "input": "8 4",
+          "expected": "조각 1 · write → true · 대기 4바이트\n조각 2 · write → true · 대기 8바이트\n조각 3 · write → true · 대기 12바이트\n조각 4 · write → false · 대기 16바이트\n조각 5 · write → false · 대기 20바이트\n조각 6 · write → false · 대기 24바이트\n조각 7 · write → false · 대기 28바이트\n조각 8 · write → false · 대기 32바이트\n받은 바이트 32"
+        },
+        {
+          "input": "3 4",
+          "expected": "조각 1 · write → true · 대기 4바이트\n조각 2 · write → true · 대기 8바이트\n조각 3 · write → true · 대기 12바이트\n받은 바이트 12"
+        },
+        {
+          "input": "2 20",
+          "expected": "조각 1 · write → false · 대기 20바이트\n조각 2 · write → false · 대기 40바이트\n받은 바이트 40"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "4바이트 조각 여덟 개를 느린 받는 쪽에 보내는 프로그램이에요.",
+          "target": "text:입력 8 4면 4바이트 조각 여덟 개를 보내요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "쌓인 바이트가 4, 8, 12, 그리고 32까지 계속 늘어요. 받은 바이트는 32예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "write가 돌려주는 값을 그냥 버리고 있어요.",
+          "target": "code:out.write('x'.repeat(size));"
+        },
+        {
+          "action": "patch_code",
+          "before": "  // 고칠 곳: write가 돌려주는 값을 버리고 있어요. 받아서 출력에 넣어요.\n  out.write('x'.repeat(size));\n  console.log('조각 ' + i + ' · 대기 ' + out.writableLength + '바이트');\n",
+          "after": "  // write는 쌓인 양이 highWaterMark보다 작으면 true, 같거나 크면 false예요. false여도 조각은 버퍼에 들어가요.\n  const ok = out.write('x'.repeat(size));\n  console.log('조각 ' + i + ' · write → ' + ok + ' · 대기 ' + out.writableLength + '바이트');\n",
+          "say": "반환값을 ok에 받아서 출력에 넣어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "조각 3까지는 true, 16바이트가 쌓인 조각 4부터는 false예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "그런데도 대기는 32까지 늘고, 받은 바이트도 32예요. false여도 조각은 버리지 않았어요.",
+          "target": "text:false는 「그만 보내 주세요」라는 부탁이에요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 보내기 전에 writableLength가 16보다 작은지 보고 ok라고 하기 쉬워요. 그건 이번 조각을 넣기 전의 값이라 조각 4가 true로 나와요.",
+          "target": "code:const ok"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_53bb5646-4231-4b4d-9f06-2328db1c3568",
+      "title": "false를 받으면 drain까지 기다리세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 보낼 조각 수와 조각 크기예요. 앞 스텝과 같은 느린 받는 쪽에 보내요.\n\n입력 `100 4`로 실행하면 최대 대기가 400바이트예요. 받는 쪽이 처리하지 못한 400바이트가 메모리에 다 쌓였어요.\n\n**알아두세요**\n\n받는 쪽이 쌓인 조각을 다 처리하면 `drain` 이벤트가 일어나요. `false`를 받았을 때만 `await once(out, 'drain')`으로 기다리면, 받는 쪽이 따라잡은 뒤에 다시 보내요. 이렇게 받는 쪽 속도에 맞춰 보내는 쪽을 멈추는 것을 역압(backpressure)이라고 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 마지막 줄의 최대 대기 바이트를 보세요.\n2. `고칠 곳` 아래에 `ok`가 false일 때만 `once(out, 'drain')`을 기다리는 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "javascript",
+      "starter_code": "const { once } = require('events');\n// 입력: 보낼 조각 수와 조각 크기(바이트)\nconst [count, size] = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nconst { Writable } = require('stream');\nlet received = 0;\n\n// 받는 쪽(느린 소비자): 조각 하나를 받을 때마다 이벤트 루프를 한 바퀴 돈 뒤에야 다음 조각을 받아요.\nconst out = new Writable({\n  highWaterMark: 16, // 16바이트 이상 쌓이면 「그만 보내 주세요」(false)라고 알려요.\n  write(chunk, encoding, done) {\n    received += chunk.length;\n    setImmediate(done);\n  },\n});\nlet peak = 0;\n\nasync function produce() {\n  for (let i = 1; i <= count; i++) {\n    const ok = out.write('x'.repeat(size));\n    peak = Math.max(peak, out.writableLength);\n    // 고칠 곳: false를 받으면 버퍼가 비워졌다는 알림(drain)을 기다린 뒤에 다음 조각을 보내요.\n  }\n  out.end();\n}\n\nout.on('finish', () => console.log('보낸 조각 ' + count + '개 · 받은 바이트 ' + received + ' · 최대 대기 ' + peak + '바이트'));\nproduce();\n",
+      "solution": "const { once } = require('events');\n// 입력: 보낼 조각 수와 조각 크기(바이트)\nconst [count, size] = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nconst { Writable } = require('stream');\nlet received = 0;\n\n// 받는 쪽(느린 소비자): 조각 하나를 받을 때마다 이벤트 루프를 한 바퀴 돈 뒤에야 다음 조각을 받아요.\nconst out = new Writable({\n  highWaterMark: 16, // 16바이트 이상 쌓이면 「그만 보내 주세요」(false)라고 알려요.\n  write(chunk, encoding, done) {\n    received += chunk.length;\n    setImmediate(done);\n  },\n});\nlet peak = 0;\n\nasync function produce() {\n  for (let i = 1; i <= count; i++) {\n    const ok = out.write('x'.repeat(size));\n    peak = Math.max(peak, out.writableLength);\n    // false면 받는 쪽이 버퍼를 다 비웠다는 drain 이벤트까지 기다려요. once는 그 이벤트에 끝나는 Promise예요.\n    if (!ok) await once(out, 'drain');\n  }\n  out.end();\n}\n\nout.on('finish', () => console.log('보낸 조각 ' + count + '개 · 받은 바이트 ' + received + ' · 최대 대기 ' + peak + '바이트'));\nproduce();\n",
+      "tests": [
+        {
+          "input": "100 4",
+          "expected": "보낸 조각 100개 · 받은 바이트 400 · 최대 대기 16바이트"
+        },
+        {
+          "input": "10 4",
+          "expected": "보낸 조각 10개 · 받은 바이트 40 · 최대 대기 16바이트"
+        },
+        {
+          "input": "3 20",
+          "expected": "보낸 조각 3개 · 받은 바이트 60 · 최대 대기 20바이트"
+        },
+        {
+          "input": "3 4",
+          "expected": "보낸 조각 3개 · 받은 바이트 12 · 최대 대기 12바이트"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "4바이트 조각 100개를 보내고, 가장 많이 쌓였던 양을 마지막에 보여 주는 프로그램이에요.",
+          "target": "text:입력 100 4로 실행하면 최대 대기가 400바이트예요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "최대 대기 400바이트예요. 보낸 것 전부가 한꺼번에 쌓였어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "ok를 받아 놓고 아무것도 안 해요. false여도 다음 조각을 바로 보내죠.",
+          "target": "code:const ok = out.write('x'.repeat(size));"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: false를 받으면 버퍼가 비워졌다는 알림(drain)을 기다린 뒤에 다음 조각을 보내요.\n",
+          "after": "    // false면 받는 쪽이 버퍼를 다 비웠다는 drain 이벤트까지 기다려요. once는 그 이벤트에 끝나는 Promise예요.\n    if (!ok) await once(out, 'drain');\n",
+          "say": "false면 drain까지 기다리게 해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 최대 대기가 16바이트예요. 받은 바이트는 그대로 400이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "받는 쪽이 다 처리했다고 알릴 때까지 보내는 쪽이 멈춘 거예요.",
+          "target": "text:받는 쪽이 쌓인 조각을 다 처리하면 drain 이벤트가 일어나요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. if 없이 조각마다 drain을 기다리기 쉬워요. true일 때는 drain이 오지 않아서 프로그램이 첫 조각에서 멈춘 채 끝나요.",
+          "target": "code:if (!ok) await once(out, 'drain');"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_244e8763-1d93-4078-97c5-57b166f0af70",
+      "title": "동시에 두 작업까지만 실행하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 작업마다 걸리는 차례 수예요. 입력 `3 1 2 1 2`면 작업 다섯 개예요.\n\n세마포어 `sem`은 자리 2개로 만들어 뒀지만, 지금 작업은 자리를 얻지 않고 모두 한꺼번에 시작해요.\n\n**알아두세요**\n\n`await sem.acquire()`는 자리가 있으면 바로, 없으면 다른 작업이 `sem.release()`로 자리를 넘겨줄 때까지 기다려요. 시작 전에 얻고, 끝나면 꼭 돌려줘야 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 실행 중 숫자와 마지막 줄의 최대 동시 실행 수를 보세요.\n2. `고칠 곳(1)`에 자리를 얻을 때까지 기다리는 줄을 쓰세요.\n3. `고칠 곳(2)`에 자리를 돌려주는 줄을 쓰세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "javascript",
+      "starter_code": "// 입력: 작업마다 걸리는 차례 수\nconst costs = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 줄을 세워요.\nclass Semaphore {\n  constructor(max) {\n    this.max = max;\n    this.active = 0;\n    this.waiters = [];\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    return new Promise(resolve => this.waiters.push(resolve));\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\n// 이벤트 루프를 한 바퀴 도는 「차례」예요. 작업은 차례를 몇 번 기다려야 끝나요.\nconst turn = () => new Promise(resolve => setImmediate(resolve));\n\nconst sem = new Semaphore(2);\nlet running = 0;\nlet maxRunning = 0;\n\nasync function job(id, cost) {\n  // 고칠 곳(1): 자리를 얻을 때까지 기다린 뒤에 시작해요.\n  running++;\n  maxRunning = Math.max(maxRunning, running);\n  console.log('작업 ' + id + ' 시작 · 실행 중 ' + running);\n  for (let t = 0; t < cost; t++) await turn();\n  running--;\n  console.log('작업 ' + id + ' 끝');\n  // 고칠 곳(2): 다 쓴 자리를 돌려줘요.\n}\n\nPromise.all(costs.map((cost, i) => job(i + 1, cost)))\n  .then(() => console.log('최대 동시 실행 ' + maxRunning));\n",
+      "solution": "// 입력: 작업마다 걸리는 차례 수\nconst costs = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 줄을 세워요.\nclass Semaphore {\n  constructor(max) {\n    this.max = max;\n    this.active = 0;\n    this.waiters = [];\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    return new Promise(resolve => this.waiters.push(resolve));\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\n// 이벤트 루프를 한 바퀴 도는 「차례」예요. 작업은 차례를 몇 번 기다려야 끝나요.\nconst turn = () => new Promise(resolve => setImmediate(resolve));\n\nconst sem = new Semaphore(2);\nlet running = 0;\nlet maxRunning = 0;\n\nasync function job(id, cost) {\n  // 자리가 날 때까지 기다려요. 자리가 없으면 acquire의 Promise가 줄에 서 있다가 release 때 끝나요.\n  await sem.acquire();\n  running++;\n  maxRunning = Math.max(maxRunning, running);\n  console.log('작업 ' + id + ' 시작 · 실행 중 ' + running);\n  for (let t = 0; t < cost; t++) await turn();\n  running--;\n  console.log('작업 ' + id + ' 끝');\n  // 다 쓴 자리를 돌려줘요. 줄에 대기자가 있으면 그 작업이 이어서 시작돼요.\n  sem.release();\n}\n\nPromise.all(costs.map((cost, i) => job(i + 1, cost)))\n  .then(() => console.log('최대 동시 실행 ' + maxRunning));\n",
+      "tests": [
+        {
+          "input": "3 1 2 1 2",
+          "expected": "작업 1 시작 · 실행 중 1\n작업 2 시작 · 실행 중 2\n작업 2 끝\n작업 3 시작 · 실행 중 2\n작업 1 끝\n작업 4 시작 · 실행 중 2\n작업 3 끝\n작업 5 시작 · 실행 중 2\n작업 4 끝\n작업 5 끝\n최대 동시 실행 2"
+        },
+        {
+          "input": "1 1 1",
+          "expected": "작업 1 시작 · 실행 중 1\n작업 2 시작 · 실행 중 2\n작업 1 끝\n작업 3 시작 · 실행 중 2\n작업 2 끝\n작업 3 끝\n최대 동시 실행 2"
+        },
+        {
+          "input": "2 2 2 2",
+          "expected": "작업 1 시작 · 실행 중 1\n작업 2 시작 · 실행 중 2\n작업 1 끝\n작업 3 시작 · 실행 중 2\n작업 2 끝\n작업 4 시작 · 실행 중 2\n작업 3 끝\n작업 4 끝\n최대 동시 실행 2"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "작업 다섯 개가 한꺼번에 시작하려는 프로그램이에요. 자리 2개짜리 세마포어가 있어요.",
+          "target": "text:입력 3 1 2 1 2면 작업 다섯 개예요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "작업 1부터 5까지 바로 시작해서 실행 중이 5까지 올라가요. 최대 동시 실행도 5예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "작업이 자리를 얻지 않고 바로 시작하고 있어요.",
+          "target": "code:running++;"
+        },
+        {
+          "action": "patch_code",
+          "before": "  // 고칠 곳(1): 자리를 얻을 때까지 기다린 뒤에 시작해요.\n",
+          "after": "  // 자리가 날 때까지 기다려요. 자리가 없으면 acquire의 Promise가 줄에 서 있다가 release 때 끝나요.\n  await sem.acquire();\n",
+          "say": "시작하기 전에 자리를 기다려요."
+        },
+        {
+          "action": "patch_code",
+          "before": "  // 고칠 곳(2): 다 쓴 자리를 돌려줘요.\n",
+          "after": "  // 다 쓴 자리를 돌려줘요. 줄에 대기자가 있으면 그 작업이 이어서 시작돼요.\n  sem.release();\n",
+          "say": "끝나면 자리를 돌려줘요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 실행 중이 2를 넘지 않아요. 작업 2가 끝나자 작업 3이 시작돼요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "자리를 돌려주면 줄의 맨 앞 작업이 그 자리를 받아 시작해요.",
+          "target": "code:if (next) next();"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. await 없이 sem.acquire()만 부르기 쉬워요. 그러면 기다리지 않고 바로 시작해서 다섯 개가 다 같이 돌아요.",
+          "target": "code:await sem.acquire();"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_3e97b939-2fc7-4579-885a-02fff17e8821",
+      "title": "작업이 실패해도 자리를 돌려주세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 작업마다 걸리는 차례 수이고, `x`는 첫 차례 뒤에 오류를 던지는 작업이에요. 세마포어는 자리 2개예요.\n\n입력 `1 x x 1 1`로 실행하면 작업 4와 5가 시작하지 못한 채 프로그램이 끝나요.\n\n**알아두세요**\n\n`await work(...)`에서 오류가 나면 함수는 그 자리에서 빠져나가요. 그래서 다음 줄의 `release`가 실행되지 않아요. `try { ... } finally { ... }`의 `finally`는 성공해도 오류가 나도 실행돼요. 오류는 그대로 바깥으로 전해져요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 마지막 줄의 시작 못 함 수를 보세요.\n2. `고칠 곳` 아래 두 줄을 `try`로 `work`를 감싸고 `finally`에서 `sem.release()`를 부르도록 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "javascript",
+      "starter_code": "// 입력: 작업마다 걸리는 차례 수. x는 도중에 실패하는 작업이에요.\nconst tasks = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/);\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 줄을 세워요.\nclass Semaphore {\n  constructor(max) {\n    this.max = max;\n    this.active = 0;\n    this.waiters = [];\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    return new Promise(resolve => this.waiters.push(resolve));\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\n// 이벤트 루프를 한 바퀴 도는 「차례」예요. 작업은 차례를 몇 번 기다려야 끝나요.\nconst turn = () => new Promise(resolve => setImmediate(resolve));\n\nconst sem = new Semaphore(2);\nlet started = 0;\nlet finished = 0;\nlet failed = 0;\n\nasync function work(id, cost) {\n  started++;\n  console.log('작업 ' + id + ' 시작');\n  await turn();\n  if (cost === 'x') throw new Error('업로드 실패');\n  for (let t = 1; t < Number(cost); t++) await turn();\n  finished++;\n  console.log('작업 ' + id + ' 끝');\n}\n\nasync function job(id, cost) {\n  await sem.acquire();\n  // 고칠 곳: work가 오류를 던지면 아래 줄까지 오지 못해요. 실패해도 자리를 돌려줘야 해요.\n  await work(id, cost);\n  sem.release();\n}\n\ntasks.forEach((cost, i) => job(i + 1, cost).catch(error => {\n  failed++;\n  console.log('작업 ' + (i + 1) + ' 실패: ' + error.message);\n}));\n\n// 더 실행할 콜백이 없어 프로그램이 끝날 때 요약을 출력해요.\nprocess.on('exit', () => console.log('끝 ' + finished + ' · 실패 ' + failed + ' · 시작 못 함 ' + (tasks.length - started)));\n",
+      "solution": "// 입력: 작업마다 걸리는 차례 수. x는 도중에 실패하는 작업이에요.\nconst tasks = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/);\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 줄을 세워요.\nclass Semaphore {\n  constructor(max) {\n    this.max = max;\n    this.active = 0;\n    this.waiters = [];\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    return new Promise(resolve => this.waiters.push(resolve));\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\n// 이벤트 루프를 한 바퀴 도는 「차례」예요. 작업은 차례를 몇 번 기다려야 끝나요.\nconst turn = () => new Promise(resolve => setImmediate(resolve));\n\nconst sem = new Semaphore(2);\nlet started = 0;\nlet finished = 0;\nlet failed = 0;\n\nasync function work(id, cost) {\n  started++;\n  console.log('작업 ' + id + ' 시작');\n  await turn();\n  if (cost === 'x') throw new Error('업로드 실패');\n  for (let t = 1; t < Number(cost); t++) await turn();\n  finished++;\n  console.log('작업 ' + id + ' 끝');\n}\n\nasync function job(id, cost) {\n  await sem.acquire();\n  // finally는 work가 끝나든 오류를 던지든 실행돼요. 오류는 그대로 job 밖으로 전해져 실패로 세요.\n  try {\n    await work(id, cost);\n  } finally {\n    sem.release();\n  }\n}\n\ntasks.forEach((cost, i) => job(i + 1, cost).catch(error => {\n  failed++;\n  console.log('작업 ' + (i + 1) + ' 실패: ' + error.message);\n}));\n\n// 더 실행할 콜백이 없어 프로그램이 끝날 때 요약을 출력해요.\nprocess.on('exit', () => console.log('끝 ' + finished + ' · 실패 ' + failed + ' · 시작 못 함 ' + (tasks.length - started)));\n",
+      "tests": [
+        {
+          "input": "1 x x 1 1",
+          "expected": "작업 1 시작\n작업 2 시작\n작업 1 끝\n작업 3 시작\n작업 4 시작\n작업 2 실패: 업로드 실패\n작업 5 시작\n작업 3 실패: 업로드 실패\n작업 4 끝\n작업 5 끝\n끝 3 · 실패 2 · 시작 못 함 0"
+        },
+        {
+          "input": "x x 1",
+          "expected": "작업 1 시작\n작업 2 시작\n작업 3 시작\n작업 1 실패: 업로드 실패\n작업 2 실패: 업로드 실패\n작업 3 끝\n끝 1 · 실패 2 · 시작 못 함 0"
+        },
+        {
+          "input": "2 1 x 1",
+          "expected": "작업 1 시작\n작업 2 시작\n작업 2 끝\n작업 3 시작\n작업 1 끝\n작업 4 시작\n작업 3 실패: 업로드 실패\n작업 4 끝\n끝 3 · 실패 1 · 시작 못 함 0"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "작업 다섯 개 중 둘이 도중에 실패하는 경우예요.",
+          "target": "text:입력 1 x x 1 1로 실행하면 작업 4와 5가 시작하지 못한 채 프로그램이 끝나요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "작업 2와 3이 실패하고, 작업 4와 5는 시작하지 못했어요. 시작 못 함이 2예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "work가 오류를 던지면 이 release 줄까지 오지 못해요. 자리 2개가 그렇게 사라졌어요.",
+          "target": "code:sem.release();"
+        },
+        {
+          "action": "patch_code",
+          "before": "  // 고칠 곳: work가 오류를 던지면 아래 줄까지 오지 못해요. 실패해도 자리를 돌려줘야 해요.\n  await work(id, cost);\n  sem.release();\n",
+          "after": "  // finally는 work가 끝나든 오류를 던지든 실행돼요. 오류는 그대로 job 밖으로 전해져 실패로 세요.\n  try {\n    await work(id, cost);\n  } finally {\n    sem.release();\n  }\n",
+          "say": "try로 감싸고 finally에서 자리를 돌려줘요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 실패 2는 그대로이고, 작업 4와 5도 시작해서 끝나요. 시작 못 함은 0이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "실패를 세는 건 바깥의 catch가 그대로 해요. finally는 자리만 돌려줘요.",
+          "target": "text:오류는 그대로 바깥으로 전해져요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. try 안의 오류를 catch로 잡고 아무것도 안 하기 쉬워요. 그러면 자리는 돌아오지만 실패가 0으로 사라져요.",
+          "target": "code:} finally {"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_ad607619-02bd-461e-9cd0-1665be3112ea",
+      "title": "줄이 가득 차면 바로 거절하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 한꺼번에 들어온 요청 수예요. 세마포어는 동시에 2개, 줄은 2개까지(`maxQueue`)로 만들어요.\n\n입력 `6`으로 실행하면 거절이 0이고 가장 긴 줄이 4예요. 줄의 상한을 지키지 않아요.\n\n**알아두세요**\n\n줄이 가득 찼을 때 바로 실패를 알리면(빨리 거절하기), 요청을 보낸 쪽은 오래 기다리지 않고 다른 서버로 가거나 나중에 다시 시도할 수 있어요. `Promise.reject(new Error(...))`는 이미 실패한 Promise예요. `await`하면 `catch`로 가요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 거절 수와 가장 긴 줄을 보세요.\n2. `고칠 곳` 아래에 줄의 길이(`this.waiters.length`)가 `this.maxQueue` 이상이면 `대기열 가득 참` 오류로 실패한 Promise를 돌려주는 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "javascript",
+      "starter_code": "// 입력: 한꺼번에 들어온 요청 수\nconst count = Number(require('fs').readFileSync(0, 'utf8').trim());\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 maxQueue개까지 줄을 세우려고 해요.\nclass Semaphore {\n  constructor(max, maxQueue) {\n    this.max = max;\n    this.maxQueue = maxQueue;\n    this.active = 0;\n    this.waiters = [];\n    this.longest = 0;\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    // 고칠 곳: 줄이 이미 maxQueue개면 세우지 말고 바로 거절해요.\n    const waiting = new Promise(resolve => this.waiters.push(resolve));\n    this.longest = Math.max(this.longest, this.waiters.length);\n    return waiting;\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\n// 이벤트 루프를 한 바퀴 도는 「차례」예요.\nconst turn = () => new Promise(resolve => setImmediate(resolve));\n\nconst sem = new Semaphore(2, 2); // 동시에 2개 처리, 줄은 2개까지\nlet done = 0;\nlet rejected = 0;\n\nasync function handle(id) {\n  try {\n    await sem.acquire();\n  } catch (error) {\n    rejected++;\n    console.log('요청 ' + id + ' 거절: ' + error.message);\n    return;\n  }\n  try {\n    await turn();\n    await turn();\n    done++;\n    console.log('요청 ' + id + ' 처리');\n  } finally {\n    sem.release();\n  }\n}\n\nconst requests = [];\nfor (let id = 1; id <= count; id++) requests.push(handle(id));\nPromise.all(requests).then(() => console.log('처리 ' + done + ' · 거절 ' + rejected + ' · 가장 긴 줄 ' + sem.longest));\n",
+      "solution": "// 입력: 한꺼번에 들어온 요청 수\nconst count = Number(require('fs').readFileSync(0, 'utf8').trim());\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 maxQueue개까지 줄을 세우려고 해요.\nclass Semaphore {\n  constructor(max, maxQueue) {\n    this.max = max;\n    this.maxQueue = maxQueue;\n    this.active = 0;\n    this.waiters = [];\n    this.longest = 0;\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    // 줄이 이미 가득하면 기다리게 하지 않고 바로 실패한 Promise를 돌려줘요(빨리 거절하기).\n    if (this.waiters.length >= this.maxQueue) return Promise.reject(new Error('대기열 가득 참'));\n    const waiting = new Promise(resolve => this.waiters.push(resolve));\n    this.longest = Math.max(this.longest, this.waiters.length);\n    return waiting;\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\n// 이벤트 루프를 한 바퀴 도는 「차례」예요.\nconst turn = () => new Promise(resolve => setImmediate(resolve));\n\nconst sem = new Semaphore(2, 2); // 동시에 2개 처리, 줄은 2개까지\nlet done = 0;\nlet rejected = 0;\n\nasync function handle(id) {\n  try {\n    await sem.acquire();\n  } catch (error) {\n    rejected++;\n    console.log('요청 ' + id + ' 거절: ' + error.message);\n    return;\n  }\n  try {\n    await turn();\n    await turn();\n    done++;\n    console.log('요청 ' + id + ' 처리');\n  } finally {\n    sem.release();\n  }\n}\n\nconst requests = [];\nfor (let id = 1; id <= count; id++) requests.push(handle(id));\nPromise.all(requests).then(() => console.log('처리 ' + done + ' · 거절 ' + rejected + ' · 가장 긴 줄 ' + sem.longest));\n",
+      "tests": [
+        {
+          "input": "6",
+          "expected": "요청 5 거절: 대기열 가득 참\n요청 6 거절: 대기열 가득 참\n요청 1 처리\n요청 2 처리\n요청 3 처리\n요청 4 처리\n처리 4 · 거절 2 · 가장 긴 줄 2"
+        },
+        {
+          "input": "3",
+          "expected": "요청 1 처리\n요청 2 처리\n요청 3 처리\n처리 3 · 거절 0 · 가장 긴 줄 1"
+        },
+        {
+          "input": "10",
+          "expected": "요청 5 거절: 대기열 가득 참\n요청 6 거절: 대기열 가득 참\n요청 7 거절: 대기열 가득 참\n요청 8 거절: 대기열 가득 참\n요청 9 거절: 대기열 가득 참\n요청 10 거절: 대기열 가득 참\n요청 1 처리\n요청 2 처리\n요청 3 처리\n요청 4 처리\n처리 4 · 거절 6 · 가장 긴 줄 2"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "요청 여섯 개가 한꺼번에 들어오는 경우예요. 동시에 2개, 줄은 2개까지 받으려고 해요.",
+          "target": "text:세마포어는 동시에 2개, 줄은 2개까지(maxQueue)로 만들어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "여섯 개를 모두 처리했지만 가장 긴 줄이 4예요. 거절은 0이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "자리가 없으면 줄 길이를 보지 않고 무조건 줄을 세워요.",
+          "target": "code:const waiting = new Promise(resolve => this.waiters.push(resolve));"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 줄이 이미 maxQueue개면 세우지 말고 바로 거절해요.\n",
+          "after": "    // 줄이 이미 가득하면 기다리게 하지 않고 바로 실패한 Promise를 돌려줘요(빨리 거절하기).\n    if (this.waiters.length >= this.maxQueue) return Promise.reject(new Error('대기열 가득 참'));\n",
+          "say": "줄이 가득하면 실패한 Promise를 바로 돌려줘요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "요청 5와 6이 바로 거절됐어요. 처리 4, 거절 2, 가장 긴 줄은 2예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "거절된 요청은 기다리지 않고 곧바로 결과를 받았어요. 출력에서도 맨 앞이죠.",
+          "target": "text:줄이 가득 찼을 때 바로 실패를 알리면(빨리 거절하기)"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 크다(>)로 비교하기 쉬워요. 그러면 줄이 3개까지 서서 상한을 하나 넘겨요.",
+          "target": "code:this.waiters.length >= this.maxQueue"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_d12062ba-9f63-4dfa-b59a-f4849222af1a",
+      "title": "느린 로그에 쓰는 업로드를 동시 2개·줄 2개로 묶으세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 한꺼번에 들어온 업로드 요청 수와 요청마다 쓸 4바이트 조각 수예요.\n\n입력 `6 8`로 실행하면 여섯 요청을 모두 저장하고, 로그에는 192바이트가 한꺼번에 쌓여요.\n\n고칠 곳이 세 군데예요. 하나씩 고치고 매번 실행해 마지막 줄이 어떻게 바뀌는지 보세요.\n\n**알아두세요**\n\n받는 쪽이 느리면 `false`에서 멈추고(drain), 동시에 하는 일은 자리 수로 묶고(`await sem.acquire()`), 줄이 가득 차면 바로 거절해요. 셋 중 하나라도 빠지면 어딘가에 끝없이 쌓여요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 마지막 줄의 저장·거절·최대 동시·최대 대기를 보세요.\n2. `고칠 곳(1)`에 `ok`가 false일 때만 `once(log, 'drain')`을 기다리는 줄을 쓰세요.\n3. `고칠 곳(2)`의 `sem.acquire();`가 자리를 기다리도록 고치세요.\n4. `고칠 곳(3)`에 줄이 `maxQueue` 이상이면 `대기열 가득 참` 오류로 실패한 Promise를 돌려주는 줄을 쓰세요.\n5. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n6. 고친 코드를 제출하세요.",
+      "language": "javascript",
+      "starter_code": "const { Writable } = require('stream');\nconst { once } = require('events');\n// 입력: 한꺼번에 들어온 업로드 요청 수와 요청마다 쓸 4바이트 조각 수\nconst [count, chunks] = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nlet received = 0;\n\n// 모든 요청이 함께 쓰는 느린 로그예요. 16바이트 이상 쌓이면 false를 돌려줘요.\nconst log = new Writable({\n  highWaterMark: 16,\n  write(chunk, encoding, done) {\n    received += chunk.length;\n    setImmediate(done);\n  },\n});\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 maxQueue개까지 줄을 세우려고 해요.\nclass Semaphore {\n  constructor(max, maxQueue) {\n    this.max = max;\n    this.maxQueue = maxQueue;\n    this.active = 0;\n    this.waiters = [];\n    this.longest = 0;\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    // 고칠 곳(3): 줄이 이미 maxQueue개면 세우지 말고 바로 거절해요.\n    const waiting = new Promise(resolve => this.waiters.push(resolve));\n    this.longest = Math.max(this.longest, this.waiters.length);\n    return waiting;\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\nconst sem = new Semaphore(2, 2); // 동시에 2개 업로드, 줄은 2개까지\nlet running = 0;\nlet maxRunning = 0;\nlet peak = 0;\nlet saved = 0;\nlet rejected = 0;\n\nasync function upload(id) {\n  running++;\n  maxRunning = Math.max(maxRunning, running);\n  for (let c = 0; c < chunks; c++) {\n    const ok = log.write('#' + id + '--');\n    peak = Math.max(peak, log.writableLength);\n    // 고칠 곳(1): 로그가 false를 돌려주면 drain까지 기다려요.\n  }\n  running--;\n}\n\nasync function handle(id) {\n  try {\n    // 고칠 곳(2): 자리를 얻을 때까지 기다려요.\n    sem.acquire();\n  } catch (error) {\n    rejected++;\n    console.log('요청 ' + id + ' 거절: ' + error.message);\n    return;\n  }\n  try {\n    await upload(id);\n    saved++;\n    console.log('요청 ' + id + ' 저장');\n  } finally {\n    sem.release();\n  }\n}\n\nconst requests = [];\nfor (let id = 1; id <= count; id++) requests.push(handle(id));\nPromise.all(requests).then(() => log.end());\nlog.on('finish', () => console.log('저장 ' + saved + ' · 거절 ' + rejected + ' · 최대 동시 ' + maxRunning\n  + ' · 최대 대기 ' + peak + '바이트 · 받은 바이트 ' + received));\n",
+      "solution": "const { Writable } = require('stream');\nconst { once } = require('events');\n// 입력: 한꺼번에 들어온 업로드 요청 수와 요청마다 쓸 4바이트 조각 수\nconst [count, chunks] = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/).map(Number);\nlet received = 0;\n\n// 모든 요청이 함께 쓰는 느린 로그예요. 16바이트 이상 쌓이면 false를 돌려줘요.\nconst log = new Writable({\n  highWaterMark: 16,\n  write(chunk, encoding, done) {\n    received += chunk.length;\n    setImmediate(done);\n  },\n});\n\n// 세마포어: 동시에 max개까지만 자리를 내주고, 나머지는 maxQueue개까지 줄을 세우려고 해요.\nclass Semaphore {\n  constructor(max, maxQueue) {\n    this.max = max;\n    this.maxQueue = maxQueue;\n    this.active = 0;\n    this.waiters = [];\n    this.longest = 0;\n  }\n\n  acquire() {\n    if (this.active < this.max) {\n      this.active++;\n      return Promise.resolve();\n    }\n    // 줄이 이미 가득하면 바로 거절해요.\n    if (this.waiters.length >= this.maxQueue) return Promise.reject(new Error('대기열 가득 참'));\n    const waiting = new Promise(resolve => this.waiters.push(resolve));\n    this.longest = Math.max(this.longest, this.waiters.length);\n    return waiting;\n  }\n\n  release() {\n    const next = this.waiters.shift();\n    if (next) next(); // 자리를 줄의 맨 앞 대기자에게 그대로 넘겨요.\n    else this.active--;\n  }\n}\n\nconst sem = new Semaphore(2, 2); // 동시에 2개 업로드, 줄은 2개까지\nlet running = 0;\nlet maxRunning = 0;\nlet peak = 0;\nlet saved = 0;\nlet rejected = 0;\n\nasync function upload(id) {\n  running++;\n  maxRunning = Math.max(maxRunning, running);\n  for (let c = 0; c < chunks; c++) {\n    const ok = log.write('#' + id + '--');\n    peak = Math.max(peak, log.writableLength);\n    // 로그가 가득 찼다고(false) 하면 비워질 때까지 기다려요.\n    if (!ok) await once(log, 'drain');\n  }\n  running--;\n}\n\nasync function handle(id) {\n  try {\n    // 자리를 얻을 때까지 기다려요. 거절되면 catch로 가요.\n    await sem.acquire();\n  } catch (error) {\n    rejected++;\n    console.log('요청 ' + id + ' 거절: ' + error.message);\n    return;\n  }\n  try {\n    await upload(id);\n    saved++;\n    console.log('요청 ' + id + ' 저장');\n  } finally {\n    sem.release();\n  }\n}\n\nconst requests = [];\nfor (let id = 1; id <= count; id++) requests.push(handle(id));\nPromise.all(requests).then(() => log.end());\nlog.on('finish', () => console.log('저장 ' + saved + ' · 거절 ' + rejected + ' · 최대 동시 ' + maxRunning\n  + ' · 최대 대기 ' + peak + '바이트 · 받은 바이트 ' + received));\n",
+      "tests": [
+        {
+          "input": "6 8",
+          "expected": "요청 5 거절: 대기열 가득 참\n요청 6 거절: 대기열 가득 참\n요청 1 저장\n요청 2 저장\n요청 3 저장\n요청 4 저장\n저장 4 · 거절 2 · 최대 동시 2 · 최대 대기 20바이트 · 받은 바이트 128"
+        },
+        {
+          "input": "3 2",
+          "expected": "요청 1 저장\n요청 2 저장\n요청 3 저장\n저장 3 · 거절 0 · 최대 동시 2 · 최대 대기 20바이트 · 받은 바이트 24"
+        },
+        {
+          "input": "5 1",
+          "expected": "요청 5 거절: 대기열 가득 참\n요청 1 저장\n요청 2 저장\n요청 3 저장\n요청 4 저장\n저장 4 · 거절 1 · 최대 동시 1 · 최대 대기 16바이트 · 받은 바이트 16"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "업로드 여섯 개가 한꺼번에 오고, 요청마다 조각 여덟 개를 느린 로그에 쓰는 경우예요.",
+          "target": "text:입력은 한꺼번에 들어온 업로드 요청 수와 요청마다 쓸 4바이트 조각 수예요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "여섯 요청을 다 저장했지만 최대 대기가 192바이트예요. 보낸 조각이 로그에 한꺼번에 쌓였어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "로그가 false를 돌려줘도 계속 쓰고 있어요. 먼저 이것부터 고칠게요.",
+          "target": "code:const ok = log.write('#' + id + '--');"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳(1): 로그가 false를 돌려주면 drain까지 기다려요.\n",
+          "after": "    // 로그가 가득 찼다고(false) 하면 비워질 때까지 기다려요.\n    if (!ok) await once(log, 'drain');\n",
+          "say": "false면 drain까지 기다려요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "최대 대기는 36바이트로 줄었어요. 대신 최대 동시가 6이에요. 여섯 업로드가 함께 쓰고 있어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "자리를 얻는 줄에 await가 없어서 기다리지 않아요.",
+          "target": "code:sem.acquire();"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳(2): 자리를 얻을 때까지 기다려요.\n    sem.acquire();\n",
+          "after": "    // 자리를 얻을 때까지 기다려요. 거절되면 catch로 가요.\n    await sem.acquire();\n",
+          "say": "await로 자리를 기다려요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "최대 동시 2, 최대 대기 20바이트예요. 하지만 여섯 요청을 모두 받아 줄을 세웠어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "줄이 가득해도 계속 세우고 있어요.",
+          "target": "code:const waiting = new Promise(resolve => this.waiters.push(resolve));"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳(3): 줄이 이미 maxQueue개면 세우지 말고 바로 거절해요.\n",
+          "after": "    // 줄이 이미 가득하면 바로 거절해요.\n    if (this.waiters.length >= this.maxQueue) return Promise.reject(new Error('대기열 가득 참'));\n",
+          "say": "줄이 가득하면 바로 거절해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "요청 5와 6이 바로 거절됐어요. 저장 4, 최대 동시 2, 최대 대기 20바이트, 받은 바이트 128이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 거절을 고친 뒤에도 acquire 앞에 await가 없으면 실패한 Promise를 아무도 받지 못해 프로그램이 오류로 끝나요.",
+          "target": "code:await sem.acquire();"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    }
+  ],
+  "presentation": {
+    "objectives": [
+      "Writable의 write()가 쌓인 양이 highWaterMark 이상이면 false를 돌려주지만 조각은 버리지 않는다는 것을 보고, false를 무시하면 보낸 만큼 메모리에 쌓인다는 것을 바이트 수로 확인해요.",
+      "false를 받으면 drain 이벤트까지 기다려, 받는 쪽이 느려도 쌓이는 양을 highWaterMark 근처로 묶어요.",
+      "세마포어로 동시 실행 수를 제한하고, 실패해도 자리를 돌려주고, 대기열이 가득 차면 기다리게 하지 않고 바로 거절해 기다리는 양에 상한을 둬요."
+    ],
+    "chapters": {
+      "chp_2a32d4f7-11e2-498c-b60d-1a718af4a1df": [
+        "write()의 false가 「그만 보내 주세요」라는 신호이고, 무시하면 보낸 만큼 메모리에 쌓인다는 것을 보고 drain까지 기다려요."
+      ],
+      "chp_44055085-44dd-4e72-9075-2dc842f3aa50": [
+        "세마포어로 동시에 실행하는 작업 수를 제한하고, 실패해도 자리를 돌려주고, 줄이 가득 차면 바로 거절해 기다림의 양을 묶어요."
+      ]
+    },
+    "units": {
+      "unt_420ae51a-0d63-4866-bccf-10987ed6605d": {
+        "objectives": [
+          "write()가 쌓인 양이 highWaterMark 이상이면 false를 돌려주지만 조각은 받아 둔다는 것을 확인해요.",
+          "false를 받으면 drain까지 기다려 쌓이는 양을 highWaterMark 근처로 묶어요."
+        ],
+        "premise": "받는 쪽은 highWaterMark가 16바이트인 Writable이에요. 조각 하나를 받을 때마다 이벤트 루프를 한 바퀴 돈 뒤에야 다음 조각을 받아서, 보내는 쪽보다 느려요. writableLength는 아직 처리하지 못하고 쌓인 바이트예요."
+      },
+      "unt_7a4910c2-fb9d-49ef-9e13-19beb8712984": {
+        "objectives": [
+          "세마포어의 acquire를 기다린 뒤 시작하고 끝나면 release해 동시 실행 수를 2개로 묶어요.",
+          "작업이 실패해도 try-finally로 자리를 돌려주지 않으면 줄에 선 작업이 영영 시작하지 못한다는 것을 확인해요."
+        ],
+        "premise": "여러 작업이 한꺼번에 시작하려고 해요. 세마포어는 자리 2개를 가지고, 자리가 없으면 acquire가 돌려준 Promise가 줄에 서 있다가 누군가 release할 때 끝나요. 작업은 「차례」(이벤트 루프 한 바퀴)를 정해진 수만큼 기다려야 끝나요."
+      },
+      "unt_a80e5c95-67f8-49a8-a95d-58d6b2eba722": {
+        "objectives": [
+          "줄이 가득 차면 기다리게 하지 않고 바로 거절해, 기다리는 요청의 수에 상한을 둬요."
+        ],
+        "premise": "요청이 한꺼번에 몰려와요. 동시에 2개만 처리하고 나머지는 줄을 서는데, 줄이 끝없이 길어지면 늦게 온 요청은 오래 기다린 끝에야 처리되고 그동안 메모리도 차지해요."
+      },
+      "unt_4e2ecd07-71a6-47ad-84b5-64f8e5bcf03f": {
+        "objectives": [
+          "drain 기다리기, 자리 기다리기, 대기열 상한을 한 업로드 서버에 함께 써요."
+        ],
+        "premise": "업로드 요청이 한꺼번에 몰려와요. 요청마다 4바이트 조각 여러 개를 모두가 함께 쓰는 느린 로그에 써요. 동시에 2개만 올리고 줄은 2개까지예요."
+      }
+    },
+    "learning_strategy": "각 스텝은 먼저 실행해 출력 순서가 기대와 다른 것을 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+  }
+}

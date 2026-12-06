@@ -1,0 +1,84 @@
+{
+  "by": "hand",
+  "source_sha256": "682ca4fcc410f818893e71118db62d20112a8a6f505dd962c493cbb62c27f298",
+  "entry": [
+    {
+      "action": "say",
+      "text": "경로를 디스크에서 읽고 서버를 시작하는 경우예요.",
+      "target": "text:입력은 경로를 읽을 곳(캐시 또는 디스크)과 색인 조각 수예요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "경로 2개 읽음 한 줄뿐이에요. 듣기 시작도, 색인도 없어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "경로를 읽기도 전에 서버를 만들고 있어요. 먼저 이것부터 고칠게요.",
+      "target": "code:startServer();"
+    },
+    {
+      "action": "patch_code",
+      "before": "loadRoutes();\n// 고칠 곳(1): 경로를 다 읽은 뒤에 서버를 시작해야 해요.\nstartServer();\n",
+      "after": "// 경로를 다 읽은 뒤(Promise가 끝난 뒤)에 서버를 시작해요.\nloadRoutes().then(startServer);\n",
+      "say": "loadRoutes가 돌려준 Promise 뒤에 서버를 시작해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "여전히 경로 2개 읽음뿐이에요. 서버가 알린 listening을 아무도 못 들었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "생성자에서 바로 알리고 있어요. on으로 듣는 건 그다음 줄이죠.",
+      "target": "code:this.emit('listening');"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(2): 'listening'을 듣는 코드가 생긴 뒤에 알려야 해요.\n    this.emit('listening');\n",
+      "after": "    // 생성자를 부른 코드가 on으로 듣기 시작한 다음, 곧바로 알려요.\n    process.nextTick(() => this.emit('listening'));\n",
+      "say": "알림을 nextTick으로 미뤄요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "듣기 시작과 색인이 나왔어요. 그런데 헬스 체크는 색인이 다 끝난 뒤에야 답해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "색인 조각이 다음 조각을 바로 불러서 틈이 없어요.",
+      "target": "code:index(part + 1);"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳(3): 조각 사이에 헬스 체크가 끼어들 틈을 만들어요.\n    index(part + 1);\n",
+      "after": "    // 다음 조각을 타이머로 예약해요. 먼저 예약된 헬스 체크가 그 앞에서 실행돼요.\n    setTimeout(() => index(part + 1), 0);\n",
+      "say": "다음 조각을 0ms 타이머로 예약해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 첫 색인 조각 바로 다음에 헬스 체크가 답해요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 서버 시작을 0ms 타이머로 미루면 캐시에서는 맞아 보여요. 디스크에서는 경로를 읽기 전에 서버가 시작돼 실행이 오류로 끝나요.",
+      "target": "code:loadRoutes().then(startServer);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

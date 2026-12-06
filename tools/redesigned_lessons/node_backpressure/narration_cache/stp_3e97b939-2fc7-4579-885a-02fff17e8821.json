@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "cc80518523d3bccccddc2bc67991b47b3620d8ff5b11df2ad838d5e1fd326d88",
+  "entry": [
+    {
+      "action": "say",
+      "text": "작업 다섯 개 중 둘이 도중에 실패하는 경우예요.",
+      "target": "text:입력 1 x x 1 1로 실행하면 작업 4와 5가 시작하지 못한 채 프로그램이 끝나요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "작업 2와 3이 실패하고, 작업 4와 5는 시작하지 못했어요. 시작 못 함이 2예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "work가 오류를 던지면 이 release 줄까지 오지 못해요. 자리 2개가 그렇게 사라졌어요.",
+      "target": "code:sem.release();"
+    },
+    {
+      "action": "patch_code",
+      "before": "  // 고칠 곳: work가 오류를 던지면 아래 줄까지 오지 못해요. 실패해도 자리를 돌려줘야 해요.\n  await work(id, cost);\n  sem.release();\n",
+      "after": "  // finally는 work가 끝나든 오류를 던지든 실행돼요. 오류는 그대로 job 밖으로 전해져 실패로 세요.\n  try {\n    await work(id, cost);\n  } finally {\n    sem.release();\n  }\n",
+      "say": "try로 감싸고 finally에서 자리를 돌려줘요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 실패 2는 그대로이고, 작업 4와 5도 시작해서 끝나요. 시작 못 함은 0이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "실패를 세는 건 바깥의 catch가 그대로 해요. finally는 자리만 돌려줘요.",
+      "target": "text:오류는 그대로 바깥으로 전해져요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. try 안의 오류를 catch로 잡고 아무것도 안 하기 쉬워요. 그러면 자리는 돌아오지만 실패가 0으로 사라져요.",
+      "target": "code:} finally {"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

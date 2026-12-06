@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "11ee034573c24fa92b0487745b21ad205fe64eca4d22d4b9a6e6f4cc94c6ea20",
+  "entry": [
+    {
+      "action": "say",
+      "text": "4바이트 조각 여덟 개를 느린 받는 쪽에 보내는 프로그램이에요.",
+      "target": "text:입력 8 4면 4바이트 조각 여덟 개를 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "쌓인 바이트가 4, 8, 12, 그리고 32까지 계속 늘어요. 받은 바이트는 32예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "write가 돌려주는 값을 그냥 버리고 있어요.",
+      "target": "code:out.write('x'.repeat(size));"
+    },
+    {
+      "action": "patch_code",
+      "before": "  // 고칠 곳: write가 돌려주는 값을 버리고 있어요. 받아서 출력에 넣어요.\n  out.write('x'.repeat(size));\n  console.log('조각 ' + i + ' · 대기 ' + out.writableLength + '바이트');\n",
+      "after": "  // write는 쌓인 양이 highWaterMark보다 작으면 true, 같거나 크면 false예요. false여도 조각은 버퍼에 들어가요.\n  const ok = out.write('x'.repeat(size));\n  console.log('조각 ' + i + ' · write → ' + ok + ' · 대기 ' + out.writableLength + '바이트');\n",
+      "say": "반환값을 ok에 받아서 출력에 넣어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "조각 3까지는 true, 16바이트가 쌓인 조각 4부터는 false예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "그런데도 대기는 32까지 늘고, 받은 바이트도 32예요. false여도 조각은 버리지 않았어요.",
+      "target": "text:false는 「그만 보내 주세요」라는 부탁이에요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 보내기 전에 writableLength가 16보다 작은지 보고 ok라고 하기 쉬워요. 그건 이번 조각을 넣기 전의 값이라 조각 4가 true로 나와요.",
+      "target": "code:const ok"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
