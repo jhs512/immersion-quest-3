@@ -7,6 +7,11 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / '.audit'
@@ -187,7 +192,7 @@ def main():
         merged = merge_rows(current, changes, history_entry(publication))
         if merged != current:
             raw = encode(merged)
-            result = gh(endpoint, 'PUT', {'message': publication['course_message'],
+            result = publish_gate.gated_put(gh, endpoint, 'PUT', {'message': publication['course_message'],
                         'branch': 'main', 'sha': latest['sha'], 'content': base64.b64encode(raw).decode('ascii')})
             published = base64.b64decode(gh(endpoint + '?ref=' + result['commit']['sha'])['content'])
             if published != raw:

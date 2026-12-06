@@ -14,6 +14,11 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('trace_publisher', ROOT / 'tools/publish-coding-trace-reset.py')
@@ -61,7 +66,7 @@ def main():
     user = gh('user')
     if (user['login'], user['id']) != ('jhs512', 4741844):
         raise ValueError('Unexpected GitHub account')
-    result = gh(f'repos/{repository}/contents/course.json', 'PUT', dict(
+    result = publish_gate.gated_put(gh, f'repos/{repository}/contents/course.json', 'PUT', dict(
         message='Correct the batch-4 change-history count: 80 problems, not 75', branch='main',
         sha=file['sha'], content=base64.b64encode(body).decode('ascii')))
     commit = result['commit']['sha']

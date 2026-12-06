@@ -11,6 +11,11 @@ import hashlib
 import json
 from pathlib import Path
 import importlib.util
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('pilots',ROOT/'tools/publish-certification-pilots.py')
@@ -72,7 +77,7 @@ def publish_lesson(ledger,repo,revision,raw):
     if head!=raw:
         body=dict(message=f'Publish lesson {revision}',branch=branch,content=base64.b64encode(raw).decode())
         if blob:body['sha']=blob
-        gh(f'repos/{repo}/contents/lesson.json','PUT',body)
+        publish_gate.gated_put(gh, f'repos/{repo}/contents/lesson.json','PUT',body)
     if gh(f'repos/{repo}/git/ref/tags/{revision}',optional=True) is None:
         commit=gh(f'repos/{repo}/git/ref/heads/{branch}')['object']['sha']
         gh(f'repos/{repo}/git/refs','POST',dict(ref='refs/tags/'+revision,sha=commit))
@@ -122,7 +127,7 @@ def main(dry_run=False):
             assert sha(remote)==ledger['courses'][repo],(repo,'course.json changed during this run')
             branch=gh('repos/'+repo)['default_branch']
             # The blob sha makes GitHub refuse the write if anyone changed the file meanwhile.
-            gh(f'repos/{repo}/contents/course.json','PUT',dict(branch=branch,sha=blob,message='Add the next prerequisite lessons in order',content=base64.b64encode(new).decode()))
+            publish_gate.gated_put(gh, f'repos/{repo}/contents/course.json','PUT',dict(branch=branch,sha=blob,message='Add the next prerequisite lessons in order',content=base64.b64encode(new).decode()))
         remote,_=remote_file(repo,'course.json')
         assert remote==new,(repo,'course.json was not published as built')
         ledger['courses'][repo]=sha(new);save(ledger)

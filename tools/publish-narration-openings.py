@@ -16,6 +16,11 @@ import sys
 import time
 
 from test_narration_openings import baseline, behavior
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('coding_publisher', ROOT / 'tools/publish-coding-conversions.py')
@@ -85,7 +90,7 @@ def publish_course(repository, rows):
                      '문제 ID·채점·실행 코드·학습 기록을 유지해요. 앱 설치 없이 수업을 갱신해요.']))
     if merged != current:
         raw = (json.dumps(merged, ensure_ascii=False, indent=2) + '\n').encode()
-        result = gh(f'repos/{repository}/contents/course.json', 'PUT', dict(
+        result = publish_gate.gated_put(gh, f'repos/{repository}/contents/course.json', 'PUT', dict(
             message='Publish lesson and problem narration orientation', branch='main',
             sha=file['sha'], content=base64.b64encode(raw).decode('ascii')))
         _, verified = read_course(repository, result['commit']['sha'])

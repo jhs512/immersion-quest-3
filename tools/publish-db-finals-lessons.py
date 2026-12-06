@@ -161,7 +161,7 @@ def main():
     for ref, raw in rows:
         # The same gate publish_file applies; checked first so a plan already shows the result.
         tag = library_sets.require_publishable('lesson.json', raw, gh)
-        print(f'Library sets of {ref["repository"]}: pinned by the latest public app release {tag}', flush=True)
+        print(f'{ref["repository"]}: opens in the supported app releases {", ".join(tag or ["(every release)"])}', flush=True)
     endpoint = f'repos/{COURSE}/contents/course.json'
     current = gh(endpoint + '?ref=main')
     remote = json.loads(base64.b64decode(current['content']))
@@ -196,7 +196,7 @@ def main():
             payload = dict(message='Publish the verified DB finals lessons (engine differences, version and retry)', branch='main', sha=current['sha'],
                            content=base64.b64encode((json.dumps(merged, ensure_ascii=False, indent=2) + '\n').encode()).decode())
             try:
-                result = gh(endpoint, 'PUT', payload)
+                result = library_sets.gated_put(gh, endpoint, 'PUT', payload)
             except RuntimeError as error:
                 if '409' in str(error):
                     continue
