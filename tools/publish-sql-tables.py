@@ -8,6 +8,11 @@ import importlib.util
 import json
 from pathlib import Path
 import time
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 module = importlib.util.spec_from_file_location('coding_publisher', ROOT / 'tools/publish-coding-conversions.py')
@@ -74,7 +79,7 @@ def main():
                      '빌드 143 이상에서 표를 표시해요. 앱 재배포 없이 수업만 갱신해요.']))
     if merged != current:
         body = (json.dumps(merged, ensure_ascii=False, indent=2) + '\n').encode()
-        result = gh(f'repos/{publisher.COURSE}/contents/course.json', 'PUT', dict(
+        result = publish_gate.gated_put(gh, f'repos/{publisher.COURSE}/contents/course.json', 'PUT', dict(
             message='Publish SQL query table display', branch='main', sha=file['sha'],
             content=base64.b64encode(body).decode('ascii')))
         # Verify the exact commit returned by the write, avoiding a stale main cache.

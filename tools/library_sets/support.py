@@ -62,30 +62,129 @@ def require_latest_release_supports(names,api=gh):
 # Lesson schema versions every public release since build 184 accepts. A newer version marks a new
 # runtime (5: a web page with its own API origin) that older players reject.
 SCHEMA_BASELINE=4
+BASELINE_SINCE=184
 SCHEMAS=re.compile(r'matches!\(self\.schema_version,([0-9|]+)\)')
+SCHEMA_MAX=re.compile(r'pub const LESSON_SCHEMA_MAX: *u32 *= *([0-9]+);')
+# A player with `Lesson::needs_newer_app` sets a lesson of an unknown schema aside and applies the
+# rest of the course; an older player refuses the whole course for that one lesson.
+SKIPS_NEWER=re.compile(r'fn needs_newer_app\(')
+# The oldest app build learners may still run. Every public release from it on must open every
+# course a publisher writes. Raise it only after deciding to stop supporting the builds below.
+SUPPORTED=pathlib.Path(__file__).with_name('supported-apps.json')
+BUILD=re.compile(r'-build\.([0-9]+)$')
+
+
+def min_supported_build():
+    return json.loads(SUPPORTED.read_text(encoding='utf-8'))['min_supported_build']
 
 
 def release_schemas(tag,api=gh):
     """Lesson schema versions the player at `tag` accepts (src/repository_course.rs)."""
-    file=api(f'repos/{APP}/contents/src/repository_course.rs?ref={tag}')
-    found=SCHEMAS.search(base64.b64decode(file['content']).decode('utf-8'))
-    if not found:raise ValueError(f'{tag}: cannot read the accepted lesson schema versions')
-    return sorted(int(v) for v in found.group(1).split('|'))
+    return release_player(tag,api)['schemas']
 
 
-def require_publishable(filename,raw,api=gh):
-    """Gate for the shared lesson publishers: a lesson.json naming library sets, or using a lesson
-    schema newer than SCHEMA_BASELINE, is published only when the latest public app release pins
-    every set and accepts that schema version."""
-    if filename!='lesson.json':return None
-    lesson=json.loads(raw)
-    tag=require_latest_release_supports(lesson_sets([lesson]),api)
-    schema=lesson.get('schema_version',1)
-    if schema>SCHEMA_BASELINE:
-        tag=tag or api(f'repos/{APP}/releases/latest')['tag_name']
-        if schema not in release_schemas(tag,api):
-            raise ValueError(f'{tag} does not accept lesson schema {schema}')
-    return tag
+_PLAYERS={}
+
+
+def release_player(tag,api=gh):
+    """What the player at `tag` opens: lesson schemas, whether it skips newer ones, and set names.
+    A published tag never changes, so one run asks GitHub once per tag."""
+    if (api,tag) not in _PLAYERS:_PLAYERS[api,tag]=read_player(tag,api)
+    return _PLAYERS[api,tag]
+
+
+def read_player(tag,api):
+    text=base64.b64decode(api(f'repos/{APP}/contents/src/repository_course.rs?ref={tag}')['content']).decode('utf-8')
+    found=SCHEMAS.search(text);top=SCHEMA_MAX.search(text)
+    if found:schemas=sorted(int(v) for v in found.group(1).split('|'))
+    elif top:schemas=list(range(1,int(top.group(1))+1))
+    else:raise ValueError(f'{tag}: cannot read the accepted lesson schema versions')
+    return {'schemas':schemas,'skips_newer':bool(SKIPS_NEWER.search(text)),'names':None}
+
+
+def supported_releases(api=gh,minimum=None):
+    """Tags of every public stable release with both installers, from the supported minimum build
+    on, oldest first. The latest release is always among them."""
+    minimum=min_supported_build() if minimum is None else minimum
+    found=[]
+    for page in range(1,51):
+        rows=api(f'repos/{APP}/releases?per_page=100&page={page}')
+        for release in rows:
+            build=BUILD.search(release.get('tag_name',''))
+            if not build or int(build.group(1))<minimum or release.get('draft') or release.get('prerelease'):continue
+            assets=[asset['name'].lower() for asset in release.get('assets',[])]
+            if any(name.endswith('.exe') for name in assets) and any(name.endswith('.dmg') for name in assets):
+                found.append((int(build.group(1)),release['tag_name']))
+        if len(rows)<100 or any((b:=BUILD.search(r.get('tag_name',''))) and int(b.group(1))<minimum for r in rows):break
+    latest=api(f'repos/{APP}/releases/latest')['tag_name']
+    tags=[tag for _,tag in sorted(found)]
+    if latest not in tags:raise ValueError(f'the latest release {latest} is not in the supported range (build {minimum} and newer)')
+    return tags
+
+
+def lesson_problems(lesson,tags,api=gh):
+    """Why some supported release cannot open this lesson. A release that skips lessons of a newer
+    schema is fine with one (it shows "앱 업데이트 필요"), but the latest release must open it."""
+    sets=lesson_sets([lesson]);schema=lesson.get('schema_version',1)
+    problems=[]
+    for tag in tags:
+        player=release_player(tag,api)
+        if sets:
+            if player['names'] is None:player['names']=release_names(tag,api)
+            missing=sorted(set(sets)-set(player['names']))
+            if missing:problems.append(f'{tag} does not support library sets: {", ".join(missing)}')
+        if schema not in player['schemas'] and not (player['skips_newer'] and schema>max(player['schemas']) and tag!=tags[-1]):
+            problems.append(f'{tag} does not accept lesson schema {schema}')
+    return problems
+
+
+def pinned_lesson(reference,api=gh):
+    """The lesson document a course pins, checked against its SHA-256 like the app does."""
+    import hashlib
+    data=api(f'repos/{reference["repository"]}/contents/lesson.json?ref={reference["revision"]}')
+    if data.get('encoding')!='base64':raise ValueError(f'{reference["repository"]}@{reference["revision"]}: lesson.json is not readable as base64')
+    raw=base64.b64decode(data['content'])
+    if hashlib.sha256(raw).hexdigest()!=reference['sha256'].lower():
+        raise ValueError(f'{reference["repository"]}@{reference["revision"]}: lesson.json differs from the pinned sha256')
+    return json.loads(raw)
+
+
+def require_publishable(filename,raw,api=gh,lessons=None):
+    """Gate for every publisher, run before a lesson.json or course.json is written.
+
+    A course is one unit for the app: an app that cannot open one lesson refuses the whole course
+    (players without `needs_newer_app`) or hides that lesson. So a course.json is checked with every lesson it
+    pins, and a lesson.json on its own, against every public release from `min_supported_build`
+    (supported-apps.json) to the latest, not only the latest. `lessons` maps lesson ids to
+    documents already in hand; the rest are read at their pinned revisions. Returns the checked
+    tags (None when nothing needed checking)."""
+    if filename not in ('lesson.json','course.json'):return None
+    document=json.loads(raw)
+    if filename=='lesson.json':documents=[document]
+    else:
+        lessons=lessons or {}
+        documents=[json.loads(lessons[ref['id']]) if ref['id'] in lessons else pinned_lesson(ref,api) for ref in document['lessons']]
+    if all(not lesson_sets([lesson]) and lesson.get('schema_version',1)<=SCHEMA_BASELINE for lesson in documents) and min_supported_build()>=BASELINE_SINCE:
+        return None
+    tags=supported_releases(api)
+    problems=[]
+    for lesson in documents:
+        problems+=[f'{lesson.get("id","lesson")}: {problem}' for problem in lesson_problems(lesson,tags,api)]
+    if problems:raise ValueError('not publishable to the supported apps:\n'+'\n'.join(problems))
+    return tags
+
+
+def gated_put(send,*args,**kwargs):
+    """Write a repository file through the gate: `gated_put(gh, endpoint, 'PUT', body)` runs
+    `require_publishable` on a lesson.json or course.json body, then calls `send(*args, **kwargs)`.
+    Every publisher calls GitHub's contents PUT only like this (tools/test_library_set_support.py)."""
+    api=kwargs.pop('gate_api',gh)
+    endpoint=next(arg for arg in args if isinstance(arg,str))
+    body=kwargs.get('body') or next((arg for arg in args if isinstance(arg,dict)),None)
+    found=re.match(r'/?repos/[^/]+/[^/]+/contents/([^?]+)',endpoint)
+    if not found or body is None or 'content' not in body:raise ValueError(f'gated_put needs a contents endpoint and body: {endpoint}')
+    require_publishable(found.group(1).rsplit('/',1)[-1],base64.b64decode(body['content']),api)
+    return send(*args,**kwargs)
 
 
 def main():

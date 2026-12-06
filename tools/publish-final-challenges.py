@@ -22,6 +22,11 @@ import importlib.util
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('publisher', ROOT / 'tools/publish-coding-conversions.py')
@@ -181,7 +186,7 @@ def main():
     if latest != remote:
         raise ValueError('The remote course changed during publication; rerun to merge the newer course')
     body = (json.dumps(plan, ensure_ascii=False, indent=2) + '\n').encode()
-    result = gh(course_endpoint(args.course), 'PUT', dict(message='Designate final challenges: ' + ', '.join(r[0] for r in rows),
+    result = publish_gate.gated_put(gh, course_endpoint(args.course), 'PUT', dict(message='Designate final challenges: ' + ', '.join(r[0] for r in rows),
                                                            branch='main', sha=current['sha'], content=base64.b64encode(body).decode('ascii')))
     readback = base64.b64decode(gh(course_endpoint(args.course) + '?ref=' + result['commit']['sha'])['content'])
     if readback != body:

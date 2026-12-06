@@ -19,13 +19,24 @@ pub fn authentication_required(error:&str)->bool {
         ||lower.contains("token is invalid")||lower.contains("token has expired")
 }
 
+/// Whether a failed content check is shown. A request always answers; an automatic check that
+/// fails exactly like the previous one stays quiet instead of warning every five minutes.
+pub fn announce_failure(previous:Option<&str>,error:&str,requested:bool)->bool {requested||previous!=Some(error)}
+
+/// A course this app cannot read because its content needs a newer player.
+pub fn needs_app_update(error:&str)->bool {error.contains("앱 업데이트")||error.contains("앱을 업데이트")}
+
 pub fn update_failure(error:&str,requested:bool)->Option<String> {
     if authentication_required(error) {
         Some("GitHub 인증 오류로 새 수업을 받지 못했어요. 다시 로그인하세요.".into())
+    }else if needs_app_update(error) {
+        Some(APP_UPDATE_NOTICE.into())
     }else if requested {Some(error.to_owned())}else{
         Some("새 수업을 받지 못했어요. 이전 수업은 그대로예요. 수업 업데이트로 다시 시도하세요.".into())
     }
 }
+
+pub const APP_UPDATE_NOTICE:&str="새 앱이 필요한 수업이라 받지 못했어요. 앱 설정에서 새 버전을 설치하세요.";
 
 /// Download and validate first. A failed download or backup leaves the old course usable.
 pub fn refresh_course(store:&SnapshotStore,repository:&str,

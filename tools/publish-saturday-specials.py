@@ -4,6 +4,11 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('sat_publisher', ROOT / 'tools/publish-principles-course.py')
@@ -74,12 +79,12 @@ def publish(repo, file, raw, revision=None):
     else:
         safe_lesson_update(repo, existing, raw)
     if existing is None:
-        gh(f'repos/{repo}/contents/{file}', 'PUT', dict(branch=metadata['default_branch'],
+        publish_gate.gated_put(gh, f'repos/{repo}/contents/{file}', 'PUT', dict(branch=metadata['default_branch'],
             message='Publish original Saturday workshop', content=base64.b64encode(raw).decode()))
     elif existing != raw:
         blob = gh(f'repos/{repo}/contents/{file}')
         assert base64.b64decode(blob['content']) == existing, 'course changed during this run'
-        gh(f'repos/{repo}/contents/{file}', 'PUT', dict(branch=metadata['default_branch'], sha=blob['sha'],
+        publish_gate.gated_put(gh, f'repos/{repo}/contents/{file}', 'PUT', dict(branch=metadata['default_branch'], sha=blob['sha'],
             message='Replace truncated narration with authored problem explanations', content=base64.b64encode(raw).decode()))
     if revision:
         ref = gh(f'repos/{repo}/git/ref/tags/{revision}', optional=True)

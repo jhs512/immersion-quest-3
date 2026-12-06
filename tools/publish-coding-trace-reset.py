@@ -28,6 +28,11 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -207,7 +212,7 @@ def main():
         if latest != remote:
             raise ValueError(f'The remote course changed during publication; rerun to merge the newer course: {name}')
         body = (json.dumps(merge(name, latest, rows, args.runtime_release), ensure_ascii=False, indent=2) + '\n').encode()
-        result = gh(f'repos/{repository}/contents/course.json', 'PUT', dict(
+        result = publish_gate.gated_put(gh, f'repos/{repository}/contents/course.json', 'PUT', dict(
             message=f'Publish {len(rows)} verified coding-conversion lesson revisions', branch='main',
             sha=current['sha'], content=base64.b64encode(body).decode('ascii')))
         readback = base64.b64decode(gh(f'repos/{repository}/contents/course.json?ref={result["commit"]["sha"]}')['content'])

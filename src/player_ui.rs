@@ -436,6 +436,13 @@ pub fn RepositoryPlayer(window_controls:Element)->Element {
                             a {href:format!("https://jhs512.github.io/immersion-quest-3/dashboard/{}/",manifest.repository),target:"_blank",rel:"noopener noreferrer","대시보드 보기"}
                         }
                     }
+                    // Lessons published for a newer app wait in the snapshot; progress counts only the rest.
+                    if !manifest.unsupported_lessons.is_empty() {
+                        aside {class:"course-app-update-needed",role:"note",
+                            p {strong {"앱 업데이트 필요"}" · 새 앱에서 열리는 수업이 {manifest.unsupported_lessons.len()}개 있어요. 앱 설정에서 새 버전을 설치하면 열려요."}
+                            ul {for lesson in manifest.unsupported_lessons.iter() {li {key:"{lesson.id}","{lesson.title}"}}}
+                        }
+                    }
                     if let Some(s)=session() {
                         CourseIdentity {key:"{s.user.id}:{manifest.id}",session:s.clone(),course:manifest.clone(),onready:{let scope=format!("{}:{}",s.user.id,manifest.id);move |ready:bool|{
                             let current=format!("{}:{}",session.peek().as_ref().map(|s|s.user.id).unwrap_or(0),course.peek().as_ref().map(|c|c.id.as_str()).unwrap_or(""));
@@ -1594,6 +1601,8 @@ fn ContentUpdates(session:Option<Session>,course:Option<CourseManifest>,active_l
     let mut login_checking=use_signal(||false);
     let mut login_message=use_signal(String::new);
     let mut failure=use_signal(||None::<String>);
+    // The last failure of an automatic check: the same failure five minutes later is not shown again.
+    let mut last_failure=use_signal(||None::<String>);
     let retry_login=use_callback({let session=session.clone();move |_|{
         let Some(session)=session.clone() else{return};
         if login_checking(){return;}login_checking.set(true);
@@ -1660,6 +1669,7 @@ fn ContentUpdates(session:Option<Session>,course:Option<CourseManifest>,active_l
                     Ok(Some((next,changes)))=>{
                         needs_login.set(false);
                         failure.set(None);
+                        last_failure.set(None);
                         auto_attempted.set(None);
                         let notices=molip_quest::data_dir().map(|dir|dir.join("content-update-notices.json"));
                         let first=notices.and_then(|path|{let mut notices=updater::UpdateNotices::open(&path)?;notices.record(u64::from_str_radix(&next.fingerprint()[..16],16).expect("SHA256 prefix"))}).unwrap_or(true);
@@ -1668,8 +1678,14 @@ fn ContentUpdates(session:Option<Session>,course:Option<CourseManifest>,active_l
                         if apply_after_check {apply.call((next,false));}
                         else {candidate.set(Some(next)); if first {offered.set(true);} message.set("새 수업 내용이 있어요.".into());}
                     }
-                    Ok(None)=>{needs_login.set(false);candidate.set(None);offered.set(false);failure.set(None);message.set("최신 내용이에요.".into());}
-                    Err(error)=>{if molip_quest::content_lifecycle::authentication_required(&error){needs_login.set(true);}failure.set(Some(error.clone()));if let Some(notice)=molip_quest::content_lifecycle::update_failure(&error,requested){message.set(notice);}}
+                    Ok(None)=>{needs_login.set(false);candidate.set(None);offered.set(false);failure.set(None);last_failure.set(None);message.set("최신 내용이에요.".into());}
+                    Err(error)=>{
+                        if molip_quest::content_lifecycle::authentication_required(&error){needs_login.set(true);}
+                        // Announce a failure once; an automatic retry that fails the same way stays quiet.
+                        let announce=molip_quest::content_lifecycle::announce_failure(last_failure.peek().as_deref(),&error,requested);
+                        last_failure.set(Some(error.clone()));
+                        if announce {failure.set(Some(error.clone()));if let Some(notice)=molip_quest::content_lifecycle::update_failure(&error,requested){message.set(notice);}}
+                    }
                 }
             }
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
@@ -1695,6 +1711,7 @@ fn ContentUpdates(session:Option<Session>,course:Option<CourseManifest>,active_l
             aside {class:"course-update-failure",role:"alert",
                 p {"{message}"}
                 if !needs_login() {button {disabled:applying()||checking(),onclick:move |_|{refresh_and_apply.set(true);message.set("수업 업데이트를 확인하고 있어요.".into());manual+=1;},"다시 시도"}}
+                button {onclick:move |_|failure.set(None),"닫기"}
             }
         }
         if needs_login() {button {class:"gh-reauth-button",title:"GitHub 인증 오류로 새 수업을 받지 못했어요.",onclick:move |_|{login_message.set(String::new());login_open.set(true);},"GitHub 다시 로그인"}}

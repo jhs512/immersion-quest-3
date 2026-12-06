@@ -151,7 +151,7 @@ def main():
     for ref, raw in rows:
         # The same gate publish_file applies; checked first so a plan already shows the result.
         tag = library_sets.require_publishable('lesson.json', raw, gh)
-        reason = f'the latest public app release {tag} accepts it' if tag else 'no library set and lesson schema within the baseline'
+        reason = f'the supported app releases {", ".join(tag)} accept it' if tag else 'no library set and lesson schema within the baseline'
         print(f'require_publishable {ref["repository"]}: passed ({reason})', flush=True)
     endpoint = f'repos/{COURSE}/contents/course.json'
     current = gh(endpoint + '?ref=main')
@@ -191,7 +191,7 @@ def main():
                            sha=current['sha'],
                            content=base64.b64encode((json.dumps(merged, ensure_ascii=False, indent=2) + '\n').encode()).decode())
             try:
-                result = gh(endpoint, 'PUT', payload)
+                result = library_sets.gated_put(gh, endpoint, 'PUT', payload)
             except RuntimeError as error:
                 if '409' in str(error):
                     continue

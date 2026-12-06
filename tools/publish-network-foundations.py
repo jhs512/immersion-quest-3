@@ -13,6 +13,11 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+# Every contents write passes the publish gate first (tools/library_sets/support.py gated_put).
+import importlib.util as _gate_util
+_gate_spec = _gate_util.spec_from_file_location('library_set_support', __import__('pathlib').Path(__file__).resolve().parent / 'library_sets/support.py')
+publish_gate = _gate_util.module_from_spec(_gate_spec)
+_gate_spec.loader.exec_module(publish_gate)
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE_REPO='jhs512/immersion-quest-3'
@@ -139,7 +144,7 @@ def main():
             payload=dict(message='Publish verified network foundations and Docker state-graded labs',branch='main',sha=current['sha'],
                 content=base64.b64encode((json.dumps(merged,ensure_ascii=False,indent=2)+'\n').encode()).decode())
             try:
-                result=gh(endpoint,'PUT',payload)
+                result=publish_gate.gated_put(gh, endpoint,'PUT',payload)
             except RuntimeError as error:
                 if '409' in str(error):continue
                 raise

@@ -39,7 +39,7 @@ def publish(repo, filename, tagged=False):
     if file:
         assert base64.b64decode(file['content']) == raw, f'Refusing to overwrite {repo}/{filename}'
     else:
-        gh(f'repos/{repo}/contents/{filename}', 'PUT', dict(message='Publish independent practice lesson',
+        library_sets.gated_put(gh, f'repos/{repo}/contents/{filename}', 'PUT', dict(message='Publish independent practice lesson',
            branch=branch, content=base64.b64encode(raw).decode()))
     if tagged:
         ref = gh(f'repos/{repo}/git/ref/tags/v1.0.0', optional=True)
