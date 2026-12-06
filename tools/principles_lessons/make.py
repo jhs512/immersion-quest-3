@@ -43,7 +43,10 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
            'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing',
            # 2026-12-07 issue #31 lesson A: HTTP connection reuse and cache validation, after network-http.
-           'x1_http_reuse_cache']
+           'x1_http_reuse_cache',
+           # 2026-12-07 issue #31 lesson B: CORS in a real browser (task schema 5, web_api), after http-reuse-cache.
+           # Not in LATER_ORDER: the principles-runtime CI has no browser; the lesson case runs where Playwright is.
+           'x2_cors_origins']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
              'docker-image-container', 'docker-network-ports', 'sql-first',
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',

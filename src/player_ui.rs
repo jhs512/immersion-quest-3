@@ -1406,7 +1406,8 @@ if let Some(start)=autostart {
                 p {class:"execution-status",role:"status",aria_live:"polite",
                     if execution_state()=="running" {span {class:"execution-spinner",aria_hidden:"true"} {format!("코드를 실행하고 있어요. {}초 지났어요.",execution_seconds())}}else {"{message}"}
                 }
-                if task.language!=repository_course::TaskLanguage::Web {
+                // A step with its own API server has no live preview: what the servers and the browser saw is the result.
+                if task.language!=repository_course::TaskLanguage::Web || !task.web_api.is_empty() {
                     pre {class:"output","{output}"}
                 } else if !output().trim().is_empty() && (matches!(feedback(),"incorrect"|"error") || feedback()=="run-error" && if narrating(){teacher_preview().is_empty()}else{preview().is_empty()}) {
                     details {class:"web-console",open:true,summary {if matches!(feedback(),"incorrect"|"error"){"검사 결과"}else{"콘솔"}} pre {class:"output","{output}"}}

@@ -456,8 +456,9 @@ async fn install_web_runtime(root:&Path)->Result<Execution,String> {
 async fn run_web(task:&Task,source:&str,grade:bool)->Result<Execution,String> {
     let dir=prepare(task,source)?;
     let request=serde_json::json!({"entry":if task.entry_file.is_empty(){"index.html"}else{&task.entry_file},"api":task.web_api,"grade":grade,
-        // A plain run still sends the step's requests from outside the browser (direct) and prints what came back.
-        "checks":if grade{task.web_checks.clone()}else{task.web_checks.iter().filter(|c|c.get("kind").and_then(|k|k.as_str())==Some("direct")).cloned().collect()}});
+        // A plain run of a step with an API server still does what the checks do (typing, clicks, requests
+        // from outside the browser) so the run prints the requests they cause, but asserts nothing.
+        "checks":if grade{task.web_checks.clone()}else if task.web_api.is_empty(){vec![]}else{task.web_checks.iter().filter(|c|matches!(c.get("kind").and_then(|k|k.as_str()),Some("fill"|"click"|"press"|"direct"))).cloned().collect()}});
     write_file(dir.path(),"request.json",&serde_json::to_string(&request).map_err(|e|e.to_string())?)?;
     write_file(dir.path(),"web-runner.cjs",include_str!("../assets/web-runner.cjs"))?;
     let local=Path::new(env!("CARGO_MANIFEST_DIR")).join("target/ui-tests/node_modules/playwright-core");
@@ -664,7 +665,7 @@ fetch(API_ORIGIN+'/api/notes',{method:'PUT',headers:{'Content-Type':'application
         let run=super::run(&task,&allowed,"").await.unwrap();
         assert!(run.stdout.contains("[API 출처 서버] OPTIONS /api/notes · Origin: 페이지 출처")&&run.stdout.contains("저장 실패"),"{}",run.stdout);
         // A plain run prints the outside-the-browser request too, without grading it.
-        assert!(run.stdout.contains("[브라우저 밖 요청] GET /api/notes → 200 [\"첫 메모\"]")&&!run.stdout.contains("브라우저 검사"),"{}",run.stdout);
+        assert!(run.stdout.contains("[API 출처 서버] GET /api/notes · Origin: 없음 → 200\n[브라우저 밖 요청] GET /api/notes → 200 [\"첫 메모\"]")&&!run.stdout.contains("브라우저 검사"),"{}",run.stdout);
     }
 
     #[test]

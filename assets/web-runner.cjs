@@ -14,10 +14,14 @@ const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 function listen(server){return new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',()=>resolve(`http://127.0.0.1:${server.address().port}`));});}
 async function startOrigins(file,html){
   const log=[],origins={};
-  let handler=null;
+  let handler=null,inflight=0;
   const label=value=>value===origins.page?'페이지 출처':value===origins.api?'API 출처':value||'없음';
   const answer=(name,request,response)=>{
-    log.push(`[${name} 서버] ${request.method} ${request.url} · Origin: ${label(request.headers.origin)}`);
+    // One line per request once the response is sent, with the status the server answered.
+    const line=`[${name} 서버] ${request.method} ${request.url} · Origin: ${label(request.headers.origin)}`;
+    inflight++;
+    response.on('finish',()=>log.push(`${line} → ${response.statusCode}`));
+    response.on('close',()=>inflight--);
     try{handler(request,response);}catch(error){
       log.push(`[${name} 서버] 처리 중 오류: ${error.message}`);
       if(!response.headersSent){response.statusCode=500;}
@@ -48,7 +52,7 @@ async function startOrigins(file,html){
   const served=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,match=>match+script):script+html;
   html=served;
   const relabel=text=>text.replaceAll(origins.page,'(페이지 출처)').replaceAll(origins.api,'(API 출처)');
-  return {origins,log,relabel,close:()=>{page.closeAllConnections?.();api.closeAllConnections?.();page.close();api.close();}};
+  return {origins,log,relabel,inflight:()=>inflight,close:()=>{page.closeAllConnections?.();api.closeAllConnections?.();page.close();api.close();}};
 }
 
 (async () => {
@@ -69,7 +73,22 @@ async function startOrigins(file,html){
   const servers=request.api?await startOrigins(request.api,html):null;
   const relabel=servers?servers.relabel:text=>text;
   let printed=0;
-  const flushLog=()=>{if(!servers)return;for(;printed<servers.log.length;printed++)console.log(servers.log[printed]);};
+  // With servers, browser console lines wait until the server lines received so far are printed, so a
+  // run prints the same order every time: what the servers answered, then what the browser said about it.
+  const consoleLines=[];
+  let consoleCount=0;
+  // After an action, wait until no request is open and nothing new was logged or said for 300 ms.
+  const settle=async()=>{
+    if(!servers)return;
+    let last='',quietSince=Date.now();
+    for(const deadline=Date.now()+5000;Date.now()<deadline;){
+      const state=`${servers.log.length}/${consoleCount}/${servers.inflight()}`;
+      if(state!==last){last=state;quietSince=Date.now();}
+      else if(servers.inflight()===0&&Date.now()-quietSince>=300)break;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+  };
+  const flushLog=()=>{if(!servers)return;for(;printed<servers.log.length;printed++)console.log(servers.log[printed]);while(consoleLines.length)console.log(consoleLines.shift());};
   const options=fs.existsSync('.mq3-browser.json')?JSON.parse(fs.readFileSync('.mq3-browser.json','utf8')):await prepareBrowser();
   const browser = await launchBrowser(options);
   try {
@@ -77,11 +96,13 @@ async function startOrigins(file,html){
     page.setDefaultTimeout(5000);
     page.setDefaultNavigationTimeout(10000);
     const errors=[];
-    page.on('console', message=>{flushLog();console.log(`[${message.type()}] ${relabel(message.text())}`);});
+    page.on('console', message=>{const line=`[${message.type()}] ${relabel(message.text())}`;consoleCount++;if(servers)consoleLines.push(line);else console.log(line);});
     page.on('pageerror', error=>errors.push(error.message));
     if (servers) {
       await page.goto(servers.origins.page+'/');
       await page.waitForLoadState('networkidle');
+      await settle();
+      flushLog();
     } else {
       await page.goto('file:///' + path.resolve('preview.html').replaceAll('\\','/'));
     }
@@ -103,8 +124,8 @@ async function startOrigins(file,html){
         }
         case 'count': assert.equal(await target.count(), check.value); break;
         case 'fill': await target.fill(check.value); break;
-        case 'click': await target.click(); if(servers)await page.waitForLoadState('networkidle'); break;
-        case 'press': await target.press(check.key); break;
+        case 'click': await target.click(); await settle(); break;
+        case 'press': await target.press(check.key); await settle(); break;
         case 'css': await page.waitForFunction(c=>{const n=document.querySelector(c.selector);return n && getComputedStyle(n)[c.property]===c.value},check); break;
         case 'attribute': assert.equal(await target.getAttribute(check.name),check.value); break;
         case 'reload': await page.reload(); break;
@@ -123,9 +144,13 @@ async function startOrigins(file,html){
           if(!servers)throw new Error('direct 검사는 API 서버가 있는 문제에만 써요.');
           // {{PAGE_ORIGIN}} in a header value stands for the page's origin: any client outside a browser can send it.
           const headers=Object.fromEntries(Object.entries(check.headers||{}).map(([name,value])=>[name,String(value).replaceAll('{{PAGE_ORIGIN}}',servers.origins.page)]));
+          const before=servers.log.length;
           const response=await fetch(servers.origins[check.origin||'api']+check.path,{method:check.method||'GET',headers});
           const body=await response.text();
-          const shown=Object.keys(headers).length?` (${Object.entries(check.headers).map(([name,value])=>`${name}: ${value}`).join(', ')})`:'';
+          // Print the server's line for this request first, as for the browser's requests.
+          for(const deadline=Date.now()+1000;servers.log.length===before&&Date.now()<deadline;)await new Promise(resolve=>setTimeout(resolve,10));
+          flushLog();
+          const shown=Object.keys(headers).length?` (${Object.entries(check.headers).map(([name,value])=>`${name}: ${String(value).replaceAll('{{PAGE_ORIGIN}}','(페이지 출처)')}`).join(', ')})`:'';
           console.log(`[브라우저 밖 요청] ${check.method||'GET'} ${check.path}${shown} → ${response.status} ${body}`);
           if(!request.grade)break;
           if(check.status!==undefined)assert.equal(response.status,check.status);
@@ -138,6 +163,7 @@ async function startOrigins(file,html){
       if(request.grade!==false)console.log(`브라우저 검사 ${index+1} 통과`);
     }
     if (servers) {
+      await settle();
       flushLog();
       console.log(`[화면] ${(await page.locator('body').innerText()).replace(/\s+/g,' ').trim()}`);
     }
