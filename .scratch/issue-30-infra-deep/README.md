@@ -85,3 +85,27 @@ CPU 판정 경계는 5초다. 시작 파일(0.05 CPU)은 12.6초, 정답(1 CPU)�
   - core의 `engineer_c_arrays … reject: No guard`, Windows WebView, macOS 설치 교체 실패는 #28 실행 47683454507에도 같다.
   - web·systems의 `*_restore_student_state` 「Timed out: 이름 저장 후 시작」은 #31 실행 47669993873에도 같다.
   - 이 브랜치는 앱 코드를 바꾸지 않는다.
+- 최종 Principles runtime(47704202427, 커밋 815fef96): web-proxy-operations와 docker-resource-limits를 포함한 모든 수업이 PASS였다.
+- 같은 커밋의 Player pilot(47704237161)에서 실패는 위의 기존 실패뿐이었다. systems의 `engineer_test_integration_restore_student_state`가 main에서도 같은 「Timed out: 이름 저장 후 시작」으로 실패하는 것을 main에서 돌린 실행 47709008723(windows-latest, systems)으로 확인했다.
+
+## 게시 (2026-12-07)
+
+- 게시 직전에 공개본을 다시 받았다(f6ae177c, 76수업, #28 게시 뒤). 드라이런 결과는 다음과 같았고, 기존 참조·순서·미리보기·분류는 그대로였다.
+  - 새 수업: 두 개
+  - 바뀐 필드: `lessons`, `lesson_previews`, `scope_note`, `change_history`
+- `require_publishable`: 두 수업 모두 통과했다(라이브러리 묶음 없음, lesson schema 2).
+- 불변 태그를 만들었다.
+  - `web-proxy-operations-1`(sha256 7fcb9ccd…)
+  - `docker-resource-limits-1`(sha256 28feac72…)
+- course.json 커밋은 edefce351e64이고 78수업이다.
+  - web-proxy-operations는 55번(web-name-routing 뒤)이다.
+  - docker-resource-limits는 67번(docker-compose-db 뒤)이다.
+- 공개 course.json을 다시 받은 sha256은 `19c656ecdbe7784ee4769fc0c147a567ab60bae5c4f1fec8fdf3ec1ce8f135c3`이다. `--verify-only`와 raw 재다운로드 결과가 같고, 두 수업의 태그 바이트도 로컬과 같다.
+
+## 공개 앱 build.206 확인
+
+- 설치 파일 `molip-quest-3-windows-x64-setup.exe`의 sha256 `d312a5ee…`가 릴리스 SHA256SUMS와 일치했다. 설치된 실행 파일(sha256 `38baf4ac…`)은 이 설치 파일로 새로 깐 것과 같다. 앱 설정에도 「최신 버전입니다 · 빌드 206」이 보인다.
+- 빈 데이터 폴더(`MOLIP_DATA_DIR`)로 앱을 띄우고 `molipquest://open?course=…&lesson=…` 링크로 두 수업을 열었다.
+  - 「Nginx 운영 설정 · 느린 앱 앞에서 무…」: 수업 예고, 0%·0/6, 문제 1~3 제목이 보였다.
+  - 「컨테이너 자원 · 한도를 넘으면 무슨…」: 수업 예고, 0%·0/6, 「메모리 한도와 OOM(137), CPU 한도와 처리 시간, 이미지 레이어 공유를 다뤄요」가 보였다.
+- 수업 예고 화면은 학습 기록을 남기지 않는다(`preview_only`). 「학습 시작」은 누르지 않았다. 확인 뒤 과정 저장소의 이슈·댓글이 새로 생기지 않은 것을 확인했다(오너 계정 진도 없음).
