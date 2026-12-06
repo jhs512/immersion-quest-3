@@ -124,3 +124,16 @@
   - 실패 단계: core는 A와 같은 기존 실패다. web의 「Preserve the live React webpage while the tutor demonstrates」는 `java_react_restore_student_state`가 `Timed out: 이름 저장 후 시작`(화면 「Your app is being rebuilt」)으로 실패했다.
   - 이 마지막 실패는 B 변경이 없는 A 브랜치(0e41a1c9)에서도 Windows 로컬로 똑같이 재현된다. 그래서 B 때문이 아니다.
 - 코디네이터 결정대로 게시·릴리스하지 않았다. 다음 앱 변경 PR들과 묶어 머지·릴리스한 뒤 형식 5를 받는 공개 앱에서 게시한다.
+
+### 수업 B 게시 (2026-12-07)
+
+- 앱 지원은 PR #46으로 main에 머지됐고 v0.1.0-build.206(Source commit 4c7a854a, #44·#45·#46 포함)으로 공개됐다. 이 릴리스에서 `require_publishable`이 형식 5를 받아들인다.
+- `tools/publish-cors-origins-lesson.py`: http-reuse-cache 게시 도구와 같은 범위 병합이다. 위치는 `http-reuse-cache` 바로 뒤이고, scope_note는 「HTTP 연결 재사용과 캐시 검증」 바로 뒤에 「, 다른 출처 요청을 허락하는 CORS」를 넣는다. 목록 끝에 구절을 붙이는 #24 게시 도구의 기준(「…를 제공해요. Spring Boot·JPA…」)은 그대로라 서로 막지 않는다.
+- 게시 직전 드라이런: 공개 course.json blob `ae24203ab629`(68수업, 마지막 커밋 Spring DI `4f685c19`) → 69수업. 차이는 수업 참조 1개 추가(49번째, http-reuse-cache 바로 뒤), 그 수업의 예고 1개, 변경 이력 1줄(「CORS 수업을 추가했어요.」), scope_note 구절 1개뿐이다. 기존 68수업의 참조는 바이트까지 같고 순서도 같다. 기존 태그는 건드리지 않는다.
+- `--publish`: 수업 저장소 `jhs512/mq3-lesson-redesigned-cors-origins`와 불변 태그 `cors-origins-1`(커밋 `8d59580a`)을 만들고 검증했다. 과정 커밋 `7ed3ff31462d`, 공개 69수업.
+- 재확인: 과정 커밋의 raw course.json과 contents API 본문 모두 sha256 `8848bb16f851c62e02595446ff8d47b4dd09f125784669420ec1e000e4597258`. 태그의 raw lesson.json sha256 `01e595706f31…`이 카탈로그 참조와 같다.
+- 공개 앱 v0.1.0-build.206: Windows 설치 파일 sha256 `d312a5ee…58fa7`이 SHA256SUMS와 일치한다. 조용히 설치한 뒤 `molipquest://open?course=jhs512/mq3-course-redesigned-java-backend&lesson=lsn_7741efe8-…`로 열었다. 예고와 문제 5개(0/5)가 보였다.
+  - 문제 1 시작 코드 「코드 실행」(3.50초): `[API 출처 서버] GET /api/notes · Origin: 페이지 출처 → 200`, 콘솔 `blocked by CORS policy: No 'Access-Control-Allow-Origin' header`, `[화면] 메모 저장 불러오지 못했어요: Failed to fetch`. 두 출처 실행이 실제 브라우저로 돈다.
+  - 시작 코드 제출은 거절됐다(실수로 Enter가 제출 버튼에 들어갔다. 진도 변화 없음).
+  - `Access-Control-Allow-Origin`을 `process.env.PAGE_ORIGIN`으로 붙인 답안 「코드 실행」(2.88초): `[화면] 메모 첫 메모 장보기 저장 불러왔어요`. 제출은 브라우저 검사 3개를 통과했고 진도가 1/5가 됐다(jhs512 계정, 더하기만).
+- 이슈 #31은 닫지 않았다.
