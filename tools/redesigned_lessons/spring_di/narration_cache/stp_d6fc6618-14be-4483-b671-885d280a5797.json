@@ -1,0 +1,78 @@
+{
+  "by": "hand",
+  "source_sha256": "d8a0962d24e287b065bc6f1ddac534fb99deb2c4bb4ff5dcefc4e9f8eddf73dd",
+  "entry": [
+    {
+      "action": "say",
+      "text": "조립을 모은 AppConfig가 저장소를 하나만 만들게 하는 문제예요.",
+      "target": "text:설정 클래스가 저장소를 하나만 만들게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        98,
+        98
+      ]
+    },
+    {
+      "action": "say",
+      "text": "통계 0개, 저장소가 하나인가요도 false예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "memoService와 memoStats가 memoStore()를 각각 불러요. 부를 때마다 new가 실행되죠.",
+      "target": "code:return new UniqueMemoStore();"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 부를 때마다 새 저장소를 만들어요.\n    MemoStore memoStore() {\n        return new UniqueMemoStore();\n    }",
+      "after": "    // 저장소는 설정이 만들어질 때 한 번만 만들어 둬요. 구현을 바꿀 땐 이 줄만 고치면 돼요.\n    private final MemoStore store = new UniqueMemoStore();\n\n    // 부를 때마다 같은 저장소를 돌려줘요.\n    MemoStore memoStore() {\n        return store;\n    }",
+      "say": "저장소를 필드에 한 번 만들고 그것을 돌려줘요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "action": "say",
+      "text": "통계 2개, 저장소가 하나인가요는 true가 됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    private final MemoStore store = new UniqueMemoStore();",
+      "after": "    private final MemoStore store = new ListMemoStore();",
+      "say": "모으면 좋은 점도 볼게요. 구현을 이 한 줄에서 바꿔 봐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        101,
+        101
+      ]
+    },
+    {
+      "action": "say",
+      "text": "서비스와 통계가 함께 바뀌어 장보기가 두 번, 통계는 3개예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "    private final MemoStore store = new ListMemoStore();",
+      "after": "    private final MemoStore store = new UniqueMemoStore();",
+      "say": "중복 없는 저장소로 되돌려요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. memoStats에 new를 다시 쓰기 쉬워요. 그러면 설정 안에서 조립이 또 흩어져요.",
+      "target": "code:return new MemoStats(memoStore());"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

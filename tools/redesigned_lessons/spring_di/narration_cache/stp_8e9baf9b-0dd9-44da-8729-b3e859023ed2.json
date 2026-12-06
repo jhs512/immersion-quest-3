@@ -1,0 +1,64 @@
+{
+  "by": "hand",
+  "source_sha256": "3ef86996889ea51ae1f4d527213d4c9a3c31a09bf744da3e25b1d4e5b1104ed2",
+  "entry": [
+    {
+      "action": "say",
+      "text": "조립은 컨테이너에 맡기고 완성된 빈을 꺼내 쓰는 문제예요.",
+      "target": "text:컨테이너가 조립한 서비스와 통계를 꺼내 쓰세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        97,
+        97
+      ]
+    },
+    {
+      "action": "say",
+      "text": "저장소를 만들어요가 세 번 나오고 통계는 0개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "한 번은 컨테이너가 시작할 때, 두 번은 우리가 직접 부른 거예요.",
+      "target": "code:MemoService service = config.memoService(config.memoStore());"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 설정 메서드를 직접 불러 조립해요.\n            AppConfig config = new AppConfig();\n            MemoService service = config.memoService(config.memoStore());\n            MemoStats stats = config.memoStats(config.memoStore());",
+      "after": "            // 조립은 컨테이너에 맡기고, 완성된 빈을 타입으로 꺼내요.\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);",
+      "say": "직접 조립하던 세 줄을 getBean 두 줄로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        96,
+        96
+      ]
+    },
+    {
+      "action": "say",
+      "text": "저장소를 만들어요가 한 번만 나오고 통계도 2개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "memoStore 메서드는 그대로 new를 해요. 컨테이너가 한 번만 불렀을 뿐이죠.",
+      "target": "code:return new UniqueMemoStore();"
+    },
+    {
+      "action": "say",
+      "text": "그 하나를 memoService와 memoStats의 매개변수에 같이 넣었어요.",
+      "target": "text:매개변수가 있는 @Bean 메서드에는 맞는 타입의 빈을 넣어 불러요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 서비스만 getBean으로 바꾸면 통계는 여전히 따로 만든 저장소를 봐요.",
+      "target": "code:MemoStats stats = context.getBean(MemoStats.class);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

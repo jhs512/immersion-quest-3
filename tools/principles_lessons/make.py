@@ -40,6 +40,8 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            't1_transactions', 'h1_h2_memory_file', 'j1_jdbc_basics',
            'd3_compose_db', 't2_concurrency',
            'k1_hash_equality', 'k2_password_signatures',
+           # 2026-12-06 issue #23: Spring DI, registered after password-and-signatures (spring-context set).
+           'p1_spring_di',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
            'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
@@ -49,7 +51,7 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
              'docker-compose-db', 'sql-isolation-locks']
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
-LATER_ORDER = ['hash-and-equality', 'password-and-signatures']
+LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']

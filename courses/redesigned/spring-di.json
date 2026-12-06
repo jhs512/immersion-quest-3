@@ -1,0 +1,749 @@
+{
+  "schema_version": 2,
+  "id": "lsn_ec43ed10-dd11-49aa-be63-99159007066f",
+  "revision": "spring-di-1",
+  "title": "DI · 객체를 누가 만들고 어디로 건네나요",
+  "description": "메모 서비스와 통계가 쓸 저장소를 누가 만들고 어디로 건네는지 차례로 고쳐요. 직접 조립에서 설정 클래스로, 다시 스프링 컨테이너로 옮겨요.",
+  "objectives": [
+    "서비스가 쓸 객체를 스스로 만들지 않고 생성자로 받으면(의존성 주입, DI) 구현을 밖에서 바꿀 수 있다는 것을 실행 결과로 확인해요.",
+    "조립(무엇을 만들어 누구에게 건넬지)이 흩어지면 생기는 문제를 겪고, 설정 클래스 한 곳으로 모아요.",
+    "같은 조립을 스프링 컨테이너(AnnotationConfigApplicationContext)에 맡겨 결과를 비교하고, 기본 싱글톤 범위와 같은 타입 빈이 둘일 때의 실패와 선택을 직접 다뤄요."
+  ],
+  "sources": [
+    "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html",
+    "https://docs.spring.io/spring-framework/reference/core/beans/java/basic-concepts.html",
+    "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
+    "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired-primary.html"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_83585506-6479-40a2-9391-9bdee849a307",
+      "title": "직접 조립해요",
+      "objectives": [
+        "서비스가 쓸 객체를 밖에서 건네받게 하고, 그 조립을 한 곳에 모으는 이유를 실행 결과로 설명해요."
+      ],
+      "units": [
+        {
+          "id": "unt_8751ec72-6235-4dca-8262-87e5ac85129b",
+          "title": "생성자로 건네기",
+          "objectives": [
+            "서비스 안의 new가 구현 교체를 막는다는 것을 보고, 생성자로 받아 밖에서 고른 저장소를 쓰게 해요."
+          ],
+          "premise": "메모 앱의 서비스는 메모를 저장소에 담아요. 저장소는 모두 담는 ListMemoStore와 중복을 빼는 UniqueMemoStore 두 가지예요.",
+          "steps": [
+            {
+              "id": "stp_b1612bdc-308a-4346-9ed9-66907f335476",
+              "objectives": [
+                "서비스가 저장소를 직접 만들지 않고 생성자로 받으면, 쓰는 쪽이 구현을 골라 바꿀 수 있다는 것을 확인해요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_2eb5200d-66b3-45a5-9faa-87fdd1a3eadb",
+          "title": "조립을 한 곳에 모으기",
+          "objectives": [
+            "new가 여러 곳에 흩어지면 구현을 바꿀 때 서로 다른 객체가 생긴다는 것을 보고, 조립을 한 곳에 모아요.",
+            "설정 클래스의 메서드도 부를 때마다 new를 하면 같은 문제가 남는다는 것을 확인해요."
+          ],
+          "premise": "메모 수를 세는 MemoStats가 생겼어요. 서비스가 담은 메모를 통계가 세려면 둘이 같은 저장소를 봐야 해요.",
+          "steps": [
+            {
+              "id": "stp_6178b1d7-dc99-41c3-8223-5a1d6caa0924",
+              "objectives": [
+                "new를 두 곳에서 하면 서로 다른 저장소가 생긴다는 것을 확인하고, 하나를 만들어 둘에 건네요."
+              ]
+            },
+            {
+              "id": "stp_d6fc6618-14be-4483-b671-885d280a5797",
+              "objectives": [
+                "조립을 설정 클래스 한 곳에 모으고, 그 안에서도 저장소를 한 번만 만들어 같은 것을 돌려줘요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_c49446ee-a96f-4d3d-bd6f-4f328179f594",
+      "title": "스프링 컨테이너에 조립을 맡겨요",
+      "objectives": [
+        "같은 조립을 스프링 컨테이너가 하게 하고, 컨테이너가 빈을 몇 개 만들고 어떻게 고르는지 실행 결과로 설명해요."
+      ],
+      "units": [
+        {
+          "id": "unt_708b5c28-643e-4148-8df5-d8ff51b3d6d2",
+          "title": "컨테이너가 만들고 건네요",
+          "objectives": [
+            "AnnotationConfigApplicationContext가 @Bean 메서드로 빈을 한 번 만들어 매개변수로 건네는 것을 직접 조립과 비교해요.",
+            "빈의 기본 범위가 싱글톤이라는 것과, 상태를 가진 객체는 prototype으로 따로 만들어야 한다는 것을 확인해요."
+          ],
+          "premise": "앞의 AppConfig에 @Configuration과 @Bean을 붙였어요. 이제 spring-context 묶음으로 컴파일해 실행해요.",
+          "steps": [
+            {
+              "id": "stp_8e9baf9b-0dd9-44da-8729-b3e859023ed2",
+              "objectives": [
+                "설정 메서드를 직접 부를 때와 컨테이너가 조립할 때를 비교하고, 컨테이너가 저장소 빈을 한 번만 만들어 건넨다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_77d797e7-f15c-441a-853c-234a2591fb68",
+              "objectives": [
+                "빈의 기본 범위가 싱글톤이라 상태를 가진 객체가 섞인다는 것을 보고, 그 빈만 prototype으로 바꿔요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_cff24d28-7e93-4c98-947d-2dec56a64f28",
+          "title": "같은 타입 후보가 둘일 때",
+          "objectives": [
+            "같은 타입 빈이 둘이면 컨테이너가 고르지 못해 기동이 실패하는 것을 보고, 기본 후보를 정해요.",
+            "서비스 안의 new와 정하지 않은 후보를 함께 고쳐 컨테이너가 같은 저장소를 건네게 해요."
+          ],
+          "premise": "백업 기능에 쓸 ListMemoStore 빈이 하나 더 생겼어요. 이제 MemoStore 타입 빈이 둘이에요.",
+          "steps": [
+            {
+              "id": "stp_bfb1a3ae-f91f-4f07-bccc-75252839fcef",
+              "objectives": [
+                "같은 타입 빈이 둘일 때 컨테이너가 어느 것도 고르지 않고 실패한다는 것을 확인하고, @Primary로 기본 후보를 정해요."
+              ]
+            },
+            {
+              "id": "stp_d66030ec-696b-4a71-b5ad-30f2872762a1",
+              "objectives": [
+                "서비스 안의 new를 생성자 주입으로 바꾸고 기본 후보를 정해, 컨테이너가 서비스와 통계에 같은 저장소 빈을 건네게 해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_b1612bdc-308a-4346-9ed9-66907f335476",
+      "title": "서비스가 밖에서 고른 저장소를 쓰게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력의 첫 단어로 저장소를 골라요. unique를 골라도 메모에 장보기가 두 번 나와요.\n\n**알아두세요**\n\n서비스가 쓸 객체(의존 객체)를 스스로 new로 만들면, 그 구현은 서비스 안에 굳어요. 생성자 매개변수로 받으면 만드는 쪽이 어떤 구현을 넣을지 정해요. 이렇게 밖에서 넣어 주는 것을 의존성 주입(DI)이라고 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 고른 저장소와 메모 줄을 비교하세요.\n2. `MemoService()` 생성자가 `MemoStore store`를 받아 `this.store = store;`로 저장하게 고치세요.\n3. `new MemoService()`를 `new MemoService(store)`로 고치세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요.\nclass MemoService {\n    private final MemoStore store;\n\n    // 고칠 곳: 서비스가 쓸 저장소를 스스로 만들어요.\n    MemoService() {\n        this.store = new ListMemoStore();\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // 첫 단어(unique 또는 list)로 쓸 저장소를 골라요.\n        String kind = in.next();\n        MemoStore store = kind.equals(\"unique\") ? new UniqueMemoStore() : new ListMemoStore();\n        // 고칠 곳: 고른 저장소를 서비스에 건네지 않아요.\n        MemoService service = new MemoService();\n        while (in.hasNext()) {\n            service.write(in.next());\n        }\n        System.out.println(\"고른 저장소 \" + store.getClass().getSimpleName());\n        System.out.println(\"메모 \" + service.list());\n    }\n}\n",
+      "solution": "import java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요.\nclass MemoService {\n    private final MemoStore store;\n\n    // 쓸 저장소는 만드는 쪽이 생성자로 건네줘요. 서비스는 어떤 구현인지 몰라도 돼요.\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // 첫 단어(unique 또는 list)로 쓸 저장소를 골라요.\n        String kind = in.next();\n        MemoStore store = kind.equals(\"unique\") ? new UniqueMemoStore() : new ListMemoStore();\n        // 고른 저장소를 생성자로 건네요. 저장소를 바꾸는 일은 이제 Main이 정해요.\n        MemoService service = new MemoService(store);\n        while (in.hasNext()) {\n            service.write(in.next());\n        }\n        System.out.println(\"고른 저장소 \" + store.getClass().getSimpleName());\n        System.out.println(\"메모 \" + service.list());\n    }\n}\n",
+      "tests": [
+        {
+          "input": "unique 장보기 운동 장보기",
+          "expected": "고른 저장소 UniqueMemoStore\n메모 [장보기, 운동]"
+        },
+        {
+          "input": "list 장보기 운동 장보기",
+          "expected": "고른 저장소 ListMemoStore\n메모 [장보기, 운동, 장보기]"
+        },
+        {
+          "input": "unique 독서 독서 독서",
+          "expected": "고른 저장소 UniqueMemoStore\n메모 [독서]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 서비스가 쓸 객체를 누가 만들고 어디로 건네는지 배워요."
+        },
+        {
+          "action": "say",
+          "text": "생성자로 건네기부터 시작해 조립을 한 곳에 모아요. 그다음 같은 조립을 스프링 컨테이너에 맡겨요. 마지막엔 같은 타입 빈이 둘일 때 기본을 정해요."
+        },
+        {
+          "action": "say",
+          "text": "첫 단어로 고른 저장소를 서비스가 써야 하는 문제예요.",
+          "target": "text:서비스가 밖에서 고른 저장소를 쓰게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            70,
+            70
+          ]
+        },
+        {
+          "action": "say",
+          "text": "UniqueMemoStore를 골랐는데 장보기가 두 번 담겼어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서비스가 생성자 안에서 ListMemoStore를 직접 만들고 있거든요.",
+          "target": "code:this.store = new ListMemoStore();"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 서비스가 쓸 저장소를 스스로 만들어요.\n    MemoService() {\n        this.store = new ListMemoStore();\n    }",
+          "after": "    // 쓸 저장소는 만드는 쪽이 생성자로 건네줘요. 서비스는 어떤 구현인지 몰라도 돼요.\n    MemoService(MemoStore store) {\n        this.store = store;\n    }",
+          "say": "생성자가 저장소를 매개변수로 받게 바꿔요."
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 고른 저장소를 서비스에 건네지 않아요.\n        MemoService service = new MemoService();",
+          "after": "        // 고른 저장소를 생성자로 건네요. 저장소를 바꾸는 일은 이제 Main이 정해요.\n        MemoService service = new MemoService(store);",
+          "say": "Main이 고른 저장소를 생성자에 넘겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            70,
+            70
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 메모가 장보기, 운동 두 개만 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서비스는 MemoStore 약속만 알아요. 무엇을 넣을지는 Main이 정해요.",
+          "target": "text:만드는 쪽이 어떤 구현을 넣을지 정해요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 생성자로 받아 놓고 안에서 new로 다시 만들기 쉬워요. 그러면 list를 골라도 서비스는 다른 저장소를 써요.",
+          "target": "code:this.store = store;"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_6178b1d7-dc99-41c3-8223-5a1d6caa0924",
+      "title": "서비스와 통계가 같은 저장소를 받게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n저장소를 UniqueMemoStore로 바꾸느라 new가 있는 두 줄을 모두 고쳤어요. 그런데 통계가 0개라고 나와요.\n\n**알아두세요**\n\nnew를 할 때마다 새 객체가 생겨요. 서비스와 통계가 각자 new로 만든 저장소를 받으면, 서비스가 담은 메모를 통계는 볼 수 없어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 메모 줄과 통계 줄을 비교하세요.\n2. `MemoStore store = new UniqueMemoStore();`로 저장소를 한 번만 만드세요.\n3. 서비스와 통계 생성자에 같은 `store`를 건네세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // 저장소를 ListMemoStore에서 중복 없는 UniqueMemoStore로 바꿨어요.\n        // 고칠 곳: 서비스와 통계에 저장소를 하나씩 따로 만들어 건네요.\n        MemoService service = new MemoService(new UniqueMemoStore());\n        MemoStats stats = new MemoStats(new UniqueMemoStore());\n        while (in.hasNext()) {\n            service.write(in.next());\n        }\n        System.out.println(\"메모 \" + service.list());\n        System.out.println(\"통계 \" + stats.count() + \"개\");\n    }\n}\n",
+      "solution": "import java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // 저장소를 ListMemoStore에서 중복 없는 UniqueMemoStore로 바꿨어요.\n        // 저장소는 한 번만 만들어요. 서비스와 통계에 같은 객체를 건네요.\n        MemoStore store = new UniqueMemoStore();\n        MemoService service = new MemoService(store);\n        MemoStats stats = new MemoStats(store);\n        while (in.hasNext()) {\n            service.write(in.next());\n        }\n        System.out.println(\"메모 \" + service.list());\n        System.out.println(\"통계 \" + stats.count() + \"개\");\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기 운동 장보기",
+          "expected": "메모 [장보기, 운동]\n통계 2개"
+        },
+        {
+          "input": "독서",
+          "expected": "메모 [독서]\n통계 1개"
+        },
+        {
+          "input": "산책 산책 요가 독서",
+          "expected": "메모 [산책, 요가, 독서]\n통계 3개"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "통계가 서비스와 같은 저장소를 보게 하는 문제예요.",
+          "target": "text:서비스와 통계가 같은 저장소를 받게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            81,
+            81
+          ]
+        },
+        {
+          "action": "say",
+          "text": "메모는 두 개인데 통계는 0개라고 나왔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "new UniqueMemoStore가 두 번 있어요. 저장소도 두 개가 생겼죠.",
+          "target": "code:MemoStats stats = new MemoStats(new UniqueMemoStore());"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 서비스와 통계에 저장소를 하나씩 따로 만들어 건네요.\n        MemoService service = new MemoService(new UniqueMemoStore());\n        MemoStats stats = new MemoStats(new UniqueMemoStore());",
+          "after": "        // 저장소는 한 번만 만들어요. 서비스와 통계에 같은 객체를 건네요.\n        MemoStore store = new UniqueMemoStore();\n        MemoService service = new MemoService(store);\n        MemoStats stats = new MemoStats(store);",
+          "say": "저장소를 한 번 만들어 둘에게 같이 건네요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            82,
+            82
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 통계 2개, 메모 수와 같아요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "구현을 바꿀 때 new가 흩어져 있으면 고칠 곳도 늘고 객체도 갈라져요.",
+          "target": "text:new가 있는 두 줄을 모두 고쳤어요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 서비스 줄만 store로 바꾸기 쉬워요. 통계 줄에 new가 남으면 여전히 0개예요.",
+          "target": "code:MemoStats stats = new MemoStats(store);"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_d6fc6618-14be-4483-b671-885d280a5797",
+      "title": "설정 클래스가 저장소를 하나만 만들게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n조립을 AppConfig 한 곳으로 모았어요. Main은 설정에게 완성된 서비스와 통계를 달라고만 해요.\n\n그런데 통계가 또 0개예요. memoStore()가 불릴 때마다 무슨 일이 생기는지 보세요.\n\n**알아두세요**\n\n메서드 안의 new는 그 메서드를 부를 때마다 실행돼요. 설정 클래스가 저장소를 필드에 한 번 만들어 두면, 몇 번을 불러도 같은 객체를 돌려줘요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 통계 줄과 저장소가 하나인지 묻는 줄을 확인하세요.\n2. `private final MemoStore store = new UniqueMemoStore();` 필드를 만드세요.\n3. `memoStore()`가 그 필드를 돌려주게 고치세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n// 무엇을 만들어 누구에게 건넬지(조립)를 한 곳에 모은 설정이에요.\nclass AppConfig {\n    // 고칠 곳: 부를 때마다 새 저장소를 만들어요.\n    MemoStore memoStore() {\n        return new UniqueMemoStore();\n    }\n\n    MemoService memoService() {\n        return new MemoService(memoStore());\n    }\n\n    MemoStats memoStats() {\n        return new MemoStats(memoStore());\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // Main은 설정에게 완성된 객체를 달라고만 해요.\n        AppConfig config = new AppConfig();\n        MemoService service = config.memoService();\n        MemoStats stats = config.memoStats();\n        while (in.hasNext()) {\n            service.write(in.next());\n        }\n        System.out.println(\"메모 \" + service.list());\n        System.out.println(\"통계 \" + stats.count() + \"개\");\n        System.out.println(\"저장소가 하나인가요? \" + (config.memoStore() == config.memoStore()));\n    }\n}\n",
+      "solution": "import java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n// 무엇을 만들어 누구에게 건넬지(조립)를 한 곳에 모은 설정이에요.\nclass AppConfig {\n    // 저장소는 설정이 만들어질 때 한 번만 만들어 둬요. 구현을 바꿀 땐 이 줄만 고치면 돼요.\n    private final MemoStore store = new UniqueMemoStore();\n\n    // 부를 때마다 같은 저장소를 돌려줘요.\n    MemoStore memoStore() {\n        return store;\n    }\n\n    MemoService memoService() {\n        return new MemoService(memoStore());\n    }\n\n    MemoStats memoStats() {\n        return new MemoStats(memoStore());\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // Main은 설정에게 완성된 객체를 달라고만 해요.\n        AppConfig config = new AppConfig();\n        MemoService service = config.memoService();\n        MemoStats stats = config.memoStats();\n        while (in.hasNext()) {\n            service.write(in.next());\n        }\n        System.out.println(\"메모 \" + service.list());\n        System.out.println(\"통계 \" + stats.count() + \"개\");\n        System.out.println(\"저장소가 하나인가요? \" + (config.memoStore() == config.memoStore()));\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기 운동 장보기",
+          "expected": "메모 [장보기, 운동]\n통계 2개\n저장소가 하나인가요? true"
+        },
+        {
+          "input": "독서 독서",
+          "expected": "메모 [독서]\n통계 1개\n저장소가 하나인가요? true"
+        },
+        {
+          "input": "산책 요가",
+          "expected": "메모 [산책, 요가]\n통계 2개\n저장소가 하나인가요? true"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "조립을 모은 AppConfig가 저장소를 하나만 만들게 하는 문제예요.",
+          "target": "text:설정 클래스가 저장소를 하나만 만들게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            98,
+            98
+          ]
+        },
+        {
+          "action": "say",
+          "text": "통계 0개, 저장소가 하나인가요도 false예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "memoService와 memoStats가 memoStore()를 각각 불러요. 부를 때마다 new가 실행되죠.",
+          "target": "code:return new UniqueMemoStore();"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 부를 때마다 새 저장소를 만들어요.\n    MemoStore memoStore() {\n        return new UniqueMemoStore();\n    }",
+          "after": "    // 저장소는 설정이 만들어질 때 한 번만 만들어 둬요. 구현을 바꿀 땐 이 줄만 고치면 돼요.\n    private final MemoStore store = new UniqueMemoStore();\n\n    // 부를 때마다 같은 저장소를 돌려줘요.\n    MemoStore memoStore() {\n        return store;\n    }",
+          "say": "저장소를 필드에 한 번 만들고 그것을 돌려줘요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            101,
+            101
+          ]
+        },
+        {
+          "action": "say",
+          "text": "통계 2개, 저장소가 하나인가요는 true가 됐어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    private final MemoStore store = new UniqueMemoStore();",
+          "after": "    private final MemoStore store = new ListMemoStore();",
+          "say": "모으면 좋은 점도 볼게요. 구현을 이 한 줄에서 바꿔 봐요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            101,
+            101
+          ]
+        },
+        {
+          "action": "say",
+          "text": "서비스와 통계가 함께 바뀌어 장보기가 두 번, 통계는 3개예요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    private final MemoStore store = new ListMemoStore();",
+          "after": "    private final MemoStore store = new UniqueMemoStore();",
+          "say": "중복 없는 저장소로 되돌려요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. memoStats에 new를 다시 쓰기 쉬워요. 그러면 설정 안에서 조립이 또 흩어져요.",
+          "target": "code:return new MemoStats(memoStore());"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_8e9baf9b-0dd9-44da-8729-b3e859023ed2",
+      "title": "컨테이너가 조립한 서비스와 통계를 꺼내 쓰세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nAppConfig는 메서드를 부를 때마다 새 저장소를 만들어요. 앞 스텝처럼 필드로 고치지 않았어요.\n\nMain은 컨테이너를 만들어 놓고도 설정 메서드를 직접 불러 조립해요.\n\n**알아두세요**\n\n`new AnnotationConfigApplicationContext(AppConfig.class)`는 설정을 읽어 @Bean 메서드를 부르고, 돌려받은 객체를 빈으로 보관해요. 매개변수가 있는 @Bean 메서드에는 맞는 타입의 빈을 넣어 불러요. 기본적으로 빈은 컨테이너마다 하나만 만들어요(싱글톤). 꺼낼 때는 `context.getBean(타입.class)`를 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 저장소를 만들어요 줄이 몇 번 나오는지 세세요.\n2. `AppConfig config = new AppConfig();` 줄을 지우세요.\n3. 서비스와 통계를 `context.getBean(MemoService.class)`와 `context.getBean(MemoStats.class)`로 꺼내세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n// 스프링 컨테이너가 읽는 조립 설정이에요.\n// @Bean 메서드가 돌려준 객체를 컨테이너가 빈(bean)으로 만들어 보관해요.\n@Configuration\nclass AppConfig {\n    @Bean\n    MemoStore memoStore() {\n        System.out.println(\"저장소를 만들어요\");\n        return new UniqueMemoStore();\n    }\n\n    // 매개변수 store는 컨테이너가 보관한 MemoStore 빈으로 채워요.\n    @Bean\n    MemoService memoService(MemoStore store) {\n        return new MemoService(store);\n    }\n\n    @Bean\n    MemoStats memoStats(MemoStore store) {\n        return new MemoStats(store);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // AppConfig를 읽어 객체를 만들고 연결하는 컨테이너예요. try가 끝나면 닫혀요.\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            // 고칠 곳: 설정 메서드를 직접 불러 조립해요.\n            AppConfig config = new AppConfig();\n            MemoService service = config.memoService(config.memoStore());\n            MemoStats stats = config.memoStats(config.memoStore());\n            while (in.hasNext()) {\n                service.write(in.next());\n            }\n            System.out.println(\"메모 \" + service.list());\n            System.out.println(\"통계 \" + stats.count() + \"개\");\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n// 스프링 컨테이너가 읽는 조립 설정이에요.\n// @Bean 메서드가 돌려준 객체를 컨테이너가 빈(bean)으로 만들어 보관해요.\n@Configuration\nclass AppConfig {\n    @Bean\n    MemoStore memoStore() {\n        System.out.println(\"저장소를 만들어요\");\n        return new UniqueMemoStore();\n    }\n\n    // 매개변수 store는 컨테이너가 보관한 MemoStore 빈으로 채워요.\n    @Bean\n    MemoService memoService(MemoStore store) {\n        return new MemoService(store);\n    }\n\n    @Bean\n    MemoStats memoStats(MemoStore store) {\n        return new MemoStats(store);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // AppConfig를 읽어 객체를 만들고 연결하는 컨테이너예요. try가 끝나면 닫혀요.\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            // 조립은 컨테이너에 맡기고, 완성된 빈을 타입으로 꺼내요.\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);\n            while (in.hasNext()) {\n                service.write(in.next());\n            }\n            System.out.println(\"메모 \" + service.list());\n            System.out.println(\"통계 \" + stats.count() + \"개\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기 운동 장보기",
+          "expected": "저장소를 만들어요\n메모 [장보기, 운동]\n통계 2개"
+        },
+        {
+          "input": "독서 독서",
+          "expected": "저장소를 만들어요\n메모 [독서]\n통계 1개"
+        },
+        {
+          "input": "산책 요가 독서",
+          "expected": "저장소를 만들어요\n메모 [산책, 요가, 독서]\n통계 3개"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "조립은 컨테이너에 맡기고 완성된 빈을 꺼내 쓰는 문제예요.",
+          "target": "text:컨테이너가 조립한 서비스와 통계를 꺼내 쓰세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            97,
+            97
+          ]
+        },
+        {
+          "action": "say",
+          "text": "저장소를 만들어요가 세 번 나오고 통계는 0개예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "한 번은 컨테이너가 시작할 때, 두 번은 우리가 직접 부른 거예요.",
+          "target": "code:MemoService service = config.memoService(config.memoStore());"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: 설정 메서드를 직접 불러 조립해요.\n            AppConfig config = new AppConfig();\n            MemoService service = config.memoService(config.memoStore());\n            MemoStats stats = config.memoStats(config.memoStore());",
+          "after": "            // 조립은 컨테이너에 맡기고, 완성된 빈을 타입으로 꺼내요.\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);",
+          "say": "직접 조립하던 세 줄을 getBean 두 줄로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            96,
+            96
+          ]
+        },
+        {
+          "action": "say",
+          "text": "저장소를 만들어요가 한 번만 나오고 통계도 2개예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "memoStore 메서드는 그대로 new를 해요. 컨테이너가 한 번만 불렀을 뿐이죠.",
+          "target": "code:return new UniqueMemoStore();"
+        },
+        {
+          "action": "say",
+          "text": "그 하나를 memoService와 memoStats의 매개변수에 같이 넣었어요.",
+          "target": "text:매개변수가 있는 @Bean 메서드에는 맞는 타입의 빈을 넣어 불러요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 서비스만 getBean으로 바꾸면 통계는 여전히 따로 만든 저장소를 봐요.",
+          "target": "code:MemoStats stats = context.getBean(MemoStats.class);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-context"
+      ]
+    },
+    {
+      "id": "stp_77d797e7-f15c-441a-853c-234a2591fb68",
+      "title": "초안만 꺼낼 때마다 새로 만들게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n사람마다 컨테이너에서 메모 초안을 꺼내 글을 써요. 그런데 지아의 초안에 민수가 쓴 장보기가 들어 있어요.\n\n저장소는 지금처럼 모두가 하나를 같이 써야 해요.\n\n**알아두세요**\n\n빈은 기본적으로 컨테이너에 하나만 있어요(싱글톤). getBean을 몇 번 불러도 같은 객체가 나와요. `@Scope(\"prototype\")`을 붙인 빈은 꺼낼 때마다 새로 만들어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 지아의 초안 줄을 확인하세요.\n2. `memoDraft()` 메서드에 `@Scope(\"prototype\")`을 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Scope;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 한 사람이 쓰고 있는 메모 초안이에요. 쓴 줄을 안에 모아 둬요.\nclass MemoDraft {\n    private final List<String> lines = new ArrayList<>();\n\n    void add(String line) {\n        lines.add(line);\n    }\n\n    List<String> lines() {\n        return List.copyOf(lines);\n    }\n}\n\n@Configuration\nclass AppConfig {\n    @Bean\n    MemoStore memoStore() {\n        return new UniqueMemoStore();\n    }\n\n    // 고칠 곳: 초안도 다른 빈처럼 하나만 만들어 모두에게 나눠 줘요.\n    @Bean\n    MemoDraft memoDraft() {\n        return new MemoDraft();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            // 입력은 이름과 글이 번갈아 와요. 사람마다 초안을 꺼내 글을 하나 써요.\n            while (in.hasNext()) {\n                String name = in.next();\n                MemoDraft draft = context.getBean(MemoDraft.class);\n                draft.add(in.next());\n                System.out.println(name + \"의 초안 \" + draft.lines());\n            }\n            System.out.println(\"저장소는 하나인가요? \" + (context.getBean(MemoStore.class) == context.getBean(MemoStore.class)));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Scope;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 한 사람이 쓰고 있는 메모 초안이에요. 쓴 줄을 안에 모아 둬요.\nclass MemoDraft {\n    private final List<String> lines = new ArrayList<>();\n\n    void add(String line) {\n        lines.add(line);\n    }\n\n    List<String> lines() {\n        return List.copyOf(lines);\n    }\n}\n\n@Configuration\nclass AppConfig {\n    @Bean\n    MemoStore memoStore() {\n        return new UniqueMemoStore();\n    }\n\n    // 초안은 사람마다 따로 써야 해요. 꺼낼 때마다 새로 만들게(prototype) 해요.\n    @Bean\n    @Scope(\"prototype\")\n    MemoDraft memoDraft() {\n        return new MemoDraft();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            // 입력은 이름과 글이 번갈아 와요. 사람마다 초안을 꺼내 글을 하나 써요.\n            while (in.hasNext()) {\n                String name = in.next();\n                MemoDraft draft = context.getBean(MemoDraft.class);\n                draft.add(in.next());\n                System.out.println(name + \"의 초안 \" + draft.lines());\n            }\n            System.out.println(\"저장소는 하나인가요? \" + (context.getBean(MemoStore.class) == context.getBean(MemoStore.class)));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "민수 장보기 지아 운동",
+          "expected": "민수의 초안 [장보기]\n지아의 초안 [운동]\n저장소는 하나인가요? true"
+        },
+        {
+          "input": "하나 독서 두리 산책 세나 요가",
+          "expected": "하나의 초안 [독서]\n두리의 초안 [산책]\n세나의 초안 [요가]\n저장소는 하나인가요? true"
+        },
+        {
+          "input": "민수 메모",
+          "expected": "민수의 초안 [메모]\n저장소는 하나인가요? true"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "초안은 사람마다 새로, 저장소는 하나로 두는 문제예요.",
+          "target": "text:초안만 꺼낼 때마다 새로 만들게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            71,
+            71
+          ]
+        },
+        {
+          "action": "say",
+          "text": "지아의 초안이 장보기, 운동이에요. 민수의 글이 섞였어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "getBean이 두 번 모두 같은 초안 객체를 돌려줬거든요.",
+          "target": "code:MemoDraft draft = context.getBean(MemoDraft.class);"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 초안도 다른 빈처럼 하나만 만들어 모두에게 나눠 줘요.\n    @Bean\n    MemoDraft memoDraft() {",
+          "after": "    // 초안은 사람마다 따로 써야 해요. 꺼낼 때마다 새로 만들게(prototype) 해요.\n    @Bean\n    @Scope(\"prototype\")\n    MemoDraft memoDraft() {",
+          "say": "초안 빈에만 prototype 범위를 붙여요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            72,
+            72
+          ]
+        },
+        {
+          "action": "say",
+          "text": "지아의 초안은 운동 하나예요. 저장소는 하나인가요는 그대로 true고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "싱글톤이 기본이라 나눠 쓰는 저장소는 그대로 둬요.",
+          "target": "text:빈은 기본적으로 컨테이너에 하나만 있어요(싱글톤)."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. Scope를 저장소에 붙이기 쉬워요. 그러면 저장소가 갈라지고 초안은 그대로 섞여요.",
+          "target": "code:@Scope(\"prototype\")"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-context"
+      ]
+    },
+    {
+      "id": "stp_bfb1a3ae-f91f-4f07-bccc-75252839fcef",
+      "title": "저장소 후보 둘 중 기본을 정해 기동하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nMemoStore 빈이 listMemoStore와 uniqueMemoStore 둘이에요. 실행하면 메모를 쓰기 전에 컨테이너가 멈춰요.\n\n메모 앱은 중복 없는 저장소를 기본으로 써야 해요.\n\n**알아두세요**\n\n매개변수 타입에 맞는 빈이 둘 이상이면 컨테이너는 임의로 고르지 않고 NoUniqueBeanDefinitionException으로 실패해요. 기본으로 쓸 빈에 `@Primary`를 붙이면 그 빈을 골라요. 받는 쪽에서 `@Qualifier(\"빈 이름\")`으로 정할 수도 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 오류 메시지에서 found 2 뒤의 빈 이름을 확인하세요.\n2. `uniqueMemoStore()` 메서드에 `@Primary`를 붙이세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Primary;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n@Configuration\nclass AppConfig {\n    // 모두 그대로 담는 저장소예요. 다음에 만들 백업 기능에 쓸 거예요.\n    @Bean\n    MemoStore listMemoStore() {\n        return new ListMemoStore();\n    }\n\n    // 고칠 곳: MemoStore 타입 빈이 둘인데 어느 쪽이 기본인지 정하지 않았어요.\n    @Bean\n    MemoStore uniqueMemoStore() {\n        return new UniqueMemoStore();\n    }\n\n    // 매개변수 store는 컨테이너가 MemoStore 타입 빈으로 채워요.\n    @Bean\n    MemoService memoService(MemoStore store) {\n        return new MemoService(store);\n    }\n\n    @Bean\n    MemoStats memoStats(MemoStore store) {\n        return new MemoStats(store);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);\n            while (in.hasNext()) {\n                service.write(in.next());\n            }\n            System.out.println(\"메모 \" + service.list());\n            System.out.println(\"통계 \" + stats.count() + \"개\");\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Primary;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요. 저장소는 생성자로 받아요.\nclass MemoService {\n    private final MemoStore store;\n\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n@Configuration\nclass AppConfig {\n    // 모두 그대로 담는 저장소예요. 다음에 만들 백업 기능에 쓸 거예요.\n    @Bean\n    MemoStore listMemoStore() {\n        return new ListMemoStore();\n    }\n\n    // 같은 타입 후보가 여럿이면 @Primary가 붙은 이 빈을 기본으로 건네요.\n    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {\n        return new UniqueMemoStore();\n    }\n\n    // 매개변수 store는 컨테이너가 MemoStore 타입 빈으로 채워요.\n    @Bean\n    MemoService memoService(MemoStore store) {\n        return new MemoService(store);\n    }\n\n    @Bean\n    MemoStats memoStats(MemoStore store) {\n        return new MemoStats(store);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);\n            while (in.hasNext()) {\n                service.write(in.next());\n            }\n            System.out.println(\"메모 \" + service.list());\n            System.out.println(\"통계 \" + stats.count() + \"개\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기 운동 장보기",
+          "expected": "메모 [장보기, 운동]\n통계 2개"
+        },
+        {
+          "input": "독서 독서",
+          "expected": "메모 [독서]\n통계 1개"
+        },
+        {
+          "input": "산책 요가",
+          "expected": "메모 [산책, 요가]\n통계 2개"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "저장소 빈이 둘일 때 기본을 정해서 기동하는 문제예요.",
+          "target": "text:저장소 후보 둘 중 기본을 정해 기동하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            112,
+            112
+          ],
+          "expect_error": "NoUniqueBeanDefinitionException"
+        },
+        {
+          "action": "say",
+          "text": "NoUniqueBeanDefinitionException이에요. 후보 둘을 찾아 고르지 못했대요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "memoService의 store 자리에 넣을 MemoStore가 두 개예요.",
+          "target": "code:MemoService memoService(MemoStore store)"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: MemoStore 타입 빈이 둘인데 어느 쪽이 기본인지 정하지 않았어요.\n    @Bean\n    MemoStore uniqueMemoStore() {",
+          "after": "    // 같은 타입 후보가 여럿이면 @Primary가 붙은 이 빈을 기본으로 건네요.\n    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {",
+          "say": "중복 없는 저장소에 Primary를 붙여 기본으로 정해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            113,
+            113
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 기동했어요. 메모는 장보기, 운동이고 통계도 2개예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "컨테이너는 후보가 여럿이면 짐작하지 않고 멈춰요. 고르는 건 우리 몫이죠.",
+          "target": "text:컨테이너는 임의로 고르지 않고"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 두 빈 모두에 Primary를 붙이면 기본 후보가 또 둘이 돼서 다시 실패해요.",
+          "target": "code:@Primary#2"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-context"
+      ]
+    },
+    {
+      "id": "stp_d66030ec-696b-4a71-b5ad-30f2872762a1",
+      "title": "서비스와 통계가 기본 저장소를 함께 받게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n서비스는 생성자로 저장소를 받지만, 받은 것을 버리고 직접 만든 저장소를 써요. 저장소 빈은 둘인데 기본도 정하지 않았어요.\n\n서비스와 통계 모두 중복 없는 저장소 하나를 같이 써야 해요.\n\n**알아두세요**\n\n고칠 곳은 두 군데예요. 기본 저장소 표시와 서비스 생성자의 저장 줄이에요. 앞의 두 단원에서 한 것을 함께 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 어떤 오류로 멈추는지 확인하세요.\n2. `uniqueMemoStore()`에 `@Primary`를 붙이세요.\n3. `MemoService` 생성자가 받은 `store`를 저장하게 고치세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Primary;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요.\nclass MemoService {\n    private final MemoStore store;\n\n    // 고칠 곳: 받은 저장소는 버리고 스스로 만든 저장소를 써요.\n    MemoService(MemoStore store) {\n        this.store = new ListMemoStore();\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n@Configuration\nclass AppConfig {\n    // 모두 그대로 담는 저장소예요. 다음에 만들 백업 기능에 쓸 거예요.\n    @Bean\n    MemoStore listMemoStore() {\n        return new ListMemoStore();\n    }\n\n    // 고칠 곳: MemoStore 타입 빈이 둘인데 어느 쪽이 기본인지 정하지 않았어요.\n    @Bean\n    MemoStore uniqueMemoStore() {\n        return new UniqueMemoStore();\n    }\n\n    // 매개변수 store는 컨테이너가 MemoStore 타입 빈으로 채워요.\n    @Bean\n    MemoService memoService(MemoStore store) {\n        return new MemoService(store);\n    }\n\n    @Bean\n    MemoStats memoStats(MemoStore store) {\n        return new MemoStats(store);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);\n            while (in.hasNext()) {\n                service.write(in.next());\n            }\n            System.out.println(\"메모 \" + service.list());\n            System.out.println(\"통계 \" + stats.count() + \"개\");\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.Set;\nimport org.springframework.context.annotation.AnnotationConfigApplicationContext;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Primary;\n\n// 메모를 담는 저장소의 약속이에요. 어떻게 담을지는 구현마다 달라요.\ninterface MemoStore {\n    void save(String text);\n\n    List<String> findAll();\n}\n\n// 받은 메모를 모두 순서대로 담아요.\nclass ListMemoStore implements MemoStore {\n    private final List<String> memos = new ArrayList<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 같은 메모는 한 번만 담아요.\nclass UniqueMemoStore implements MemoStore {\n    private final Set<String> memos = new LinkedHashSet<>();\n\n    public void save(String text) {\n        memos.add(text);\n    }\n\n    public List<String> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 메모를 쓰고 보여 주는 서비스예요.\nclass MemoService {\n    private final MemoStore store;\n\n    // 컨테이너가 건네준 저장소를 그대로 써요. 서비스 안에서 new로 만들지 않아요.\n    MemoService(MemoStore store) {\n        this.store = store;\n    }\n\n    void write(String text) {\n        store.save(text);\n    }\n\n    List<String> list() {\n        return store.findAll();\n    }\n}\n\n// 저장된 메모 수를 세는 통계예요. 저장소는 생성자로 받아요.\nclass MemoStats {\n    private final MemoStore store;\n\n    MemoStats(MemoStore store) {\n        this.store = store;\n    }\n\n    int count() {\n        return store.findAll().size();\n    }\n}\n\n@Configuration\nclass AppConfig {\n    // 모두 그대로 담는 저장소예요. 다음에 만들 백업 기능에 쓸 거예요.\n    @Bean\n    MemoStore listMemoStore() {\n        return new ListMemoStore();\n    }\n\n    // 같은 타입 후보가 여럿이면 @Primary가 붙은 이 빈을 기본으로 건네요.\n    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {\n        return new UniqueMemoStore();\n    }\n\n    // 매개변수 store는 컨테이너가 MemoStore 타입 빈으로 채워요.\n    @Bean\n    MemoService memoService(MemoStore store) {\n        return new MemoService(store);\n    }\n\n    @Bean\n    MemoStats memoStats(MemoStore store) {\n        return new MemoStats(store);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {\n            MemoService service = context.getBean(MemoService.class);\n            MemoStats stats = context.getBean(MemoStats.class);\n            while (in.hasNext()) {\n                service.write(in.next());\n            }\n            System.out.println(\"메모 \" + service.list());\n            System.out.println(\"통계 \" + stats.count() + \"개\");\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "장보기 운동 장보기",
+          "expected": "메모 [장보기, 운동]\n통계 2개"
+        },
+        {
+          "input": "독서 독서 독서",
+          "expected": "메모 [독서]\n통계 1개"
+        },
+        {
+          "input": "산책 요가 산책 독서",
+          "expected": "메모 [산책, 요가, 독서]\n통계 3개"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "서비스와 통계가 기본 저장소를 함께 받게 하는 문제예요.",
+          "target": "text:서비스와 통계가 기본 저장소를 함께 받게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "서비스와 통계가 기본 저장소 하나를 함께 받게 하는 도전이에요.",
+          "target": "text:서비스와 통계가 기본 저장소를 함께 받게 하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            113,
+            113
+          ],
+          "expect_error": "NoUniqueBeanDefinitionException"
+        },
+        {
+          "action": "say",
+          "text": "또 NoUniqueBeanDefinitionException이에요. 이번엔 memoStats에서 멈췄어요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: MemoStore 타입 빈이 둘인데 어느 쪽이 기본인지 정하지 않았어요.\n    @Bean\n    MemoStore uniqueMemoStore() {",
+          "after": "    // 같은 타입 후보가 여럿이면 @Primary가 붙은 이 빈을 기본으로 건네요.\n    @Bean\n    @Primary\n    MemoStore uniqueMemoStore() {",
+          "say": "기본 저장소부터 정해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            114,
+            114
+          ]
+        },
+        {
+          "action": "say",
+          "text": "기동은 했어요. 그런데 장보기가 두 번이고 통계는 0개예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서비스가 받은 저장소를 버리고 ListMemoStore를 직접 만들었거든요.",
+          "target": "code:this.store = new ListMemoStore();"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 받은 저장소는 버리고 스스로 만든 저장소를 써요.\n    MemoService(MemoStore store) {\n        this.store = new ListMemoStore();\n    }",
+          "after": "    // 컨테이너가 건네준 저장소를 그대로 써요. 서비스 안에서 new로 만들지 않아요.\n    MemoService(MemoStore store) {\n        this.store = store;\n    }",
+          "say": "받은 저장소를 그대로 저장하게 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            114,
+            114
+          ]
+        },
+        {
+          "action": "say",
+          "text": "메모는 장보기, 운동이고 통계도 2개예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "이제 만들고 건네는 일은 모두 컨테이너가 해요. 서비스는 받기만 하고요.",
+          "target": "text:서비스와 통계 모두 중복 없는 저장소 하나를 같이 써야 해요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 생성자 안에서 new UniqueMemoStore로 맞추기 쉬워요. 메모 목록은 맞지만 통계가 0개가 돼요.",
+          "target": "code:this.store = store;#1"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-context"
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}
