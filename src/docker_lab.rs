@@ -103,7 +103,10 @@ pub fn validate_task(task:&Task)->Result<(),String> {
     if task.variations.iter().any(|v|!v.values.is_empty()||!v.expected_files.is_empty()) {
         return Err("Docker 실습의 변형 검사는 준비 파일만 바꿔요.".into())
     }
-    crate::library_sets::validate(&task.libraries)
+    crate::library_sets::validate(&task.libraries)?;
+    // Lab scripts start Java through the source launcher; Spring sets need compiled classes.
+    if crate::library_sets::compiled(&task.libraries) {return Err("Docker 실습에서는 Spring 묶음을 아직 쓸 수 없어요.".into())}
+    Ok(())
 }
 
 pub fn cli()->Option<PathBuf> {
@@ -841,7 +844,7 @@ async fn prepare_runtime(task:&Task)->Result<Prepared,String> {
     Ok(if task.libraries.is_empty(){Prepared{java:None,classpath:String::new()}}else{
         crate::java::version().await?;
         let classpath=crate::library_sets::classpath(&task.libraries).await?;
-        Prepared{java:Some(crate::java::executable().replace('\\',"/")),classpath:crate::library_sets::joined(&classpath)}
+        Prepared{java:Some(crate::java::executable().replace('\\',"/")),classpath:crate::library_sets::joined(&classpath.jars)}
     })
 }
 

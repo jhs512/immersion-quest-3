@@ -13,6 +13,8 @@ env:
 jobs:
   principles:
     uses: ./.github/workflows/principles-runtime.yml
+  library_sets:
+    uses: ./.github/workflows/library-sets-runtime.yml
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -293,7 +295,7 @@ jobs:
         run: bash packaging/macos/developer_id.sh keychain-cleanup
   release:
     if: github.repository == 'jhs512/immersion-quest-3' && github.ref == 'refs/heads/main'
-    needs: [windows, macos, principles]
+    needs: [windows, macos, principles, library_sets]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -330,7 +332,8 @@ jobs:
               exit 0
             fi
           else
-            printf 'MQ3 Windows x64, macOS Apple Silicon installers. Source commit: %s\n\nLearning progress uses your existing gh login.\nThe macOS image and app are Developer ID signed and notarized by Apple. Windows code signing is not configured.\n' "$COMMIT_SHA" > "$RUNNER_TEMP/notes.md"
+            library_sets=$(python3 tools/library_sets/support.py --notes)
+            printf 'MQ3 Windows x64, macOS Apple Silicon installers. Source commit: %s\n\nLearning progress uses your existing gh login.\nThe macOS image and app are Developer ID signed and notarized by Apple. Windows code signing is not configured.\n%s\n' "$COMMIT_SHA" "$library_sets" > "$RUNNER_TEMP/notes.md"
             gh release create "$tag" --draft --target "$COMMIT_SHA" --title "MQ · $tag" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release upload "$tag" --clobber target/release-assets/molip-quest-3-windows-x64-setup.exe target/release-assets/molip-quest-3-macos-arm64.dmg target/release-assets/SHA256SUMS

@@ -392,8 +392,10 @@ pub(crate) async fn dependency_from(name:&str,sources:&[&str],expected:&str)->Re
 fn fetch_first(sources:&[String],expected:&str)->Result<Vec<u8>,String> {
     use sha2::{Digest,Sha256};
     let mut failures=vec![];
+    // Library jars reach 13 MB (hibernate-core), so a slow connection gets minutes, not 25 s.
+    let agent:ureq::Agent=ureq::Agent::config_builder().tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).build()).timeout_global(Some(std::time::Duration::from_secs(300))).build().into();
     for url in sources {
-        match crate::github_player::agent().get(url).call().map_err(|e|e.to_string()).and_then(|mut r|r.body_mut().with_config().limit(10_000_000).read_to_vec().map_err(|e|e.to_string())) {
+        match agent.get(url).call().map_err(|e|e.to_string()).and_then(|mut r|r.body_mut().with_config().limit(64_000_000).read_to_vec().map_err(|e|e.to_string())) {
             Ok(bytes) if format!("{:x}",Sha256::digest(&bytes))==expected=>return Ok(bytes),
             Ok(_)=>failures.push("검사 도구의 해시가 맞지 않아요.".to_string()),
             Err(error)=>failures.push(error),
