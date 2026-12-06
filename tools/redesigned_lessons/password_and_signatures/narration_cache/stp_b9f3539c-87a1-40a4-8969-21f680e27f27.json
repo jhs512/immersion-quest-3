@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "fd54c402294ab6604f254a4fcabbdcdb76815bcb61dd01455e532a81ab03402a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 100원 송금을 두 번 보내요.",
+      "target": "text:입력 100 100으로 같은 송금을 두 번 보내면 두 상자가 똑같아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        56,
+        56
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 상자가 같나요? true, XOR 줄도 true예요. 같은 송금인 것이 다 보여요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이 IV가 모든 메시지에서 0으로 같아요.",
+      "target": "code:byte[] iv = new byte[IV_BYTES];"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 모든 메시지가 0으로 채운 같은 IV를 써요.\n        byte[] iv = new byte[IV_BYTES];",
+      "after": "        // 메시지마다 새 무작위 IV를 만들어요. 같은 키로 같은 IV를 두 번 쓰지 않아요.\n        byte[] iv = new byte[IV_BYTES];\n        RANDOM.nextBytes(iv);",
+      "say": "메시지마다 SecureRandom으로 IV를 채워요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 줄 모두 false가 됐어요. 두 메시지도 그대로 열려요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "IV는 상자 앞에 붙어 가서 받는 쪽이 꺼내 써요.",
+      "target": "code:new GCMParameterSpec(128, box, 0, IV_BYTES)"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 메시지 내용으로 IV를 만들기 쉬워요. 그러면 같은 메시지는 또 같은 IV, 같은 상자가 돼요.",
+      "target": "text:대신 같은 키로 같은 IV를 두 번 쓰면 안 돼요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "by": "hand",
+  "source_sha256": "e8a806e564eccc0bf1a108e6379ac3cdb537c40724952743b94fc92489be26af",
+  "entry": [
+    {
+      "action": "say",
+      "text": "태그를 확인하지 않아서 위조 파일도 저장되는 코드예요.",
+      "target": "text:위조 태그가 붙은 파일도 저장돼요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    {
+      "action": "say",
+      "text": "c.txt의 태그는 0만 64개인 위조인데 저장됐어요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 태그를 확인하는 줄이 없어요.\n",
+      "after": "            // 저장하기 전에 태그부터 확인해요. 위조한 파일이 열쇠 자리를 먼저 차지하지 못하게 해요.\n            if (!verify(content, receivedHex)) { System.out.println(name + \" 거절: 태그가 맞지 않아요\"); continue; }\n",
+      "say": "저장하기 전에 태그부터 확인해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "action": "say",
+      "text": "c.txt 거절이 나왔어요. 그런데 b.txt도 저장됐어요. 내용은 a.txt와 같죠.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 파일 이름을 열쇠로 써요.\n            String key = name;",
+      "after": "            // 내용이 같은 파일은 전체 지문이 같아요.\n            String key = fingerprint(content);",
+      "say": "열쇠를 내용의 전체 지문으로 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    {
+      "action": "say",
+      "text": "b.txt 건너뜀이 나오고 저장한 파일은 1개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 태그 확인을 저장 뒤에 두기 쉬워요. 그러면 위조 파일이 열쇠를 먼저 차지해 진짜 파일이 건너뛰어져요.",
+      "target": "text:위조 파일이 먼저 오고 같은 내용의 진짜 파일이 뒤에 와도 진짜 파일은 저장해야 해요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

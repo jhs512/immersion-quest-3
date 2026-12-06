@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "9dc641144894ac2ce19c602fb8cbf0b57583135fea577a58a78ec097cd20d51c",
+  "entry": [
+    {
+      "action": "say",
+      "text": "공격자가 키를 모른 채 금액 자리의 암호문 바이트만 바꿔요.",
+      "target": "text:바꿈이면 공격자가 금액 첫 자리의 암호문 바이트를 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "action": "say",
+      "text": "암호문과 메시지가 둘 다 20바이트예요. 받은 메시지는 보낼 금액 900원이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "CTR은 내용을 숨기기만 하고 바뀌었는지는 확인하지 않아요.",
+      "target": "code:static final String MODE = \"AES/CTR/NoPadding\";"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 인증 태그가 없는 방식과 그 IV 길이예요.\n    static final String MODE = \"AES/CTR/NoPadding\";\n    static final int IV_BYTES = 16;",
+      "after": "    // AES-GCM은 암호화하며 16바이트 인증 태그를 붙이고, 복호화할 때 태그부터 확인해요. IV는 12바이트를 써요.\n    static final String MODE = \"AES/GCM/NoPadding\";\n    static final int IV_BYTES = 12;",
+      "say": "방식을 AES/GCM/NoPadding으로, IV를 12바이트로 바꿔요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: CTR이 쓰는 매개변수예요.\n        return new IvParameterSpec(iv);",
+      "after": "        // GCM은 IV와 함께 태그 길이(128비트)를 정해요.\n        return new GCMParameterSpec(128, iv);",
+      "say": "GCM 매개변수로 태그 길이 128비트를 정해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        55,
+        55
+      ]
+    },
+    {
+      "action": "say",
+      "text": "암호문이 36바이트로 16바이트 늘었어요. 이게 인증 태그예요. 그리고 거절이 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 늘어난 16바이트를 떼고 복호화하기 쉬워요. 그러면 태그 확인이 깨져 정상 메시지까지 거절돼요.",
+      "target": "text:AES/GCM은 암호화하면서 16바이트 인증 태그를 붙여요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

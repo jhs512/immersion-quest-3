@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "03b0c33cd74cdec681f9e2156b91baedde15b8189ab407efa5084d3f5f2ef0a0",
+  "entry": [
+    {
+      "action": "say",
+      "text": "hello가 jello로 바뀐 경우예요. 크기는 둘 다 5예요.",
+      "target": "text:입력 hello jello는 첫 글자가 바뀌었는데 그대로라고 나와요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 지문이 첫 글자부터 전혀 달라요. 그런데 그대로예요가 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이 줄이 크기만 비교하기 때문이에요.",
+      "target": "code:boolean same = now.length() == savedSize;"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 크기만 같으면 그대로라고 판단해요.\n        boolean same = now.length() == savedSize;",
+      "after": "        // 두 지문의 바이트를 하나하나 비교해요. 글자 하나만 달라도 지문이 완전히 달라져요.\n        boolean same = MessageDigest.isEqual(nowDigest, savedDigest);",
+      "say": "두 지문을 MessageDigest.isEqual로 비교해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        28,
+        28
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 바뀌었어요가 나와요. 글자 하나로 지문 전체가 달라졌어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. nowDigest.equals(savedDigest)로 쓰기 쉬워요. 배열의 equals는 같은 객체인지만 봐서 늘 false예요.",
+      "target": "text:byte[]끼리 equals로 비교하면 내용이 아니라 같은 배열 객체인지를 봐요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

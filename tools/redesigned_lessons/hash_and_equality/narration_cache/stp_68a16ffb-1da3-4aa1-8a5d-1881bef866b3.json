@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "8d556c1119cec0cf73bd66b9328d69028b17e4ce5a564f307b1ed2c6d0c30f9a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "같은 태그를 소문자, 대문자로 보내고 위조 태그도 보내요.",
+      "target": "text:방식은 소문자, 대문자, 위조예요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    {
+      "action": "say",
+      "text": "소문자는 통과, 대문자는 거절, 위조는 거절이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "16진수 글자를 문자열로 비교해서 대소문자가 다르면 틀렸다고 봐요.",
+      "target": "code:return HexFormat.of().formatHex(expected).equals(receivedHex);"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 16진수 글자끼리 문자열로 비교해요.\n        return HexFormat.of().formatHex(expected).equals(receivedHex);",
+      "after": "        // 글자를 바이트로 되돌려 비교해요. 대소문자는 같은 바이트예요.\n        // MessageDigest.isEqual은 다른 바이트를 만나도 멈추지 않아 걸리는 시간이 내용에 따라 달라지지 않아요.\n        return MessageDigest.isEqual(expected, HexFormat.of().parseHex(receivedHex));",
+      "say": "받은 글자를 parseHex로 바이트로 되돌려 isEqual로 비교해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        40,
+        40
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 대문자도 통과예요. 위조는 여전히 거절이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. toLowerCase를 붙여 문자열 equals를 계속 쓰기 쉬워요. 처음 다른 글자에서 멈추는 문제는 그대로예요.",
+      "target": "text:문자열 equals는 처음 다른 글자에서 바로 멈춰요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

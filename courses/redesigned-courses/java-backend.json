@@ -8,7 +8,7 @@
     "개발에 필요한 개념을 이해하고 문제를 작은 작업으로 나눠요.",
     "제시된 설계와 코드를 비교하고 수정해요. 실행 결과와 테스트로 검증해요."
   ],
-  "scope_note": "자바·Git·터미널 기초와 Docker·SQL·JDBC·객체지향 심화를 제공해요. Spring Boot·JPA·Spring Security는 후속 수업으로 계획하고 있어요. React·Tailwind는 화면 기초를 다뤄요.",
+  "scope_note": "자바·Git·터미널 기초와 Docker·SQL·JDBC·객체지향 심화, 해시·비밀번호 저장·서명 같은 JDK 보안 기초를 제공해요. Spring Boot·JPA·Spring Security는 후속 수업으로 계획하고 있어요. React·Tailwind는 화면 기초를 다뤄요.",
   "repository": "jhs512/mq3-course-redesigned-java-backend",
   "lessons": [
     {
@@ -531,6 +531,34 @@
       "challenge_task": "stp_6a2e8d71-4f39-4b6c-8d05-7c1f3b94e2a8"
     },
     {
+      "id": "lsn_b5ec3ac0-5ce0-457f-965d-ba9c389b440c",
+      "title": "해시 · 같은 값과 같은 내용은 다르게 확인해요",
+      "repository": "jhs512/mq3-lesson-redesigned-hash-and-equality",
+      "revision": "hash-and-equality-1",
+      "sha256": "f8e4544a9c7c3969ad09631963ee16ebfbd63669be2e1d5265f0f2132ec5335e",
+      "prerequisites": [
+        "lsn_c302aed2-20e0-494a-9b9d-086fbc7641e9"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "security",
+      "challenge_task": "stp_ad4b94f2-e312-4ebb-bbcc-78aa13032d15"
+    },
+    {
+      "id": "lsn_b5b87b1d-dd6a-4abc-97a1-4b12a6d5ef0e",
+      "title": "비밀번호와 서명 · 되돌릴 수 없게 저장하고 위조를 막아요",
+      "repository": "jhs512/mq3-lesson-redesigned-password-and-signatures",
+      "revision": "password-and-signatures-1",
+      "sha256": "677104071206eff01180956b1e6fd892f6d99bdf296478d0c67ca8c681588f00",
+      "prerequisites": [
+        "lsn_b5ec3ac0-5ce0-457f-965d-ba9c389b440c"
+      ],
+      "required": false,
+      "review_enabled": false,
+      "category": "security",
+      "challenge_task": "stp_f5666d0c-ebe3-45d0-ba30-e5a77bcb17dd"
+    },
+    {
       "id": "lsn_84b8abf5-848d-4177-96df-69d8aca2cfea",
       "title": "이미지와 컨테이너 · 지워도 남는 것과 사라지는 것",
       "repository": "jhs512/mq3-lesson-redesigned-docker-image-container",
@@ -874,6 +902,17 @@
   ],
   "change_history": [
     {
+      "at": "2026-12-06T12:00:00Z",
+      "summary": "보안 기초 수업 두 개를 추가했어요.",
+      "reason": "이슈 #21(#10 분할)로 JDK 표준 API만 쓰는 해시·비밀번호·변조 확인·서명 선택 수업을 만들었어요.",
+      "details": [
+        "해시 수업은 hashCode와 해시 표, SHA-256 지문, 짧은 지문의 충돌, HMAC 태그를 8단계로 다뤄요.",
+        "비밀번호와 서명 수업은 salt·PBKDF2 저장, 복호화 없는 대조, AES-GCM 변조 거절, IV 재사용, Ed25519 서명을 6단계로 다뤄요.",
+        "모두 기존 JDK 25 단일 파일 실행으로 채점해요. 새 플레이어가 필요하지 않아요.",
+        "기존 수업의 순서·문제·학습 기록은 그대로예요. 새 수업은 자바 CRUD 다음에 연결해요."
+      ]
+    },
+    {
       "at": "2026-11-12T12:00:00Z",
       "summary": "클라우드 두 번째 수업을 추가했어요.",
       "reason": "사용자가 승인한 예고·PRD·대표 문제로 서버 수명주기와 자원 삭제 순서를 다루는 수업을 만들었어요.",
@@ -1140,6 +1179,10 @@
     {
       "id": "cloud",
       "title": "클라우드"
+    },
+    {
+      "id": "security",
+      "title": "보안"
     }
   ],
   "lesson_previews": {
@@ -1676,6 +1719,36 @@
         "수업이 제공한 작은 앱에서 시작해요. 운영 서비스나 실제 사용자 자료는 사용하지 않아요."
       ],
       "question": "한 동작의 결과가 다음 동작에서 어떻게 드러나야 할까요?"
+    },
+    "lsn_b5ec3ac0-5ce0-457f-965d-ba9c389b440c": {
+      "learn": [
+        "hashCode와 해시 표, SHA-256 내용 지문, 짧은 지문의 충돌, HMAC 태그를 다뤄요."
+      ],
+      "challenge": "자료실 업로드에서 위조된 파일을 거절하고 같은 내용은 한 번만 저장해요.",
+      "scenario": [
+        "hashCode가 같아도 다른 값일 수 있어요.",
+        "내용 지문으로 바뀐 것과 같은 것을 찾아요.",
+        "키가 있어야 변조를 막아요."
+      ],
+      "constraints": [
+        "실제 JDK 25의 MessageDigest·Mac으로 실행해요. 입력은 미리 정해 둔 파일 이름과 내용이에요."
+      ],
+      "question": "해시 값이 같으면 내용도 같다고 믿어도 될까요?"
+    },
+    "lsn_b5b87b1d-dd6a-4abc-97a1-4b12a6d5ef0e": {
+      "learn": [
+        "salt·PBKDF2 비밀번호 저장, AES-GCM 인증 암호화, Ed25519 공개키 서명을 다뤄요."
+      ],
+      "challenge": "앱 업데이트를 배포자의 공개 키로 확인해 위조 업데이트를 거절해요.",
+      "scenario": [
+        "비밀번호는 salt와 반복으로 해시해 저장해요.",
+        "암호화와 변조 확인을 함께 해요.",
+        "서명은 공개 키로 확인해요."
+      ],
+      "constraints": [
+        "실제 JDK 25의 SecretKeyFactory·Cipher·Signature로 실행해요. 무작위 salt·IV는 값이 아니라 서로 다름과 대조 결과로 판정해요."
+      ],
+      "question": "비밀번호를 암호화해 두면 안전할까요?"
     },
     "lsn_84b8abf5-848d-4177-96df-69d8aca2cfea": {
       "learn": [

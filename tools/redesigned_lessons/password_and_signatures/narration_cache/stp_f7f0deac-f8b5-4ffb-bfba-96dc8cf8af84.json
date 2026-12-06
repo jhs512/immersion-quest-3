@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "c6548c026872c6e234dd1ff0ec0e31d9f4e1b281956d1aa915de9bc4e4cb5832",
+  "entry": [
+    {
+      "action": "say",
+      "text": "저장소와 키가 함께 샌 상황이에요.",
+      "target": "text:저장소와 함께 키도 샌 상황이에요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        78,
+        78
+      ]
+    },
+    {
+      "action": "say",
+      "text": "로그인은 성공인데, 키로 되돌린 비밀번호가 sunflower7 그대로 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "키만 있으면 되돌릴 수 있게 저장했기 때문이에요.",
+      "target": "code:encrypt(password.getBytes(StandardCharsets.UTF_8))"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 비밀번호를 키로 암호화해 저장해요.\n        return new Saved(new byte[0], encrypt(password.getBytes(StandardCharsets.UTF_8)));",
+      "after": "        // 되돌릴 수 없는 PBKDF2 해시를 회원마다 다른 salt와 함께 저장해요.\n        byte[] salt = newSalt();\n        return new Saved(salt, pbkdf2(password, salt));",
+      "say": "회원마다 salt를 만들고 PBKDF2 해시를 저장해요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 저장값을 복호화해 원래 비밀번호와 비교해요.\n        return password.equals(new String(decrypt(saved.value()), StandardCharsets.UTF_8));",
+      "after": "        // 저장한 salt로 다시 계산해 저장한 해시와 비교해요. 복호화하지 않아요.\n        return MessageDigest.isEqual(pbkdf2(password, saved.salt()), saved.value());",
+      "say": "대조는 저장한 salt로 다시 계산해서 비교해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        79,
+        79
+      ]
+    },
+    {
+      "action": "say",
+      "text": "로그인 성공, 틀린 비밀번호 실패, 키로 되돌린 비밀번호는 되돌릴 수 없음이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 대조할 때 newSalt()로 salt를 새로 만들기 쉬워요. 그러면 맞는 비밀번호도 실패해요.",
+      "target": "code:pbkdf2(password, saved.salt())"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -44,12 +44,12 @@ jobs:
         run: cargo test --locked --no-default-features --test docker_cli_terminal -- --ignored --test-threads=1
       - name: Prepare the shared pinned JDBC cache once
         run: cargo test --locked --no-default-features --lib library_sets::runtime_tests -- --ignored --test-threads=1
-      - name: Check all fourteen lessons with real engines
+      - name: Check all principles lessons with real engines
         shell: python
         run: |
           import concurrent.futures, pathlib, subprocess, sys
           sys.path.insert(0, str(pathlib.Path('tools/principles_lessons').resolve()))
-          from make import NEW_ORDER
+          from make import LATER_ORDER, NEW_ORDER
           def validate(key):
               print(f'BEGIN {key}', flush=True)
               result = subprocess.run(['target/debug/examples/validate_redesigned_lesson',
@@ -57,7 +57,7 @@ jobs:
               return result.returncode
           failures = []
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              pending = {pool.submit(validate, key): key for key in NEW_ORDER}
+              pending = {pool.submit(validate, key): key for key in NEW_ORDER + LATER_ORDER}
               for future in concurrent.futures.as_completed(pending):
                   key = pending[future]
                   try:
