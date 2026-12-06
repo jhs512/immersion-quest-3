@@ -79,3 +79,25 @@
 - 해설 의미 검토(`make.py --review`, 작성자 문맥 검토, 사람 검토 아님): 모든 「조심하세요」와 양보 연결 문장에 메모를 남겼다.
 - 문제 소개: `false를 받으면 drain까지 기다리세요`는 자동 소개를 만들 수 없어 `tools/narration_openings.py`의 `OVERVIEWS`에 한 줄 썼다.
 - 발음 검토(`docs/speech-pronunciation-review.json`): 이 두 수업에서만 나온 새 항목 13개에 as-written 결정을 남겼다(A2·A3, CommonJS·Error, 메서드 9개). `1/3`이 「3분의 1」로, `main.js`가 「메인.js」로 읽히는 문장은 해설·본문에서 그 표기를 빼서 없앴다. `assets/speech/pronunciation-review.test.mjs`의 실패 3건은 main(HEAD 임시 worktree)에서도 같은 내용으로 실패하는 기존 실패다(차이는 파일 경로뿐).
+
+## CI (실제 엔진·Windows·macOS)
+
+- Principles runtime 47713689988(Linux, `LATER_ORDER`): `PASS node-event-loop`, `PASS node-backpressure`, 작업 성공.
+- Player pilot 47713692961(core, `lesson_cases=node-*`): 「Check authored file-backed lesson cases」 단계에서 windows-latest와 macos-15-intel 모두 `PASS node-event-loop`·`PASS node-backpressure`. glob에 걸린 기존 `node-cpu-offload` 사례 파일도 PASS였다(공개 과정에 복구하지 않음).
+- 같은 실행의 실패 세 건은 이 수업과 무관한 기존 실패다. windows-latest·macos-15-intel은 「Drive the native WebView through the production player」, macos-15(arm64)는 「Check hierarchy…」 단계의 `engineer-c-arrays reject: No guard`. #31 근거에 적힌 것과 같은 단계·같은 메시지이며, arm64는 이 실패 때문에 수업 사례 단계까지 가지 못했다.
+
+## 게시 (2026-12-07)
+
+- 코디네이터 알림: 다른 워커가 옛 앱 호환 때문에 `cors-origins`를 공개 과정에서 뺐다. 게시 도구는 최신 공개본 위에만 병합하므로 빠진 상태를 그대로 두었다.
+- 게시 직전 드라이런: 공개 course.json blob `3938196a23a3`(79수업) → 81수업. 차이는 수업 참조 2개 추가(java-react 바로 뒤 80·81번째), 예고 2개, 변경 이력 1줄, scope_note에 「, Node 이벤트 루프와 역압·대기 상한」 추가뿐. 기존 79수업 참조는 바이트까지 같고 순서도 같다. 기존 태그는 건드리지 않았다.
+- `python tools/publish-node-deep-lessons.py --publish`: `publish_file`(require_publishable 게이트, schema 2 ≤ 4)로 수업 저장소와 불변 태그를 만들고 내용을 대조했다.
+  - `jhs512/mq3-lesson-redesigned-node-event-loop@node-event-loop-1` (태그 커밋 `5c045653acba`, lesson sha256 `08500e2166b2…`)
+  - `jhs512/mq3-lesson-redesigned-node-backpressure@node-backpressure-1` (태그 커밋 `44a3a78b62ea`, lesson sha256 `fdbcd635d12e…`)
+- 과정 커밋 `8bc9447d267bb3edf672a52aacaca1238ff83ddb`, 공개 81수업, blob `fcb2f003a56b`, course.json sha256 `47482320d93f82e530a2727592296a800cd640db0d4ed952d6452ee0c554b657`. `--verify-only`로 다시 받아 참조·위치·예고·scope_note를 대조했다.
+- 공개 앱 v0.1.0-build.206: Windows 설치 파일 sha256 `d312a5ee…8fa7`이 SHA256SUMS와 일치한다. 이 설치 파일로 다시 설치하자 설치된 실행 파일 해시(`38baf4ac…`)가 그대로라 이미 build.206이었다. 수업 링크(`molipquest://open?course=jhs512/mq3-course-redesigned-java-backend&lesson=lsn_3d40b780-…`)로 A를 열었다. 예고와 문제 6개(0/6)가 보였다. 문제 1 시작 코드를 입력 `A1 A2 A3`으로 「코드 실행」하자 녹화 출력 그대로 `저장된 주문 0건`이 저장보다 먼저 나왔다(0.08초). B(`lsn_2f1afc7c-…`) 문제 1은 입력 `8 4`에서 `조각 1 · 대기 4바이트` … `받은 바이트 32`가 나왔다(0.06초). 제출하지 않아 두 수업 모두 0/6 그대로이고 진도는 남기지 않았다. 화면: `evidence/build206-*.png`.
+
+## 알려진 한계
+
+- `split-long-work`의 대안 정답 `setImmediate`는 조각 계산이 1ms보다 길다는 데 기댄다. 매우 빠른 기기에서는 이론상 헬스 체크가 늦을 수 있다. 정답(`setTimeout(…, 0)`)은 이 가정이 필요 없다.
+- nextTick이 Promise보다 먼저라는 순서는 CommonJS 파일 기준이다. ESM(`.mjs`)에서는 맨 위 코드가 이미 마이크로태스크 안이라 순서가 다르다. 본문에 CommonJS라고 적었다.
+- 과정 참조의 선수는 `network-tcp`만이다. JavaScript 기초(`web-todo-dom`)는 공개 과정에만 있는 운영 수업이라 저장소 카탈로그로 참조할 수 없다.
