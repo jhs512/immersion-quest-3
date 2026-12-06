@@ -12,6 +12,10 @@ on:
         description: 'JSON list of runner platforms; default validates all supported desktop platforms'
         required: true
         default: '["windows-latest","macos-15","macos-15-intel"]'
+      lesson_cases:
+        description: 'Glob of tests/lesson-cases names the core group checks (for example hash-*); default checks every case'
+        required: false
+        default: '*'
 permissions:
   contents: read
 concurrency:
@@ -140,13 +144,15 @@ jobs:
       - name: Check authored file-backed lesson cases
         if: matrix.group == 'core'
         shell: python
+        env:
+          LESSON_CASES: ${{ inputs.lesson_cases || '*' }}
         run: |
           import json, os, pathlib, subprocess
           subprocess.run(['cargo', 'build', '--locked', '--example', 'validate_redesigned_lesson'], check=True)
           executable = pathlib.Path('target/debug/examples/validate_redesigned_lesson' + ('.exe' if os.name == 'nt' else ''))
           # Check every case, then fail with the full list, so one broken lesson does not hide the rest.
           failures = []
-          for spec in sorted(pathlib.Path('tests/lesson-cases').glob('*.json')):
+          for spec in sorted(pathlib.Path('tests/lesson-cases').glob(os.environ['LESSON_CASES'] + '.json')):
               case = json.loads(spec.read_text(encoding='utf-8'))
               lesson = json.loads(pathlib.Path(case['lesson']).read_text(encoding='utf-8'))
               if any(task.get('language') == 'docker' for task in lesson['tasks']):
