@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "2763661b33a5da05c25b6425e784a33b6fa9d9b20dec74bc80cf7a5786ae3f28",
+  "entry": [
+    {
+      "action": "say",
+      "text": "B가 나간 뒤에 A가 글을 보내는 순서예요.",
+      "target": "text:입력 A 연결, B 연결, B 끊음, A 보냄 안녕, C 연결, A 보냄 또로 실행하면 A의 연결이 닫혀요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "A는 [2명] 안녕을 받은 뒤 서버가 닫음 1011이에요. C는 아무것도 못 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "B는 나갔는데 인원이 2명이에요. 닫힌 B가 명단에 남아 있어요.",
+      "target": "code:for (WebSocketSession each : sessions) each.sendMessage(chat);"
+    },
+    {
+      "action": "say",
+      "text": "방송이 닫힌 B에 보내다 예외가 났고, 스프링이 보낸 사람 A의 연결을 1011로 닫았어요.",
+      "target": "text:스프링은 그 예외가 난 핸들러의 세션, 즉 글을 보낸 사람의 연결을 1011(서버 오류)로 닫아요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 닫힌 연결을 정리해요.\n",
+      "after": "        // 닫힌 연결은 명단에서 빼요. 그래야 다음 방송이 닫힌 연결로 가지 않아요.\n        sessions.remove(session);\n",
+      "say": "연결이 닫히면 명단에서 빼요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 A는 [1명] 안녕, [2명] 또를 받고, C도 [2명] 또를 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 보낼 때 isOpen으로 닫힌 세션만 건너뛰기 쉬워요. 오류는 사라져도 명단은 계속 커지고 인원이 틀려요.",
+      "target": "code:sessions.remove(session);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

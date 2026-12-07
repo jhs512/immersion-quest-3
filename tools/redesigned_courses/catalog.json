@@ -1003,7 +1003,7 @@
           ],
           "authoring_prd": "tools/redesigned_lessons/node_backpressure/approved-prd.json",
           "continuing_situation": "느린 받는 쪽에 조각을 보내는 프로그램과, 동시에 몰려든 요청을 처리하는 프로그램을 고쳐요. 쌓인 바이트, 동시 실행 수, 거절 수를 출력으로 세요.",
-          "revision": "node-backpressure-1",
+          "revision": "node-backpressure-2",
           "required": false,
           "added_on": "2026-12-07",
           "origin": "이슈 #33 수업 B(#10 분할, 2026-12-06 오너 위임 결정)로 새로 만든 Node 심화 선택 수업.",
@@ -1286,6 +1286,32 @@
           }
         },
         {
+          "key": "sse-reconnect",
+          "id": "lsn_b6909a58-fd18-4a9c-ad80-86ecaa715a23",
+          "title": "SSE · 서버가 먼저 보내는 한 줄",
+          "objectives": [
+            "SSE는 응답 하나를 열어 둔 채 서버가 text/event-stream 형식으로 이벤트를 계속 쓰는 HTTP라는 것을 확인하고, 이벤트가 빈 줄에서 끝난다는 것을 출력으로 봐요.",
+            "연결이 끊기면 클라이언트가 다시 연결하고, 204가 오면 멈추는 흐름을 만들어요.",
+            "끊긴 동안 생긴 알림을 Last-Event-ID와 이벤트 번호로 다시 받아요. 번호 순서로 빠짐과 중복을 판정해요."
+          ],
+          "authoring_prd": "tools/redesigned_lessons/sse_reconnect/approved-prd.json",
+          "continuing_situation": "한 프로그램 안의 알림 서버와 알림 받는 클라이언트를 고쳐요. 끊김과 재연결이 입력의 순서대로 일어나고, 받은 알림의 번호로 빠짐과 중복을 세요.",
+          "revision": "sse-reconnect-1",
+          "required": false,
+          "added_on": "2026-12-07",
+          "origin": "이슈 #32 수업 A(#10 분할, 2026-12-06 오너 위임 결정)로 새로 만든 실시간 통신 선택 수업.",
+          "validation": {
+            "pilot": "흐",
+            "driver": "code",
+            "label": "sse-reconnect",
+            "modifications": {
+              "1": {
+                "correct": true
+              }
+            }
+          }
+        },
+        {
           "key": "cors-origins",
           "id": "lsn_7741efe8-1e3d-4c90-b291-9282909d57ef",
           "title": "CORS · 서버는 응답했는데 브라우저가 막아요",
@@ -1486,6 +1512,58 @@
             "pilot": "검",
             "driver": "code",
             "label": "spring-rest-validation",
+            "modifications": {
+              "1": {
+                "correct": true
+              }
+            }
+          }
+        },
+        {
+          "key": "websocket-basics",
+          "id": "lsn_f5a3a0cb-9694-4f75-a1ab-a64bbc95da6b",
+          "title": "WebSocket · 한 연결로 주고받기",
+          "objectives": [
+            "WebSocket은 HTTP 요청으로 시작해(101 Switching Protocols) 한 연결로 양쪽이 언제든 글을 보내는 방식이라는 것을 확인하고, 서버가 세션으로 글을 보내요.",
+            "연결 하나가 세션 하나이고, 연결마다 따로 둘 상태는 세션에 둬야 한다는 것을 두 클라이언트로 확인해요.",
+            "열린 연결 명단으로 여러 클라이언트에 방송하고, 닫힌 연결을 명단에서 빼지 않으면 다른 사람의 연결까지 끊기는 것을 보고 고쳐요."
+          ],
+          "authoring_prd": "tools/redesigned_lessons/websocket_basics/approved-prd.json",
+          "continuing_situation": "스프링 부트 앱의 웹소켓 대화방을 고쳐요. 준비된 클라이언트가 입력대로 연결하고 글을 보내고 끊으면, 클라이언트마다 받은 글을 세요.",
+          "revision": "websocket-basics-1",
+          "required": false,
+          "added_on": "2026-12-07",
+          "origin": "이슈 #32 수업 B(#10 분할, 2026-12-06 오너 위임 결정)로 새로 만든 실시간 통신 선택 수업.",
+          "validation": {
+            "pilot": "쏘",
+            "driver": "code",
+            "label": "websocket-basics",
+            "modifications": {
+              "1": {
+                "correct": true
+              }
+            }
+          }
+        },
+        {
+          "key": "stomp-destinations",
+          "id": "lsn_e52f36a1-8e91-445f-bf19-d9e3ad444d4a",
+          "title": "STOMP · 목적지와 구독",
+          "objectives": [
+            "STOMP는 새 전송 방식이 아니라 웹소켓 글 안에 넣는 프레임 약속이고, 브로커가 목적지별 구독자에게 MESSAGE를 나눠 준다는 것을 확인해요.",
+            "/app 목적지는 서버 코드(@MessageMapping)를 거치고 /topic 목적지는 브로커로 바로 간다는 것을 구별하고, 목적지 변수로 방마다 다른 목적지에 보내요.",
+            "클라이언트가 보낸 프레임을 ChannelInterceptor로 명령과 목적지를 보고 막고, 역할은 연결 때 확인한 값으로 판단해요."
+          ],
+          "authoring_prd": "tools/redesigned_lessons/stomp_destinations/approved-prd.json",
+          "continuing_situation": "스프링 부트 앱의 STOMP 설정과 컨트롤러를 고쳐요. 준비된 클라이언트가 입력대로 연결·구독·보냄을 하면, 클라이언트마다 받은 STOMP 프레임을 세요.",
+          "revision": "stomp-destinations-1",
+          "required": false,
+          "added_on": "2026-12-07",
+          "origin": "이슈 #32 수업 C(#10 분할, 2026-12-06 오너 위임 결정)로 새로 만든 실시간 통신 선택 수업.",
+          "validation": {
+            "pilot": "스",
+            "driver": "code",
+            "label": "stomp-destinations",
             "modifications": {
               "1": {
                 "correct": true

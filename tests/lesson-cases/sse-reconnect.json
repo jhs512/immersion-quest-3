@@ -1,0 +1,262 @@
+{
+  "course": "tests/fixtures/player-pilot/흐/course.json",
+  "lesson": "courses/redesigned/sse-reconnect.json",
+  "expected_outputs": [
+    [
+      "거절 · Content-Type text/plain; charset=utf-8",
+      "연결 열림\n  받음 주문\n  받음 결제\n연결 끊김"
+    ],
+    [
+      "연결 열림\n연결 끊김",
+      "연결 열림\n  받음 주문\n  받음 결제\n연결 끊김"
+    ],
+    [
+      "연결 1: 열림\n  받음 #1 주문\n  끊김",
+      "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+    ],
+    [
+      "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음",
+      "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+    ],
+    [
+      "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #1 주문\n  받음 #2 결제\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음",
+      "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+    ],
+    [
+      "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  받음 #3 배송\n  받음 #4 도착\n  끊김\n연결 3: 204 · 더 받을 알림 없음",
+      "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 열림\n  받음 #3 배송\n  받음 #4 도착\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "\"text/event-stream; charset=utf-8\"",
+          "\"application/json; charset=utf-8\""
+        ]
+      ],
+      "reason": "본문이 이벤트 줄이어도 종류가 JSON이면 클라이언트가 이벤트로 읽지 않아요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "\"text/event-stream; charset=utf-8\"",
+          "\"text/html; charset=utf-8\""
+        ]
+      ],
+      "reason": "text/html은 웹 문서라는 뜻이에요. 이벤트 스트림으로 읽지 않아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n",
+          "            out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));\n"
+        ],
+        [
+          "        // 응답을 닫으면 연결이 끊겨요.\n",
+          "        out.write(\"\\n\".getBytes(StandardCharsets.UTF_8));\n        // 응답을 닫으면 연결이 끊겨요.\n"
+        ]
+      ],
+      "reason": "빈 줄을 마지막에 한 번만 쓰면 data 줄들이 모두 한 알림으로 붙어요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "\"data: \" + alert + \"\\n\\n\"",
+          "\"data: \" + alert + \" \\n\""
+        ]
+      ],
+      "reason": "줄 끝에 공백을 붙여도 빈 줄이 아니에요. 알림이 끝나지 않아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n",
+          "                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    continue;\n"
+        ]
+      ],
+      "reason": "204는 다시 연결하지 말라는 뜻이에요. 멈추지 않으면 할 일 없는 연결을 계속 맺어요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n",
+          "                if (attempt == 1) continue;\n                break;\n"
+        ]
+      ],
+      "reason": "한 번만 다시 연결하면 두 번째로 끊긴 뒤의 알림을 못 받아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n",
+          "                request.header(\"Last-Event-ID\", \"0\");\n"
+        ]
+      ],
+      "reason": "0을 보내면 서버가 처음부터 다시 보내서 이미 받은 알림이 또 와요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "request.header(\"Last-Event-ID\", lastId)",
+          "request.header(\"Last-Id\", lastId)"
+        ]
+      ],
+      "reason": "서버가 읽는 헤더 이름은 Last-Event-ID예요. 다른 이름이면 끊긴 동안의 알림이 빠져요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++)",
+          "for (int number = 1; number <= log.size(); number++)"
+        ]
+      ],
+      "reason": "처음부터 다시 보내면 이미 받은 알림이 모두 또 와요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "            log.add(next);\n            send(out, log.size());\n",
+          "            log.add(next);\n            out.write((\"id: \" + (++sent) + \"\\ndata: \" + next + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n            out.flush();\n"
+        ],
+        [
+          "        OutputStream out = exchange.getResponseBody();\n",
+          "        OutputStream out = exchange.getResponseBody();\n        int sent = 0;\n"
+        ]
+      ],
+      "reason": "연결마다 1부터 매긴 번호로는 서버 기록의 어느 알림인지 알 수 없어요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                            if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen - 1) + \"개\");\n",
+          ""
+        ]
+      ],
+      "reason": "중복만 버리면 끊긴 동안 놓친 알림이 있었다는 사실이 사라져요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen - 1) + \"개\");",
+          "if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen) + \"개\");"
+        ]
+      ],
+      "reason": "사이에 빠진 개수는 번호 차이에서 1을 뺀 수예요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                        if (number > seen) {\n",
+          "                        if (number != seen) {\n"
+        ]
+      ],
+      "reason": "작은 번호도 새 알림으로 보면 다시 보낸 옛 알림이 또 보여요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "\"text/event-stream; charset=utf-8\"",
+          "\"text/event-stream\""
+        ]
+      ],
+      "reason": "charset을 빼도 종류는 text/event-stream이에요. SSE 본문은 늘 UTF-8이에요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");",
+          "exchange.getResponseHeaders().add(\"Content-Type\", \"text/event-stream; charset=utf-8\");"
+        ]
+      ],
+      "reason": "add로 붙여도 이 응답의 Content-Type은 하나뿐이라 같아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n",
+          "            out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));\n            out.write(\"\\n\".getBytes(StandardCharsets.UTF_8));\n"
+        ]
+      ],
+      "reason": "빈 줄을 따로 써도 data 줄 뒤에 빈 줄이 오는 것은 같아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "\"\\n\\n\"",
+          "\"\\r\\n\\r\\n\""
+        ]
+      ],
+      "reason": "이벤트 스트림은 줄 끝으로 \\r\\n도 받아요. 빈 줄이 있는 것은 같아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n",
+          "                continue;\n"
+        ]
+      ],
+      "reason": "continue로 다음 시도로 넘어가도 다시 연결하는 것은 같아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n",
+          "                if (lastId != null) {\n                    request.setHeader(\"Last-Event-ID\", lastId);\n                }\n"
+        ]
+      ],
+      "reason": "setHeader로 붙여도 같은 헤더가 하나 가요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n",
+          "            for (int number = 1; number <= log.size(); number++) {\n                if (number > Integer.parseInt(last)) send(out, number);\n            }\n"
+        ]
+      ],
+      "reason": "모두 돌면서 마지막 번호보다 큰 것만 보내도 같아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                        if (number > seen) {\n                            // 번호가 1보다 크게 뛰면 그 사이 알림은 영영 못 받은 거예요.\n                            if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen - 1) + \"개\");\n",
+          "                        if (number > seen) {\n                            // 번호가 1보다 크게 뛰면 그 사이 알림은 영영 못 받은 거예요.\n                            int missed = number - seen - 1;\n                            if (missed > 0) System.out.println(\"  빠짐 \" + missed + \"개\");\n"
+        ]
+      ],
+      "reason": "빠진 개수를 변수에 먼저 담아도 같아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "                        if (number > seen) {\n",
+          "                        if (number <= seen) {\n                            data = null;\n                            continue;\n                        }\n                        {\n"
+        ]
+      ],
+      "reason": "중복이면 먼저 넘어가는 방식으로 써도 같아요."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "course": "tests/fixtures/player-pilot/쏘/course.json",
+  "lesson": "courses/redesigned/websocket-basics.json",
+  "expected_outputs": [
+    [
+      "A 받음 []",
+      "A 받음 [메아리: 안녕, 메아리: 반가워]"
+    ],
+    [
+      "A 받음 [1번째: 하나, 3번째: 셋]\nB 받음 [2번째: 둘]",
+      "A 받음 [1번째: 하나, 2번째: 셋]\nB 받음 [1번째: 둘]"
+    ],
+    [
+      "A 받음 [[3명] 안녕]\nB 받음 []\nC 받음 [[3명] 반가워]",
+      "A 받음 [[3명] 안녕, [3명] 반가워]\nB 받음 [[3명] 안녕, [3명] 반가워]\nC 받음 [[3명] 안녕, [3명] 반가워]"
+    ],
+    [
+      "A 받음 [[2명] 안녕] · 서버가 닫음 1011\nB 받음 []\nC 받음 []",
+      "A 받음 [[1명] 안녕, [2명] 또]\nB 받음 []\nC 받음 [[2명] 또]"
+    ],
+    [
+      "A 받음 [입장 · 1명, [2명] 안녕, 퇴장 · 2명, [2명] 혼자] · 서버가 닫음 1011\nB 받음 [입장 · 2명, [2명] 안녕]",
+      "A 받음 [입장 · 1명, 입장 · 2명, [2명] 안녕, 퇴장 · 2명, [2명] 혼자] · 서버가 닫음 1011\nB 받음 [입장 · 2명, [2명] 안녕]",
+      "A 받음 [입장 · 1명, 입장 · 2명, [2명] 안녕, 퇴장 · 1명, [1명] 혼자]\nB 받음 [입장 · 2명, [2명] 안녕]"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "new TextMessage(\"메아리: \" + text)",
+          "new TextMessage(\"메아리: \" + message)"
+        ]
+      ],
+      "reason": "message는 TextMessage 객체예요. 글자로 붙이면 본문이 아니라 객체 설명이 가요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "        session.sendMessage(new TextMessage(\"메아리: \" + text));\n",
+          "        if (first == null) first = session;\n        first.sendMessage(new TextMessage(\"메아리: \" + text));\n"
+        ],
+        [
+          "class ChatHandler extends TextWebSocketHandler {\n",
+          "class ChatHandler extends TextWebSocketHandler {\n    private WebSocketSession first;\n\n"
+        ]
+      ],
+      "reason": "처음 연결한 세션을 기억해 보내면 다른 클라이언트의 메아리가 엉뚱한 사람에게 가요. 연결마다 세션이 따로 있어요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        int count = (int) session.getAttributes().getOrDefault(\"count\", 0) + 1;\n        session.getAttributes().put(\"count\", count);\n",
+          "        int count = 0;\n        count++;\n"
+        ]
+      ],
+      "reason": "지역 변수는 글이 올 때마다 새로 만들어져서 늘 1번째예요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "session.getAttributes().getOrDefault(\"count\", 0)",
+          "session.getAttributes().getOrDefault(\"count\", 1)"
+        ]
+      ],
+      "reason": "처음 값을 1로 두면 첫 글이 2번째가 돼요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "for (WebSocketSession each : sessions) each.sendMessage(chat);",
+          "for (WebSocketSession each : sessions) session.sendMessage(chat);"
+        ]
+      ],
+      "reason": "반복문 안에서 보낸 사람 세션에 보내면 보낸 사람만 여러 번 받아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    public void afterConnectionEstablished(WebSocketSession session) {\n        sessions.add(session);\n    }\n",
+          "    public void afterConnectionEstablished(WebSocketSession session) {\n    }\n"
+        ],
+        [
+          "        // 글 앞에 지금 대화방 인원을 붙여요.\n",
+          "        sessions.add(session);\n        // 글 앞에 지금 대화방 인원을 붙여요.\n"
+        ]
+      ],
+      "reason": "글을 보낼 때 명단에 넣으면 아직 말하지 않은 사람은 방송을 못 받아요. 명단에는 연결이 열릴 때 넣어요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "for (WebSocketSession each : sessions) each.sendMessage(chat);",
+          "for (WebSocketSession each : sessions) if (each.isOpen()) each.sendMessage(chat);"
+        ],
+        [
+          "        sessions.remove(session);\n",
+          ""
+        ]
+      ],
+      "reason": "닫힌 세션을 건너뛰기만 하면 명단에 남아 인원이 틀려요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "for (WebSocketSession each : sessions) each.sendMessage(chat);",
+          "for (WebSocketSession each : sessions) {\n            try {\n                each.sendMessage(chat);\n            } catch (Exception ignored) {\n            }\n        }"
+        ],
+        [
+          "        sessions.remove(session);\n",
+          ""
+        ]
+      ],
+      "reason": "예외를 무시해도 닫힌 세션이 명단에 남아 인원이 틀려요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        // 들어온 사람만이 아니라 대화방 모두에게 알려요.\n        broadcast(\"입장 · \" + sessions.size() + \"명\");\n",
+          "        session.sendMessage(new TextMessage(\"입장 · \" + sessions.size() + \"명\"));\n"
+        ]
+      ],
+      "reason": "들어온 사람에게만 알리면 기존 사람은 누가 들어왔는지 몰라요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        sessions.remove(session);\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n",
+          "        for (WebSocketSession each : sessions) if (each.isOpen()) each.sendMessage(new TextMessage(\"퇴장 · \" + sessions.size() + \"명\"));\n        sessions.remove(session);\n"
+        ]
+      ],
+      "reason": "닫힌 연결을 건너뛰어도 아직 명단에 있어서 인원이 나간 사람까지 세요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        sessions.remove(session);\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n",
+          "        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n        sessions.remove(session);\n"
+        ]
+      ],
+      "reason": "먼저 방송하면 닫힌 연결로 보내다 실패해 명단에서 빼지 못해요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "        session.sendMessage(new TextMessage(\"메아리: \" + text));\n",
+          "        TextMessage reply = new TextMessage(\"메아리: \" + message.getPayload());\n        session.sendMessage(reply);\n"
+        ]
+      ],
+      "reason": "답을 변수에 먼저 담고 본문을 다시 꺼내 써도 같은 세션으로 같은 글이 가요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        int count = (int) session.getAttributes().getOrDefault(\"count\", 0) + 1;\n        session.getAttributes().put(\"count\", count);\n",
+          "        int count = (int) session.getAttributes().merge(\"count\", 1, (a, b) -> (int) a + (int) b);\n"
+        ]
+      ],
+      "reason": "merge로 한 번에 더해도 세션마다 따로 세는 것은 같아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "class ChatHandler extends TextWebSocketHandler {\n",
+          "class ChatHandler extends TextWebSocketHandler {\n    // 세션 번호마다 글 수를 둬요.\n    private final java.util.Map<String, Integer> counts = new java.util.concurrent.ConcurrentHashMap<>();\n\n"
+        ],
+        [
+          "        int count = (int) session.getAttributes().getOrDefault(\"count\", 0) + 1;\n        session.getAttributes().put(\"count\", count);\n",
+          "        int count = counts.merge(session.getId(), 1, Integer::sum);\n"
+        ]
+      ],
+      "reason": "세션 번호(getId)를 열쇠로 하는 맵에 두어도 연결마다 따로 세요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        for (WebSocketSession each : sessions) each.sendMessage(chat);\n",
+          "        for (WebSocketSession each : sessions) {\n            each.sendMessage(chat);\n        }\n"
+        ]
+      ],
+      "reason": "중괄호를 둘러도 같은 반복문이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "        sessions.remove(session);\n",
+          "        sessions.removeIf(each -> each.getId().equals(session.getId()));\n"
+        ]
+      ],
+      "reason": "세션 번호가 같은 것을 지워도 닫힌 연결이 명단에서 빠져요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        sessions.remove(session);\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n",
+          "        if (sessions.remove(session)) {\n            broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n        }\n"
+        ]
+      ],
+      "reason": "명단에서 뺀 경우에만 알려도 같아요."
+    }
+  ]
+}

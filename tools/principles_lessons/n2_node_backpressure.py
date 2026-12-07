@@ -308,7 +308,7 @@ S6_SOLUTION = S6_START.replace(*FIX6A).replace(*FIX6B).replace(*FIX6C)
 
 
 LESSON = dict(
-    key='node-backpressure', folder='node_backpressure', pilot='압', revision=1,
+    key='node-backpressure', folder='node_backpressure', pilot='압', revision=2,
     category='network', category_title='네트워크', track=None,
     category_evidence='받는 쪽이 느릴 때 보내는 쪽이 멈추는 역압(TCP 흐름 제어와 같은 원리)과 서버의 동시 처리·대기열 상한을 다루는 서버 실행 심화 수업이에요.',
     track_evidence='트랙 없음: 새 수업의 트랙(필수·고급)은 사용자 승인 없이 정하지 않아요.',
@@ -407,6 +407,9 @@ LESSON = dict(
                                         ([("  const ok = out.write('x'.repeat(size));\n", "  out.write('x'.repeat(size));\n  const ok = out.writable;\n")],
                                          'writable은 아직 쓸 수 있는 스트림인지(닫히지 않았는지)라서 늘 true예요. 쌓인 양을 알려 주지 않아요.')]),
                           step(slug='await-drain', title='false를 받으면 drain까지 기다리세요',
+                               # 준비 코드는 Writable 버퍼에 조각 100개를 쌓아서, 매 단계 스트림 내부 객체 수백 개를 읽느라
+                               # 코드 흐름 기록이 20초 제한을 넘어요(38초). 그릴 수 없는 흐름은 보여 주지 않아요(레벨링 원칙 10).
+                               code_flow=False,
                                objectives=['false를 무시하면 쌓인 양이 보낸 바이트 전체가 된다는 것을 보고, drain까지 기다려 쌓이는 양을 highWaterMark 근처로 묶어요.'],
                                start=START_NEW,
                                intro=['입력은 보낼 조각 수와 조각 크기예요. 앞 스텝과 같은 느린 받는 쪽에 보내요.',

@@ -64,7 +64,10 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            # container resource limits and shared image layers after docker-compose-db.
            'w4_proxy_operations', 'd4_resource_limits',
            # 2026-12-07 issue #33: Node event loop and backpressure, appended after java-react (javascript runtime).
-           'n1_node_event_loop', 'n2_node_backpressure']
+           'n1_node_event_loop', 'n2_node_backpressure',
+           # 2026-12-07 issue #32 (realtime): SSE reconnect after http-reuse-cache (java),
+           # WebSocket and STOMP after spring-rest-validation (spring-websocket set).
+           'v1_sse_reconnect', 'v2_websocket_chat', 'v3_stomp_destinations']
 NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-patterns',
              'docker-image-container', 'docker-network-ports', 'sql-first',
              'sql-tables-constraints', 'sql-join-group', 'sql-index-plan',
@@ -74,7 +77,8 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
 # principles-runtime CI validates them with the same real engines.
 LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'http-reuse-cache', 'spring-boot-first', 'spring-rest-validation', 'sql-engine-differences', 'sql-version-retry',
                'web-proxy-operations', 'docker-resource-limits', 'rest-crud-persistence', 'rest-api-test', 'jpa-entity-lifecycle', 'jpa-query-cost', 'spring-transaction-boundary',
-               'node-event-loop', 'node-backpressure', 'spring-security-authn', 'spring-security-authz', 'spring-security-browser']
+               'node-event-loop', 'node-backpressure',
+               'sse-reconnect', 'websocket-basics', 'stomp-destinations', 'spring-security-authn', 'spring-security-authz', 'spring-security-browser']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']
@@ -225,6 +229,8 @@ def task_of(step, sid):
     for field in ('entry_file', 'files', 'expected_files', 'variations', 'libraries', 'docker_images', 'web_checks', 'web_api'):
         if step.get(field):
             task[field] = step[field]
+    if step.get('code_flow') is False:
+        task['code_flow'] = False
     if step.get('git_terminal'):
         import copy
         task['git_terminal'] = copy.deepcopy(step['git_terminal'])
