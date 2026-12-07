@@ -226,6 +226,8 @@ def task_of(step, sid):
     for field in ('entry_file', 'files', 'expected_files', 'variations', 'libraries', 'docker_images', 'web_checks', 'web_api'):
         if step.get(field):
             task[field] = step[field]
+    if step.get('code_flow') is False:
+        task['code_flow'] = False
     if step.get('git_terminal'):
         import copy
         task['git_terminal'] = copy.deepcopy(step['git_terminal'])
