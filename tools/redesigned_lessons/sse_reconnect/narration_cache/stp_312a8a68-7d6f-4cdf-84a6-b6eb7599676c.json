@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "314b33d14bf0d71c1b0b07b53a5c33b19263510cb78919228b4d88ccced26e4f",
+  "entry": [
+    {
+      "action": "say",
+      "text": "이번엔 응답 종류는 맞는데, 받은 알림이 없다고 해요.",
+      "target": "text:입력 주문 결제로 실행하면 연결은 열리는데 받은 알림이 없어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "action": "say",
+      "text": "연결 열림, 연결 끊김뿐이에요. 사이에 받음이 하나도 없죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "서버는 data 줄만 쓰고 줄바꿈은 한 번이에요. 빈 줄이 없어요.",
+      "target": "code:out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));"
+    },
+    {
+      "action": "say",
+      "text": "클라이언트는 빈 줄을 만나야 알림을 내보내요. 끝까지 못 만나서 다 버렸어요.",
+      "target": "code:} else if (line.isEmpty() && data != null) {"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: 알림 하나를 써요.\n            out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));\n",
+      "after": "            // 알림 하나 = data 줄 하나 + 빈 줄 하나예요.\n            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n",
+      "say": "알림마다 줄바꿈을 두 번 써서 빈 줄을 만들어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        67,
+        67
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 주문, 결제를 하나씩 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 마지막에 빈 줄 하나만 쓰기 쉬워요. 그러면 두 알림이 한 알림으로 붙어요.",
+      "target": "code:out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

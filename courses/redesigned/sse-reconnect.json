@@ -1,0 +1,611 @@
+{
+  "schema_version": 2,
+  "id": "lsn_b6909a58-fd18-4a9c-ad80-86ecaa715a23",
+  "revision": "sse-reconnect-1",
+  "title": "SSE · 서버가 먼저 보내는 한 줄",
+  "description": "한 프로그램 안의 알림 서버와 알림 받는 클라이언트를 고쳐요. 끊김과 재연결이 입력의 순서대로 일어나고, 받은 알림의 번호로 빠짐과 중복을 세요.",
+  "objectives": [
+    "SSE는 응답 하나를 열어 둔 채 서버가 text/event-stream 형식으로 이벤트를 계속 쓰는 HTTP라는 것을 확인하고, 이벤트가 빈 줄에서 끝난다는 것을 출력으로 봐요.",
+    "연결이 끊기면 클라이언트가 다시 연결하고, 204가 오면 멈추는 흐름을 만들어요.",
+    "끊긴 동안 생긴 알림을 Last-Event-ID와 이벤트 번호로 다시 받아요. 번호 순서로 빠짐과 중복을 판정해요."
+  ],
+  "sources": [
+    "https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream",
+    "https://html.spec.whatwg.org/multipage/server-sent-events.html#sse-processing-model",
+    "https://docs.oracle.com/en/java/javase/25/docs/api/java.net.http/java/net/http/HttpResponse.BodyHandlers.html#ofLines()",
+    "https://docs.oracle.com/en/java/javase/25/docs/api/jdk.httpserver/com/sun/net/httpserver/HttpExchange.html#sendResponseHeaders(int,long)"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_b17d3df9-e690-491e-ae90-b478407d6309",
+      "title": "응답 하나로 계속 받아요",
+      "objectives": [
+        "SSE는 끝나지 않은 HTTP 응답에 서버가 이벤트를 이어 쓰는 방식이라는 것을 확인하고, 응답 종류와 이벤트의 끝을 구별해요."
+      ],
+      "units": [
+        {
+          "id": "unt_247c368a-97a3-4a12-a550-6eed1c80613e",
+          "title": "text/event-stream과 빈 줄",
+          "objectives": [
+            "Content-Type이 text/event-stream이어야 클라이언트가 응답을 이벤트로 읽는다는 것을 확인해요.",
+            "data 줄은 빈 줄을 만나야 알림 하나가 된다는 것을 확인해요."
+          ],
+          "premise": "한 자바 프로그램이 루프백의 빈 포트에 알림 서버를 띄워요. 같은 프로그램의 클라이언트가 GET /events를 보내고, 서버는 응답을 바로 끝내지 않고 입력의 알림을 차례로 써요. 클라이언트는 브라우저의 EventSource처럼 본문을 줄 단위로 읽어요.",
+          "steps": [
+            {
+              "id": "stp_4d1e7b7c-cb7f-48fb-b50f-2f3287ad2f80",
+              "objectives": [
+                "SSE 응답의 Content-Type은 text/event-stream이어야 하고, 아니면 클라이언트가 이벤트로 읽지 않는다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_312a8a68-7d6f-4cdf-84a6-b6eb7599676c",
+              "objectives": [
+                "SSE 이벤트는 빈 줄에서 끝나고, 빈 줄 없이 끝난 data는 버려진다는 것을 확인해요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_05586d87-ea72-4abd-b3a9-6e46d7b84b43",
+      "title": "끊겨도 이어 받아요",
+      "objectives": [
+        "연결이 끊기면 다시 연결하고, 끊긴 동안 생긴 알림을 이벤트 번호와 Last-Event-ID로 다시 받아요. 번호 순서로 빠짐과 중복을 판정해요."
+      ],
+      "units": [
+        {
+          "id": "unt_23dc2898-7074-48e1-bebe-41b07f194075",
+          "title": "다시 연결하고 놓친 알림 받기",
+          "objectives": [
+            "연결이 끊기면 클라이언트가 다시 연결하고, 서버가 204로 답하면 멈춘다는 것을 확인해요.",
+            "다시 연결할 때 마지막으로 받은 번호를 Last-Event-ID로 보내고, 서버가 그 뒤부터 다시 보내야 빠짐도 중복도 없다는 것을 번호로 확인해요."
+          ],
+          "premise": "서버는 알림마다 번호(id)를 붙이고 만든 알림을 기록해 둬요. 입력은 시간 순서로 일어나는 일이에요. `끊김`이면 연결이 끊기고, `재연결` 앞의 알림은 연결이 없는 동안 생겨 기록만 돼요. 더 보낼 일이 없으면 서버는 204로 답해요.",
+          "steps": [
+            {
+              "id": "stp_8128892e-2d3e-4f6e-ba3f-5ebc77c0e4a1",
+              "objectives": [
+                "SSE 클라이언트는 연결이 끊기면 다시 연결하고, 서버의 204를 받으면 멈춘다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_3c425f14-224b-42f1-aacf-619f1325eb5d",
+              "objectives": [
+                "다시 연결할 때 마지막으로 받은 번호를 Last-Event-ID 헤더로 보내야 끊긴 동안 생긴 알림을 받는다는 것을 번호 순서로 확인해요."
+              ]
+            },
+            {
+              "id": "stp_8cb3a8fb-bdcc-468b-9a64-4f0f63db26fd",
+              "objectives": [
+                "Last-Event-ID는 「마지막으로 받은 번호」라서 서버가 그다음 번호부터 다시 보내야 한다는 것을 중복으로 확인해요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_252c6d49-168f-4225-825c-bea32f95a88f",
+          "title": "번호로 빠짐과 중복 가리기",
+          "objectives": [
+            "서버가 정확히 다시 보내 주지 못해도, 클라이언트가 번호 순서만으로 중복을 버리고 빠진 개수를 알아낼 수 있다는 것을 확인해요."
+          ],
+          "premise": "이번 서버는 기억이 작아서 Last-Event-ID 값과 상관없이 최근 알림 2개만 다시 보내요. 그래서 이미 받은 알림이 또 오기도 하고, 오래 끊기면 다시 보내 줄 알림이 기록에서 밀려나기도 해요.",
+          "steps": [
+            {
+              "id": "stp_533dcef1-43ed-46d8-a7ed-8621266894b2",
+              "objectives": [
+                "클라이언트가 이벤트 번호를 본 것과 비교해, 같거나 작은 번호는 중복으로 버리고 1보다 크게 뛴 번호는 빠짐으로 판정해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_4d1e7b7c-cb7f-48fb-b50f-2f3287ad2f80",
+      "title": "클라이언트가 거절한 응답의 종류를 고치세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력은 서버가 보낼 알림 이름이에요. 입력 `주문 결제`로 실행하면 클라이언트가 응답을 거절해요.\n\n서버는 응답 하나를 열어 두고 알림을 `data: 이름` 줄로 이어 써요. 다 쓰면 응답을 닫아요.\n\n**알아두세요**\n\nSSE(Server-Sent Events)는 새 프로토콜이 아니라 끝나지 않은 HTTP 응답이에요. 응답 헤더 `Content-Type: text/event-stream`이 「이 본문은 이벤트 줄이에요」라는 표시예요. 브라우저의 EventSource는 이 종류가 아니면 연결에 실패해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 클라이언트가 출력한 Content-Type을 보세요.\n2. `고칠 곳` 아래 줄의 Content-Type 값을 `text/event-stream; charset=utf-8`로 바꾸세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력에 적힌 알림 이름이에요. 서버가 이 순서대로 보내요.\n    static String[] alerts;\n\n    // 서버: GET /events 요청 하나에 응답을 열어 두고, 알림을 차례로 써요.\n    static void events(HttpExchange exchange) throws IOException {\n        // 고칠 곳: 응답의 종류(Content-Type)를 알려요.\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/plain; charset=utf-8\");\n        // 길이 0은 「길이를 미리 정하지 않고 계속 써요」라는 뜻이에요.\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        for (String alert : alerts) {\n            // 알림 하나 = data 줄 하나 + 빈 줄 하나예요.\n            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n            // 쓴 것을 바로 내보내요. 실제 서버는 알림이 생길 때마다 이렇게 써요.\n            out.flush();\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        alerts = new Scanner(System.in).nextLine().trim().split(\" \");\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 클라이언트: 브라우저의 EventSource처럼 응답 본문을 줄 단위로 읽어요.\n            HttpResponse<Stream<String>> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofLines());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"없음\");\n            // EventSource는 text/event-stream이 아닌 응답을 이벤트로 읽지 않아요.\n            if (!type.startsWith(\"text/event-stream\")) {\n                System.out.println(\"거절 · Content-Type \" + type);\n                return;\n            }\n            System.out.println(\"연결 열림\");\n            String data = null;\n            for (String line : (Iterable<String>) response.body()::iterator) {\n                if (line.startsWith(\"data:\")) {\n                    // data 줄이 여러 개면 한 알림으로 이어 붙여요.\n                    data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                } else if (line.isEmpty() && data != null) {\n                    // 빈 줄을 만나면 모아 둔 알림 하나가 완성돼요.\n                    System.out.println(\"  받음 \" + data);\n                    data = null;\n                }\n            }\n            // 본문이 끝났는데 빈 줄을 못 만난 data는 알림이 되지 못하고 버려져요.\n            System.out.println(\"연결 끊김\");\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력에 적힌 알림 이름이에요. 서버가 이 순서대로 보내요.\n    static String[] alerts;\n\n    // 서버: GET /events 요청 하나에 응답을 열어 두고, 알림을 차례로 써요.\n    static void events(HttpExchange exchange) throws IOException {\n        // SSE 응답이라고 알려요. 클라이언트는 이 종류일 때만 이벤트로 읽어요.\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        // 길이 0은 「길이를 미리 정하지 않고 계속 써요」라는 뜻이에요.\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        for (String alert : alerts) {\n            // 알림 하나 = data 줄 하나 + 빈 줄 하나예요.\n            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n            // 쓴 것을 바로 내보내요. 실제 서버는 알림이 생길 때마다 이렇게 써요.\n            out.flush();\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        alerts = new Scanner(System.in).nextLine().trim().split(\" \");\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 클라이언트: 브라우저의 EventSource처럼 응답 본문을 줄 단위로 읽어요.\n            HttpResponse<Stream<String>> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofLines());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"없음\");\n            // EventSource는 text/event-stream이 아닌 응답을 이벤트로 읽지 않아요.\n            if (!type.startsWith(\"text/event-stream\")) {\n                System.out.println(\"거절 · Content-Type \" + type);\n                return;\n            }\n            System.out.println(\"연결 열림\");\n            String data = null;\n            for (String line : (Iterable<String>) response.body()::iterator) {\n                if (line.startsWith(\"data:\")) {\n                    // data 줄이 여러 개면 한 알림으로 이어 붙여요.\n                    data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                } else if (line.isEmpty() && data != null) {\n                    // 빈 줄을 만나면 모아 둔 알림 하나가 완성돼요.\n                    System.out.println(\"  받음 \" + data);\n                    data = null;\n                }\n            }\n            // 본문이 끝났는데 빈 줄을 못 만난 data는 알림이 되지 못하고 버려져요.\n            System.out.println(\"연결 끊김\");\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "주문 결제",
+          "expected": "연결 열림\n  받음 주문\n  받음 결제\n연결 끊김"
+        },
+        {
+          "input": "배송",
+          "expected": "연결 열림\n  받음 배송\n연결 끊김"
+        },
+        {
+          "input": "주문 결제 배송 도착",
+          "expected": "연결 열림\n  받음 주문\n  받음 결제\n  받음 배송\n  받음 도착\n연결 끊김"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 서버가 먼저 알림을 보내는 SSE와, 끊긴 뒤 이어 받는 법을 배워요."
+        },
+        {
+          "action": "say",
+          "text": "응답 하나를 열어 둔 채 알림이 오는 모습을 출력으로 봐요."
+        },
+        {
+          "action": "say",
+          "text": "클라이언트가 거절한 응답의 종류를 고치는 문제예요.",
+          "target": "text:클라이언트가 거절한 응답의 종류를 고치세요#1"
+        },
+        {
+          "action": "say",
+          "text": "서버가 주문과 결제 두 알림을 보내는 코드예요.",
+          "target": "text:입력 주문 결제로 실행하면 클라이언트가 응답을 거절해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            67,
+            67
+          ]
+        },
+        {
+          "action": "say",
+          "text": "거절이 나왔어요. Content-Type이 text/plain이래요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서버는 알림을 썼지만, 클라이언트는 응답 종류부터 확인하고 멈췄어요.",
+          "target": "code:if (!type.startsWith(\"text/event-stream\")) {"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 응답의 종류(Content-Type)를 알려요.\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/plain; charset=utf-8\");\n",
+          "after": "        // SSE 응답이라고 알려요. 클라이언트는 이 종류일 때만 이벤트로 읽어요.\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n",
+          "say": "응답 종류를 text/event-stream으로 바꿔요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            67,
+            67
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이번엔 연결 열림 뒤에 주문, 결제를 받았어요. 마지막에 연결 끊김이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "요청은 한 번인데 알림 둘이 같은 응답으로 왔어요. 이게 SSE예요.",
+          "target": "text:SSE(Server-Sent Events)는 새 프로토콜이 아니라 끝나지 않은 HTTP 응답이에요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 본문이 같으니 종류는 상관없다고 넘기기 쉬워요. text/event-stream만 이벤트로 읽어요.",
+          "target": "code:exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_312a8a68-7d6f-4cdf-84a6-b6eb7599676c",
+      "title": "알림이 하나도 안 보이는 서버를 고치세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n응답 종류는 고쳐 둔 서버예요. 입력 `주문 결제`로 실행하면 연결은 열리는데 받은 알림이 없어요.\n\n서버는 알림마다 `data: 이름` 한 줄만 쓰고 있어요.\n\n**알아두세요**\n\n이벤트 스트림에서 이벤트 하나는 `data:` 줄들과 그 뒤의 빈 줄 하나예요. 클라이언트는 data 줄을 모아 두었다가 빈 줄을 만나야 알림을 내보내요. 줄 끝은 `\\n`, 빈 줄은 `\\n`이 두 번 이어진 자리예요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. `연결 열림`과 `연결 끊김` 사이에 받은 알림이 있는지 보세요.\n2. `고칠 곳` 아래 줄이 알림마다 빈 줄까지 쓰도록 바꾸세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력에 적힌 알림 이름이에요. 서버가 이 순서대로 보내요.\n    static String[] alerts;\n\n    // 서버: GET /events 요청 하나에 응답을 열어 두고, 알림을 차례로 써요.\n    static void events(HttpExchange exchange) throws IOException {\n        // SSE 응답이라고 알려요. 클라이언트는 이 종류일 때만 이벤트로 읽어요.\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        // 길이 0은 「길이를 미리 정하지 않고 계속 써요」라는 뜻이에요.\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        for (String alert : alerts) {\n            // 고칠 곳: 알림 하나를 써요.\n            out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));\n            // 쓴 것을 바로 내보내요. 실제 서버는 알림이 생길 때마다 이렇게 써요.\n            out.flush();\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        alerts = new Scanner(System.in).nextLine().trim().split(\" \");\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 클라이언트: 브라우저의 EventSource처럼 응답 본문을 줄 단위로 읽어요.\n            HttpResponse<Stream<String>> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofLines());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"없음\");\n            // EventSource는 text/event-stream이 아닌 응답을 이벤트로 읽지 않아요.\n            if (!type.startsWith(\"text/event-stream\")) {\n                System.out.println(\"거절 · Content-Type \" + type);\n                return;\n            }\n            System.out.println(\"연결 열림\");\n            String data = null;\n            for (String line : (Iterable<String>) response.body()::iterator) {\n                if (line.startsWith(\"data:\")) {\n                    // data 줄이 여러 개면 한 알림으로 이어 붙여요.\n                    data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                } else if (line.isEmpty() && data != null) {\n                    // 빈 줄을 만나면 모아 둔 알림 하나가 완성돼요.\n                    System.out.println(\"  받음 \" + data);\n                    data = null;\n                }\n            }\n            // 본문이 끝났는데 빈 줄을 못 만난 data는 알림이 되지 못하고 버려져요.\n            System.out.println(\"연결 끊김\");\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력에 적힌 알림 이름이에요. 서버가 이 순서대로 보내요.\n    static String[] alerts;\n\n    // 서버: GET /events 요청 하나에 응답을 열어 두고, 알림을 차례로 써요.\n    static void events(HttpExchange exchange) throws IOException {\n        // SSE 응답이라고 알려요. 클라이언트는 이 종류일 때만 이벤트로 읽어요.\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        // 길이 0은 「길이를 미리 정하지 않고 계속 써요」라는 뜻이에요.\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        for (String alert : alerts) {\n            // 알림 하나 = data 줄 하나 + 빈 줄 하나예요.\n            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n            // 쓴 것을 바로 내보내요. 실제 서버는 알림이 생길 때마다 이렇게 써요.\n            out.flush();\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        alerts = new Scanner(System.in).nextLine().trim().split(\" \");\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 클라이언트: 브라우저의 EventSource처럼 응답 본문을 줄 단위로 읽어요.\n            HttpResponse<Stream<String>> response = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofLines());\n            String type = response.headers().firstValue(\"Content-Type\").orElse(\"없음\");\n            // EventSource는 text/event-stream이 아닌 응답을 이벤트로 읽지 않아요.\n            if (!type.startsWith(\"text/event-stream\")) {\n                System.out.println(\"거절 · Content-Type \" + type);\n                return;\n            }\n            System.out.println(\"연결 열림\");\n            String data = null;\n            for (String line : (Iterable<String>) response.body()::iterator) {\n                if (line.startsWith(\"data:\")) {\n                    // data 줄이 여러 개면 한 알림으로 이어 붙여요.\n                    data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                } else if (line.isEmpty() && data != null) {\n                    // 빈 줄을 만나면 모아 둔 알림 하나가 완성돼요.\n                    System.out.println(\"  받음 \" + data);\n                    data = null;\n                }\n            }\n            // 본문이 끝났는데 빈 줄을 못 만난 data는 알림이 되지 못하고 버려져요.\n            System.out.println(\"연결 끊김\");\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "주문 결제",
+          "expected": "연결 열림\n  받음 주문\n  받음 결제\n연결 끊김"
+        },
+        {
+          "input": "배송",
+          "expected": "연결 열림\n  받음 배송\n연결 끊김"
+        },
+        {
+          "input": "주문 결제 배송",
+          "expected": "연결 열림\n  받음 주문\n  받음 결제\n  받음 배송\n연결 끊김"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "알림이 하나도 안 보이는 서버를 고치는 문제예요.",
+          "target": "text:알림이 하나도 안 보이는 서버를 고치세요#1"
+        },
+        {
+          "action": "say",
+          "text": "이번엔 응답 종류는 맞는데, 받은 알림이 없다고 해요.",
+          "target": "text:입력 주문 결제로 실행하면 연결은 열리는데 받은 알림이 없어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            67,
+            67
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 열림, 연결 끊김뿐이에요. 사이에 받음이 하나도 없죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "서버는 data 줄만 쓰고 줄바꿈은 한 번이에요. 빈 줄이 없어요.",
+          "target": "code:out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));"
+        },
+        {
+          "action": "say",
+          "text": "클라이언트는 빈 줄을 만나야 알림을 내보내요. 끝까지 못 만나서 다 버렸어요.",
+          "target": "code:} else if (line.isEmpty() && data != null) {"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: 알림 하나를 써요.\n            out.write((\"data: \" + alert + \"\\n\").getBytes(StandardCharsets.UTF_8));\n",
+          "after": "            // 알림 하나 = data 줄 하나 + 빈 줄 하나예요.\n            out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n",
+          "say": "알림마다 줄바꿈을 두 번 써서 빈 줄을 만들어요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            67,
+            67
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 주문, 결제를 하나씩 받았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 마지막에 빈 줄 하나만 쓰기 쉬워요. 그러면 두 알림이 한 알림으로 붙어요.",
+          "target": "code:out.write((\"data: \" + alert + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_8128892e-2d3e-4f6e-ba3f-5ebc77c0e4a1",
+      "title": "끊기면 멈추는 클라이언트가 다시 연결하게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 `주문 끊김 재연결 배송`은 주문을 받고 연결이 끊긴 뒤, 다시 연결해 배송을 받는 순서예요.\n\n지금 클라이언트는 첫 연결이 끊기면 멈춰서 배송을 못 받아요.\n\n**알아두세요**\n\n브라우저의 EventSource는 연결이 끊기면 스스로 다시 연결해요. 서버가 「그만」이라고 하려면 204 No Content로 답해요. 이 클라이언트는 같은 규칙을 따르고, 안전하게 5번까지만 시도해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 연결이 몇 번 열리는지 보세요.\n2. `고칠 곳` 아래의 `break;` 줄을 지워 끊긴 뒤에도 반복문이 계속 돌게 하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 클라이언트가 마지막으로 받은 번호 뒤의 알림부터 다시 보내요.\n            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요.\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        System.out.println(\"  받음 #\" + lastId + \" \" + data);\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 고칠 곳: 연결이 끊기면 여기서 멈춰요.\n                break;\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 클라이언트가 마지막으로 받은 번호 뒤의 알림부터 다시 보내요.\n            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요.\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        System.out.println(\"  받음 #\" + lastId + \" \" + data);\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "주문 끊김 재연결 배송",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 결제",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 끊김 재연결 결제 끊김 재연결 배송",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  끊김\n연결 3: 열림\n  받음 #3 배송\n  끊김\n연결 4: 204 · 더 받을 알림 없음"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "끊기면 멈추는 클라이언트가 다시 연결하게 하는 문제예요.",
+          "target": "text:끊기면 멈추는 클라이언트가 다시 연결하게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "주문을 받고 끊긴 뒤, 다시 붙어 배송을 받는 순서예요.",
+          "target": "text:입력 주문 끊김 재연결 배송은 주문을 받고 연결이 끊긴 뒤, 다시 연결해 배송을 받는 순서예요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            103,
+            103
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 1에서 1번 주문을 받고 끊겼어요. 그리고 끝이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "끊김을 출력한 바로 뒤에 break가 있어서 반복문을 빠져나가요.",
+          "target": "code:System.out.println(\"  끊김\");"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 연결이 끊기면 여기서 멈춰요.\n                break;\n",
+          "after": "                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n",
+          "say": "break를 지워 끊긴 뒤에도 반복문이 돌게 해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            103,
+            103
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 2가 열려 2번 배송을 받았어요. 연결 3에서는 204가 와서 멈췄고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "204는 서버가 더 보낼 게 없다는 신호예요. 그래서 다섯 번을 다 채우지 않았어요.",
+          "target": "code:if (response.statusCode() == 204) {"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 204도 끊김처럼 다시 연결하게 하기 쉬워요. 그러면 할 일 없는 연결을 계속 맺어요.",
+          "target": "code:System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_3c425f14-224b-42f1-aacf-619f1325eb5d",
+      "title": "끊긴 동안 생긴 알림도 받게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n다시 연결하는 클라이언트예요. 입력 `주문 끊김 결제 재연결 배송`은 끊긴 동안 결제가 생기는 순서예요.\n\n서버는 요청에 Last-Event-ID가 있으면 그 번호 뒤의 알림을 다시 보내게 만들어져 있어요.\n\n**알아두세요**\n\n`Last-Event-ID`는 「제가 마지막으로 받은 이벤트 번호예요」라는 요청 헤더예요. EventSource는 id 줄로 받은 번호를 기억했다가 다시 연결할 때 이 헤더에 담아 보내요. 헤더는 `request.header(이름, 값)`으로 붙여요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 받은 알림 번호 중 빠진 번호가 있는지 보세요.\n2. `고칠 곳` 아래에, 받은 적이 있으면(`lastId`가 null이 아니면) `Last-Event-ID` 헤더에 `lastId`를 담는 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 클라이언트가 마지막으로 받은 번호 뒤의 알림부터 다시 보내요.\n            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요.\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        System.out.println(\"  받음 #\" + lastId + \" \" + data);\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 클라이언트가 마지막으로 받은 번호 뒤의 알림부터 다시 보내요.\n            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        System.out.println(\"  받음 #\" + lastId + \" \" + data);\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "주문 끊김 결제 재연결 배송",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 결제 끊김 배송 도착 재연결 완료",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 열림\n  받음 #3 배송\n  받음 #4 도착\n  받음 #5 완료\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 끊김 재연결 결제",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "끊긴 동안 생긴 알림도 받게 하는 문제예요.",
+          "target": "text:끊긴 동안 생긴 알림도 받게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "이번엔 끊긴 동안 결제 알림이 생겨요.",
+          "target": "text:입력 주문 끊김 결제 재연결 배송은 끊긴 동안 결제가 생기는 순서예요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            103,
+            103
+          ]
+        },
+        {
+          "action": "say",
+          "text": "1번 주문 다음에 바로 3번 배송이에요. 2번이 빠졌죠?",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "번호가 1에서 3으로 뛰었으니, 사이의 2번을 놓친 거예요. 끊긴 동안 생긴 결제예요.",
+          "target": "text:서버는 요청에 Last-Event-ID가 있으면 그 번호 뒤의 알림을 다시 보내게 만들어져 있어요."
+        },
+        {
+          "action": "say",
+          "text": "클라이언트는 lastId를 기억하는데, 다시 연결할 때 보내지 않아요.",
+          "target": "code:// 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요."
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요.\n",
+          "after": "                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n",
+          "say": "받은 적이 있으면 마지막 번호를 Last-Event-ID로 보내요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            104,
+            104
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 1번, 2번 결제, 3번 배송이 빠짐없이 와요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 안전하게 Last-Event-ID를 0으로 보내기 쉬워요. 그러면 처음부터 다시 받아 1번이 두 번 와요.",
+          "target": "code:if (lastId != null) request.header(\"Last-Event-ID\", lastId);"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_8cb3a8fb-bdcc-468b-9a64-4f0f63db26fd",
+      "title": "같은 알림이 두 번 오는 서버를 고치세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이번엔 서버 쪽을 고쳐요. 클라이언트는 Last-Event-ID를 제대로 보내요. 입력 `주문 끊김 결제 재연결 배송`으로 실행하면 같은 번호가 두 번 와요.\n\n서버의 `고칠 곳` 줄이 다시 보낼 번호를 정해요.\n\n**알아두세요**\n\n서버는 만든 알림을 기록해 두었다가 Last-Event-ID 뒤의 것을 다시 보내요(재전송). 번호는 이벤트마다 하나씩 오르고 연결이 바뀌어도 이어져야, 클라이언트와 서버가 같은 번호로 「어디까지 받았는지」를 맞출 수 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 번 나온 번호가 있는지 보세요.\n2. `고칠 곳` 아래 반복문이 Last-Event-ID 다음 번호부터 시작하게 고치세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 고칠 곳: 클라이언트가 마지막으로 받은 번호부터 다시 보내요.\n            for (int number = Integer.parseInt(last); number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        System.out.println(\"  받음 #\" + lastId + \" \" + data);\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 클라이언트가 마지막으로 받은 번호 뒤의 알림부터 다시 보내요.\n            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        System.out.println(\"  받음 #\" + lastId + \" \" + data);\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "주문 끊김 결제 재연결 배송",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 결제 끊김 재연결 배송",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 열림\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 끊김 결제 재연결 배송 끊김 도착 재연결 완료",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  받음 #2 결제\n  받음 #3 배송\n  끊김\n연결 3: 열림\n  받음 #4 도착\n  받음 #5 완료\n  끊김\n연결 4: 204 · 더 받을 알림 없음"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "같은 알림이 두 번 오는 서버를 고치는 문제예요.",
+          "target": "text:같은 알림이 두 번 오는 서버를 고치세요#1"
+        },
+        {
+          "action": "say",
+          "text": "이번엔 서버 쪽이에요. 같은 번호가 두 번 온다고 해요.",
+          "target": "text:입력 주문 끊김 결제 재연결 배송으로 실행하면 같은 번호가 두 번 와요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            104,
+            104
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 2에서 1번 주문이 또 왔어요. 이미 받은 알림이죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "클라이언트가 보낸 1은 마지막으로 받은 번호예요. 서버는 그 1번부터 보내고 있어요.",
+          "target": "code:for (int number = Integer.parseInt(last); number <= log.size(); number++) send(out, number);"
+        },
+        {
+          "action": "patch_code",
+          "before": "            // 고칠 곳: 클라이언트가 마지막으로 받은 번호부터 다시 보내요.\n            for (int number = Integer.parseInt(last); number <= log.size(); number++) send(out, number);\n",
+          "after": "            // 클라이언트가 마지막으로 받은 번호 뒤의 알림부터 다시 보내요.\n            for (int number = Integer.parseInt(last) + 1; number <= log.size(); number++) send(out, number);\n",
+          "say": "마지막 번호 다음부터 보내도록 1을 더해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            104,
+            104
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 연결 2는 2번 결제부터예요. 같은 번호가 두 번 오지 않아요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 연결마다 번호를 1부터 다시 매기기 쉬워요. 그러면 Last-Event-ID가 다른 알림을 가리켜요.",
+          "target": "code:send(out, log.size());"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    },
+    {
+      "id": "stp_533dcef1-43ed-46d8-a7ed-8621266894b2",
+      "title": "번호로 중복은 버리고 빠짐은 알리세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이번 서버는 다시 연결하면 Last-Event-ID 값과 상관없이 최근 알림 2개를 다시 보내요.\n\n입력 `주문 결제 끊김 배송 재연결 도착`으로 실행하면 다시 연결한 뒤 #2 결제가 또 보여요.\n\n`seen`은 화면에 보여 준 마지막 번호예요. `고칠 곳` 아래 세 줄을 번호 비교로 감싸세요.\n\n**알아두세요**\n\n번호가 하나씩 오르는 이벤트라면 받은 번호만으로 상태를 알 수 있어요. 본 번호 이하면 이미 받은 알림(중복)이고, 본 번호 + 1보다 크면 그 사이를 놓친 거예요(빠짐). 빠진 알림은 이 서버로는 되찾을 수 없으니, 몇 개인지라도 알려야 화면을 새로 불러올지 정할 수 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 두 번 나온 번호를 찾으세요.\n2. `number`가 `seen`보다 클 때만 알림을 출력하고 `seen`을 바꾸게 하세요.\n3. 그 안에서 `number`가 `seen + 1`보다 크면 출력 형식 `  빠짐 n개`(앞에 공백 두 칸)로 빠진 개수를 먼저 출력하게 하세요.\n4. 입력 `주문 끊김 결제 배송 도착 재연결 완료`로도 실행해 빠짐이 보이는지 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java",
+      "starter_code": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 이 서버는 기억이 작아요. Last-Event-ID 값은 보지 않고 최근 알림 2개를 다시 보내요.\n            for (int number = Math.max(1, log.size() - 1); number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 화면에 보여 준 마지막 알림 번호예요.\n            int seen = 0;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        int number = Integer.parseInt(lastId);\n                        // 고칠 곳: 번호를 보고 이미 받은 알림은 버리고, 건너뛴 번호가 있으면 빠짐을 알려요.\n                        System.out.println(\"  받음 #\" + number + \" \" + data);\n                        seen = number;\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "solution": "import com.sun.net.httpserver.HttpExchange;\nimport com.sun.net.httpserver.HttpServer;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.stream.Stream;\n\n// 알림 서버와 알림을 받는 클라이언트를 한 프로그램에서 함께 띄워요.\nclass Main {\n    // 입력은 시간 순서로 일어나는 일이에요. 알림 이름, 끊김(연결이 끊겨요), 재연결(클라이언트가 다시 붙어요)이 섞여 있어요.\n    static Deque<String> timeline;\n    // 서버가 지금까지 만든 알림이에요. 알림 번호는 자리 + 1이에요(1번, 2번, …).\n    static List<String> log = new ArrayList<>();\n    // 연결이 끊긴 채 다음 연결을 기다리는 중인지 기억해요.\n    static boolean dropped = false;\n\n    // 알림 하나를 이벤트 형식(id 줄, data 줄, 빈 줄)으로 써요.\n    static void send(OutputStream out, int number) throws IOException {\n        out.write((\"id: \" + number + \"\\ndata: \" + log.get(number - 1) + \"\\n\\n\").getBytes(StandardCharsets.UTF_8));\n        out.flush();\n    }\n\n    // 서버: 연결마다 놓친 알림을 다시 보내고, 연결된 동안 생기는 알림을 보내요.\n    static void events(HttpExchange exchange) throws IOException {\n        if (timeline.isEmpty()) {\n            // 더 보낼 알림이 없어요. 204는 「다시 연결하지 마세요」라는 뜻이에요.\n            exchange.sendResponseHeaders(204, -1);\n            exchange.close();\n            return;\n        }\n        exchange.getResponseHeaders().set(\"Content-Type\", \"text/event-stream; charset=utf-8\");\n        exchange.sendResponseHeaders(200, 0);\n        OutputStream out = exchange.getResponseBody();\n        if (dropped) {\n            // 끊긴 동안 생긴 알림은 기록만 돼요. 그때는 연결된 클라이언트가 없었거든요.\n            while (!timeline.peek().equals(\"재연결\")) log.add(timeline.poll());\n            timeline.poll();\n            dropped = false;\n        }\n        String last = exchange.getRequestHeaders().getFirst(\"Last-Event-ID\");\n        if (last != null) {\n            // 이 서버는 기억이 작아요. Last-Event-ID 값은 보지 않고 최근 알림 2개를 다시 보내요.\n            for (int number = Math.max(1, log.size() - 1); number <= log.size(); number++) send(out, number);\n        }\n        while (!timeline.isEmpty()) {\n            String next = timeline.poll();\n            if (next.equals(\"끊김\")) {\n                dropped = true;\n                break;\n            }\n            log.add(next);\n            send(out, log.size());\n        }\n        // 응답을 닫으면 연결이 끊겨요.\n        exchange.close();\n    }\n\n    public static void main(String[] args) throws Exception {\n        timeline = new ArrayDeque<>(Arrays.asList(new Scanner(System.in).nextLine().trim().split(\" \")));\n        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);\n        server.createContext(\"/events\", Main::events);\n        server.start();\n        // try-finally: 오류가 나도 서버를 멈춰 프로그램이 끝나요.\n        try {\n            URI uri = URI.create(\"http://127.0.0.1:\" + server.getAddress().getPort() + \"/events\");\n            HttpClient client = HttpClient.newHttpClient();\n            // 마지막으로 받은 알림 번호예요. 아직 받은 게 없으면 null이에요.\n            String lastId = null;\n            // 화면에 보여 준 마지막 알림 번호예요.\n            int seen = 0;\n            // 클라이언트: 브라우저의 EventSource처럼 끊기면 다시 연결해요. 이 수업에서는 5번까지만 시도해요.\n            for (int attempt = 1; attempt <= 5; attempt++) {\n                HttpRequest.Builder request = HttpRequest.newBuilder(uri);\n                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n                HttpResponse<Stream<String>> response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines());\n                if (response.statusCode() == 204) {\n                    System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");\n                    break;\n                }\n                System.out.println(\"연결 \" + attempt + \": 열림\");\n                String data = null;\n                for (String line : (Iterable<String>) response.body()::iterator) {\n                    if (line.startsWith(\"id:\")) {\n                        // id 줄의 번호를 마지막으로 받은 번호로 기억해요.\n                        lastId = line.substring(3).trim();\n                    } else if (line.startsWith(\"data:\")) {\n                        data = (data == null ? \"\" : data + \" / \") + line.substring(5).trim();\n                    } else if (line.isEmpty() && data != null) {\n                        int number = Integer.parseInt(lastId);\n                        // 번호가 본 것보다 크지 않으면 이미 받은 알림이에요. 다시 보여 주지 않아요.\n                        if (number > seen) {\n                            // 번호가 1보다 크게 뛰면 그 사이 알림은 영영 못 받은 거예요.\n                            if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen - 1) + \"개\");\n                            System.out.println(\"  받음 #\" + number + \" \" + data);\n                            seen = number;\n                        }\n                        data = null;\n                    }\n                }\n                System.out.println(\"  끊김\");\n                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n            }\n        } finally {\n            server.stop(0);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "주문 결제 끊김 배송 재연결 도착",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 열림\n  받음 #3 배송\n  받음 #4 도착\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 끊김 결제 배송 도착 재연결 완료",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  빠짐 1개\n  받음 #3 배송\n  받음 #4 도착\n  받음 #5 완료\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 결제 끊김 재연결 배송",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  받음 #2 결제\n  끊김\n연결 2: 열림\n  받음 #3 배송\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        },
+        {
+          "input": "주문 끊김 결제 배송 도착 완료 재연결 끝",
+          "expected": "연결 1: 열림\n  받음 #1 주문\n  끊김\n연결 2: 열림\n  빠짐 2개\n  받음 #4 도착\n  받음 #5 완료\n  받음 #6 끝\n  끊김\n연결 3: 204 · 더 받을 알림 없음"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "번호로 중복은 버리고 빠짐은 알리는 문제예요.",
+          "target": "text:번호로 중복은 버리고 빠짐은 알리세요#1"
+        },
+        {
+          "action": "say",
+          "text": "이번 서버는 다시 연결하면 최근 알림 2개를 무조건 보내요.",
+          "target": "text:이번 서버는 다시 연결하면 Last-Event-ID 값과 상관없이 최근 알림 2개를 다시 보내요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            109,
+            109
+          ]
+        },
+        {
+          "action": "say",
+          "text": "연결 2에서 #2 결제가 또 나왔어요. 연결 1에서 이미 받았죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "지금은 받은 번호를 따지지 않고 다 출력해요.",
+          "target": "code:System.out.println(\"  받음 #\" + number + \" \" + data);"
+        },
+        {
+          "action": "patch_code",
+          "before": "                        // 고칠 곳: 번호를 보고 이미 받은 알림은 버리고, 건너뛴 번호가 있으면 빠짐을 알려요.\n                        System.out.println(\"  받음 #\" + number + \" \" + data);\n                        seen = number;\n",
+          "after": "                        // 번호가 본 것보다 크지 않으면 이미 받은 알림이에요. 다시 보여 주지 않아요.\n                        if (number > seen) {\n                            // 번호가 1보다 크게 뛰면 그 사이 알림은 영영 못 받은 거예요.\n                            if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen - 1) + \"개\");\n                            System.out.println(\"  받음 #\" + number + \" \" + data);\n                            seen = number;\n                        }\n",
+          "say": "본 번호보다 클 때만 보여 주고, 1보다 크게 뛰면 빠진 개수를 먼저 알려요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            113,
+            113
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 #2는 한 번만 보이고, 연결 2는 #3 배송부터예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 중복만 막고 빠짐 검사를 빼기 쉬워요. 오래 끊기면 #2처럼 영영 못 받은 알림이 조용히 사라져요.",
+          "target": "code:if (number > seen + 1) System.out.println(\"  빠짐 \" + (number - seen - 1) + \"개\");"
+        },
+        {
+          "action": "submit"
+        }
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}

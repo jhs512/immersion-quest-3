@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "0927ca255fb5bd342bf486b0caa61d99f0a129588d44b9f22dcb871aa8715549",
+  "entry": [
+    {
+      "action": "say",
+      "text": "A가 연결해서 글 두 개를 보내는 순서예요.",
+      "target": "text:입력 A 연결, A 보냄 안녕, A 보냄 반가워로 실행하면 A가 받은 글이 비어 있어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "A 받음 뒤가 빈 대괄호예요. 서버에서 온 글이 없어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "핸들러는 글을 text에 담기만 하고 아무것도 보내지 않아요.",
+      "target": "code:String text = message.getPayload();"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 받은 글 앞에 「메아리: 」를 붙여 보낸 사람에게 돌려줘요.\n",
+      "after": "        // 이 연결(세션)로 글을 보내요. 요청이 없어도 서버가 언제든 보낼 수 있어요.\n        session.sendMessage(new TextMessage(\"메아리: \" + text));\n",
+      "say": "같은 세션으로 메아리를 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 메아리: 안녕, 메아리: 반가워가 왔어요. 연결은 하나 그대로고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "HTTP처럼 요청마다 응답을 만드는 게 아니에요. 열린 연결로 서버가 보낸 거예요.",
+      "target": "text:그다음부터는 요청-응답이 아니라 양쪽이 아무 때나 글(메시지)을 보내요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. text 대신 message를 그대로 붙이기 쉬워요. 그러면 글 대신 TextMessage 설명 글자가 가요.",
+      "target": "code:session.sendMessage(new TextMessage(\"메아리: \" + text));"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

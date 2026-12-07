@@ -1,0 +1,213 @@
+{
+  "course": "tests/fixtures/player-pilot/스/course.json",
+  "lesson": "courses/redesigned/stomp-destinations.json",
+  "expected_outputs": [
+    [
+      "B 받음 []\nA 받음 []",
+      "B 받음 [MESSAGE /topic/news 속보]\nA 받음 []"
+    ],
+    [
+      "B 받음 []\nA 받음 []",
+      "B 받음 [MESSAGE /topic/chat **야]\nA 받음 []"
+    ],
+    [
+      "A 받음 [MESSAGE /topic/room/1 1번 방: 안녕, MESSAGE /topic/room/1 2번 방: 반가워]\nB 받음 []",
+      "A 받음 [MESSAGE /topic/room/1 1번 방: 안녕]\nB 받음 [MESSAGE /topic/room/2 2번 방: 반가워]"
+    ],
+    [
+      "B 받음 [MESSAGE /topic/chat **야, MESSAGE /topic/chat 바보]\nA 받음 []",
+      "B 받음 [MESSAGE /topic/chat **야]\nA 받음 [ERROR /topic에는 서버만 보낼 수 있어요] · 서버가 닫음 1002"
+    ],
+    [
+      "M 받음 [ERROR 공지는 관리자만 보낼 수 있어요] · 서버가 닫음 1002\nU 받음 [ERROR 공지는 관리자만 보낼 수 있어요] · 서버가 닫음 1002\nG 받음 []",
+      "M 받음 []\nU 받음 [ERROR 공지는 관리자만 보낼 수 있어요] · 서버가 닫음 1002\nG 받음 [MESSAGE /topic/notice [공지] 점검 안내]",
+      "M 받음 []\nU 받음 [ERROR 공지는 관리자만 보낼 수 있어요] · 서버가 닫음 1002\nG 받음 [MESSAGE /topic/notice [공지] 점검 안내]"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "registry.enableSimpleBroker(\"/topic\");",
+          "registry.enableSimpleBroker(\"/topic/news\");"
+        ]
+      ],
+      "reason": "목적지 하나만 맡기면 /topic/sports는 아무도 받지 못해요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "registry.enableSimpleBroker(\"/topic\");",
+          "registry.enableSimpleBroker(\"topic\");"
+        ]
+      ],
+      "reason": "목적지는 /로 시작해요. 앞부분도 /topic이어야 맞아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    @MessageMapping(\"/chat\")\n",
+          "    @MessageMapping(\"/app/chat\")\n"
+        ]
+      ],
+      "reason": "앞부분은 설정이 떼요. 매핑에 /app/chat을 적으면 남은 /chat과 맞지 않아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "@SendTo(\"/topic/chat\")",
+          "@SendTo(\"/app/chat\")"
+        ]
+      ],
+      "reason": "답을 /app으로 보내면 브로커가 맡지 않아 구독자에게 가지 않아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "@SendTo(\"/topic/room/{room}\")",
+          "@SendTo(\"/topic/room/*\")"
+        ]
+      ],
+      "reason": "별표는 보내는 목적지에서 그냥 글자예요. /topic/room/1을 구독한 사람은 받지 못해요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "@SendTo(\"/topic/room/{room}\")",
+          "@SendTo(\"/topic/room\")"
+        ]
+      ],
+      "reason": "/topic/room은 /topic/room/1과 다른 목적지예요. 구독은 글자가 같아야 받아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "if (StompCommand.SEND.equals(stomp.getCommand()) && stomp.getDestination().startsWith(\"/topic/\")) {",
+          "if (stomp.getDestination() != null && stomp.getDestination().startsWith(\"/topic/\")) {"
+        ]
+      ],
+      "reason": "명령을 보지 않으면 /topic 구독까지 막혀요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                    throw new MessageDeliveryException(\"/topic에는 서버만 보낼 수 있어요\");\n",
+          "                    return null;\n"
+        ]
+      ],
+      "reason": "null을 돌려주면 프레임이 조용히 버려져서 보낸 사람은 막힌 줄 몰라요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "stomp.getDestination().startsWith(\"/topic/\")",
+          "\"/topic/chat\".equals(stomp.getDestination())"
+        ]
+      ],
+      "reason": "/topic/chat 하나만 막으면 /topic/news 같은 다른 목적지로 바로 보낼 수 있어요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "&& !\"관리자\".equals(role)) {",
+          "&& !\"관리자\".equals(ROLES.get(stomp.getPasscode()))) {"
+        ]
+      ],
+      "reason": "SEND 프레임에는 열쇠가 없어요. 연결 때 세션에 둔 역할을 써야 해요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "if (StompCommand.SEND.equals(stomp.getCommand()) && \"/app/notice\".equals(stomp.getDestination()) && !\"관리자\".equals(role)) {",
+          "if (StompCommand.SUBSCRIBE.equals(stomp.getCommand()) && \"/topic/notice\".equals(stomp.getDestination()) && !\"관리자\".equals(role)) {"
+        ]
+      ],
+      "reason": "구독을 막으면 회원은 공지를 못 받고, 회원의 가짜 공지는 그대로 나가요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "stomp.getDestination().startsWith(\"/topic/\")",
+          "\"/topic/chat\".equals(stomp.getDestination())"
+        ]
+      ],
+      "reason": "/topic/chat만 막으면 /topic/notice로 바로 보내 공지 검사를 건너뛸 수 있어요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "registry.enableSimpleBroker(\"/topic\");",
+          "registry.enableSimpleBroker(\"/topic\", \"/queue\");"
+        ]
+      ],
+      "reason": "앞부분을 여럿 맡겨도 /topic 목적지는 브로커가 맡아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "registry.setApplicationDestinationPrefixes(\"/app\");",
+          "registry.setApplicationDestinationPrefixes(\"/app/\");"
+        ]
+      ],
+      "reason": "/app/으로 적어도 /app/chat에서 같은 /chat이 남아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "import org.springframework.messaging.handler.annotation.SendTo;\n",
+          "import org.springframework.messaging.simp.SimpMessagingTemplate;\n"
+        ],
+        [
+          "    // 받은 목적지의 {room} 값을 답의 목적지에도 넣어요. 2번 방 글은 /topic/room/2로 가요.\n    @SendTo(\"/topic/room/{room}\")\n    String room(@DestinationVariable String room, String text) {\n        return room + \"번 방: \" + text;\n    }\n",
+          "    void room(@DestinationVariable String room, String text) {\n        template.convertAndSend(\"/topic/room/\" + room, room + \"번 방: \" + text);\n    }\n"
+        ],
+        [
+          "class RoomController {\n",
+          "class RoomController {\n    private final SimpMessagingTemplate template;\n\n    RoomController(SimpMessagingTemplate template) {\n        this.template = template;\n    }\n\n"
+        ]
+      ],
+      "reason": "SimpMessagingTemplate으로 방 목적지를 직접 만들어 보내도 같은 방 구독자만 받아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "StompCommand.SEND.equals(stomp.getCommand())",
+          "stomp.getCommand() == StompCommand.SEND"
+        ]
+      ],
+      "reason": "StompCommand는 열거형이라 ==로 비교해도 같아요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "&& !\"관리자\".equals(role)) {",
+          "&& !Objects.equals(role, \"관리자\")) {"
+        ],
+        [
+          "import java.util.Map;\n",
+          "import java.util.Map;\nimport java.util.Objects;\n"
+        ]
+      ],
+      "reason": "Objects.equals로 비교해도 같아요."
+    }
+  ]
+}

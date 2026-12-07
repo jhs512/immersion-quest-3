@@ -1,0 +1,529 @@
+{
+  "schema_version": 2,
+  "id": "lsn_f5a3a0cb-9694-4f75-a1ab-a64bbc95da6b",
+  "revision": "websocket-basics-1",
+  "title": "WebSocket · 한 연결로 주고받기",
+  "description": "스프링 부트 앱의 웹소켓 대화방을 고쳐요. 준비된 클라이언트가 입력대로 연결하고 글을 보내고 끊으면, 클라이언트마다 받은 글을 세요.",
+  "objectives": [
+    "WebSocket은 HTTP 요청으로 시작해(101 Switching Protocols) 한 연결로 양쪽이 언제든 글을 보내는 방식이라는 것을 확인하고, 서버가 세션으로 글을 보내요.",
+    "연결 하나가 세션 하나이고, 연결마다 따로 둘 상태는 세션에 둬야 한다는 것을 두 클라이언트로 확인해요.",
+    "열린 연결 명단으로 여러 클라이언트에 방송하고, 닫힌 연결을 명단에서 빼지 않으면 다른 사람의 연결까지 끊기는 것을 보고 고쳐요."
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc6455#section-1.3",
+    "https://www.rfc-editor.org/rfc/rfc6455#section-5.5.1",
+    "https://docs.spring.io/spring-framework/reference/web/websocket/server.html",
+    "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/socket/WebSocketSession.html",
+    "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/socket/handler/ExceptionWebSocketHandlerDecorator.html"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_34c22faf-d6cb-4ac4-8b97-293899788b3e",
+      "title": "한 연결로 주고받아요",
+      "objectives": [
+        "웹소켓 연결 하나로 클라이언트와 서버가 여러 번 주고받고, 연결마다 세션이 하나씩 있다는 것을 확인해요."
+      ],
+      "units": [
+        {
+          "id": "unt_ab46b5be-d520-4d48-aa3d-f97c2cc26349",
+          "title": "세션으로 보내기",
+          "objectives": [
+            "서버가 세션의 sendMessage로 클라이언트에게 글을 보낸다는 것을 확인해요.",
+            "연결마다 따로 둘 값은 핸들러 필드가 아니라 세션의 attributes에 둬야 한다는 것을 확인해요."
+          ],
+          "premise": "스프링 부트 앱이 /chat 주소에 웹소켓 핸들러를 등록해 둬요. 준비 파일(app/Check.java)의 클라이언트가 입력 한 줄마다 움직여요: `A 연결`은 A가 연결, `A 보냄 안녕`은 A가 글 보내기, `A 끊음`은 A가 연결 끊기예요. 끝나면 클라이언트마다 받은 글을 순서대로 출력해요.",
+          "steps": [
+            {
+              "id": "stp_a63a5eed-13d0-495c-bd0c-9678f12e9800",
+              "objectives": [
+                "웹소켓은 요청-응답이 아니라 열린 연결이라서, 서버가 세션의 sendMessage로 보내야 클라이언트가 받는다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_d1d765b8-23b3-4d88-b92f-9c8ae970de29",
+              "objectives": [
+                "핸들러 객체 하나를 모든 연결이 같이 쓰므로, 연결마다 따로 둘 값은 세션의 attributes에 둬야 한다는 것을 확인해요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_c98dd47f-6df7-4a55-9bdb-0f6cfc1377bd",
+      "title": "여럿에게 보내고 정리해요",
+      "objectives": [
+        "열린 연결 명단으로 여러 클라이언트에 방송하고, 연결이 닫히면 명단에서 빼야 한다는 것을 확인해요."
+      ],
+      "units": [
+        {
+          "id": "unt_c487f30c-a76d-43ad-b383-82f9796048ba",
+          "title": "명단으로 방송하기",
+          "objectives": [
+            "연결이 열릴 때 명단에 넣고, 글을 명단의 모든 세션에 보내 방송해요.",
+            "닫힌 연결을 명단에 남기면 방송 중 오류로 보낸 사람의 연결까지 1011로 닫힌다는 것을 보고, 닫힐 때 명단에서 빼요."
+          ],
+          "premise": "대화방 서버는 열린 연결(세션)을 명단 `sessions`에 모아 둬요. 서버는 글 앞에 지금 인원을 `[2명]`처럼 붙여요. 출력의 「서버가 닫음 1011」은 서버가 그 클라이언트의 연결을 오류로 닫았다는 뜻이에요.",
+          "steps": [
+            {
+              "id": "stp_44a477d9-205e-4d22-86b0-0c67ed4961a9",
+              "objectives": [
+                "열린 연결 명단의 모든 세션에 보내야 여러 클라이언트가 같은 글을 받는다는 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_3996f05e-9f56-419e-ba6b-8e251181ae0f",
+              "objectives": [
+                "닫힌 연결을 명단에 남기면 방송이 닫힌 세션에 보내다 실패해 보낸 사람의 연결이 1011로 닫힌다는 것을 보고, 닫힐 때 명단에서 빼요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_c6204819-e77a-492d-beb8-53e449ea1365",
+          "title": "들어오고 나갈 때 알리기",
+          "objectives": [
+            "연결이 열리고 닫히는 순간을 방송으로 알리고, 명단을 고치는 순서가 알림의 대상과 인원을 바꾼다는 것을 확인해요."
+          ],
+          "premise": "대화방 서버가 누가 들어오면 「입장 · n명」, 누가 나가면 「퇴장 · n명」을 알려요. n은 그 순간 대화방 인원이에요. 모두에게 보내는 `broadcast` 메서드가 준비돼 있어요. 입력이 끝나면 클라이언트는 남은 연결을 처음 연결한 순서대로 끊고, 그때 오는 퇴장 알림도 받은 글에 들어가요.",
+          "steps": [
+            {
+              "id": "stp_873f007c-5d15-475d-bf1b-eb2b77ce4c7c",
+              "objectives": [
+                "입장 알림은 명단 모두에게 방송하고, 퇴장 알림은 닫힌 연결을 명단에서 뺀 뒤 방송해야 대상과 인원이 맞는다는 것을 확인해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_a63a5eed-13d0-495c-bd0c-9678f12e9800",
+      "title": "받기만 하는 핸들러가 글을 돌려주게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 `A 연결`, `A 보냄 안녕`, `A 보냄 반가워`로 실행하면 A가 받은 글이 비어 있어요.\n\n핸들러는 글을 받아 `text`에 담기만 해요.\n\n**알아두세요**\n\n웹소켓 연결은 `Upgrade: websocket` 헤더가 있는 HTTP 요청으로 시작해요. 서버가 101 Switching Protocols로 답하면 같은 TCP 연결이 웹소켓 통로가 돼요. 그다음부터는 요청-응답이 아니라 양쪽이 아무 때나 글(메시지)을 보내요. 서버는 `session.sendMessage(new TextMessage(글))`로 보내요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. `A 받음` 뒤의 목록을 보세요.\n2. `고칠 곳` 아래에 `text` 앞에 「메아리: 」를 붙여 같은 세션으로 보내는 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 웹소켓 연결로 오는 글(텍스트 메시지)을 처리해요. 연결 하나가 세션(WebSocketSession) 하나예요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 클라이언트가 글을 보내면 불려요. 연결은 글을 주고받는 동안 계속 열려 있어요.\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        String text = message.getPayload();\n        // 고칠 곳: 받은 글 앞에 「메아리: 」를 붙여 보낸 사람에게 돌려줘요.\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 웹소켓 연결로 오는 글(텍스트 메시지)을 처리해요. 연결 하나가 세션(WebSocketSession) 하나예요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 클라이언트가 글을 보내면 불려요. 연결은 글을 주고받는 동안 계속 열려 있어요.\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        String text = message.getPayload();\n        // 이 연결(세션)로 글을 보내요. 요청이 없어도 서버가 언제든 보낼 수 있어요.\n        session.sendMessage(new TextMessage(\"메아리: \" + text));\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "A 연결\nA 보냄 안녕\nA 보냄 반가워",
+          "expected": "A 받음 [메아리: 안녕, 메아리: 반가워]"
+        },
+        {
+          "input": "A 연결\nB 연결\nA 보냄 하나\nB 보냄 둘\nA 보냄 셋",
+          "expected": "A 받음 [메아리: 하나, 메아리: 셋]\nB 받음 [메아리: 둘]"
+        },
+        {
+          "input": "A 연결\nA 보냄 끝",
+          "expected": "A 받음 [메아리: 끝]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 연결 하나로 서버와 클라이언트가 언제든 주고받는 WebSocket을 배워요."
+        },
+        {
+          "action": "say",
+          "text": "준비된 클라이언트가 입력대로 움직이고, 누가 무엇을 받았는지 출력으로 봐요."
+        },
+        {
+          "action": "say",
+          "text": "받기만 하는 핸들러가 글을 돌려주게 하는 문제예요.",
+          "target": "text:받기만 하는 핸들러가 글을 돌려주게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "A가 연결해서 글 두 개를 보내는 순서예요.",
+          "target": "text:입력 A 연결, A 보냄 안녕, A 보냄 반가워로 실행하면 A가 받은 글이 비어 있어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "A 받음 뒤가 빈 대괄호예요. 서버에서 온 글이 없어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "핸들러는 글을 text에 담기만 하고 아무것도 보내지 않아요.",
+          "target": "code:String text = message.getPayload();"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 받은 글 앞에 「메아리: 」를 붙여 보낸 사람에게 돌려줘요.\n",
+          "after": "        // 이 연결(세션)로 글을 보내요. 요청이 없어도 서버가 언제든 보낼 수 있어요.\n        session.sendMessage(new TextMessage(\"메아리: \" + text));\n",
+          "say": "같은 세션으로 메아리를 보내요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 메아리: 안녕, 메아리: 반가워가 왔어요. 연결은 하나 그대로고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "HTTP처럼 요청마다 응답을 만드는 게 아니에요. 열린 연결로 서버가 보낸 거예요.",
+          "target": "text:그다음부터는 요청-응답이 아니라 양쪽이 아무 때나 글(메시지)을 보내요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. text 대신 message를 그대로 붙이기 쉬워요. 그러면 글 대신 TextMessage 설명 글자가 가요.",
+          "target": "code:session.sendMessage(new TextMessage(\"메아리: \" + text));"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.io.ByteArrayOutputStream;\nimport java.io.DataInputStream;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.Socket;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Scanner;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.TimeUnit;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 클라이언트 하나의 행동이에요(예: A 연결, A 보냄 안녕, A 끊음).\n// 클라이언트는 TCP 소켓 위에서 웹소켓 규칙(RFC 6455)을 직접 따라요. 행동마다 서버가 그 일을 다 처리할 때까지 기다려서\n// 결과가 늘 같아요: 글을 보낸 뒤에는 ping의 pong을, 끊은 뒤에는 서버가 TCP 연결까지 닫는 것을 기다려요.\n// 끝나면 남은 연결을 닫고, 클라이언트마다 받은 글을 순서대로 출력해요.\nclass Check {\n    static class Peer {\n        final String name;\n        final List<String> got = new ArrayList<>();\n        final Socket socket;\n        final OutputStream out;\n        final DataInputStream in;\n        // 서버가 보낸 닫기 코드예요. 서버가 먼저 닫았을 때만 채워져요.\n        Integer closedByServer = null;\n        boolean sentClose = false;\n        final CompletableFuture<Void> ended = new CompletableFuture<>();\n        volatile CompletableFuture<Void> pong = new CompletableFuture<>();\n\n        Peer(String name, int port) throws IOException {\n            this.name = name;\n            socket = new Socket(\"127.0.0.1\", port);\n            out = socket.getOutputStream();\n            in = new DataInputStream(socket.getInputStream());\n            // 웹소켓도 처음에는 HTTP 요청이에요. Upgrade 헤더로 「웹소켓으로 바꿔요」라고 부탁해요.\n            out.write((\"GET /chat HTTP/1.1\\r\\nHost: 127.0.0.1:\" + port + \"\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\"\n                    + \"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8));\n            String status = readLine();\n            while (!readLine().isEmpty()) { }\n            if (!status.startsWith(\"HTTP/1.1 101\")) throw new IOException(name + \" 연결 실패: \" + status);\n            Thread reader = new Thread(this::read);\n            reader.setDaemon(true);\n            reader.start();\n        }\n\n        String readLine() throws IOException {\n            ByteArrayOutputStream line = new ByteArrayOutputStream();\n            int b;\n            while ((b = in.read()) != '\\n') {\n                if (b < 0) throw new IOException(\"연결이 끊겼어요\");\n                if (b != '\\r') line.write(b);\n            }\n            return line.toString(StandardCharsets.UTF_8);\n        }\n\n        // 서버가 보낸 프레임을 읽어요. TCP 연결이 닫히면 끝나요.\n        void read() {\n            try {\n                while (true) {\n                    int head = in.read();\n                    if (head < 0) break;\n                    int opcode = head & 0x0F;\n                    long length = in.readUnsignedByte() & 0x7F;\n                    if (length == 126) length = in.readUnsignedShort();\n                    else if (length == 127) length = in.readLong();\n                    byte[] payload = new byte[(int) length];\n                    in.readFully(payload);\n                    if (opcode == 1) {\n                        synchronized (got) { got.add(new String(payload, StandardCharsets.UTF_8)); }\n                    } else if (opcode == 10) {\n                        pong.complete(null);\n                    } else if (opcode == 8) {\n                        if (!sentClose) {\n                            closedByServer = payload.length >= 2 ? ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF) : 1005;\n                            frame(8, new byte[] {payload.length >= 2 ? payload[0] : 3, payload.length >= 2 ? payload[1] : (byte) 0xE8});\n                        }\n                        pong.complete(null);\n                    }\n                }\n            } catch (IOException e) {\n                // 연결이 닫히면 읽기를 멈춰요.\n            } finally {\n                pong.complete(null);\n                ended.complete(null);\n            }\n        }\n\n        // 클라이언트가 보내는 프레임은 마스크를 씌워야 해요(규칙). 여기서는 0으로 씌워 글이 그대로 가요.\n        synchronized void frame(int opcode, byte[] payload) throws IOException {\n            ByteArrayOutputStream frame = new ByteArrayOutputStream();\n            frame.write(0x80 | opcode);\n            if (payload.length < 126) frame.write(0x80 | payload.length);\n            else { frame.write(0x80 | 126); frame.write(payload.length >> 8); frame.write(payload.length & 0xFF); }\n            frame.write(new byte[4]);\n            frame.write(payload);\n            out.write(frame.toByteArray());\n            out.flush();\n        }\n\n        void sync() throws Exception {\n            if (ended.isDone()) return;\n            pong = new CompletableFuture<>();\n            frame(9, new byte[0]);\n            pong.get(5, TimeUnit.SECONDS);\n        }\n\n        void send(String text) throws Exception {\n            if (ended.isDone() || closedByServer != null) return;\n            frame(1, text.getBytes(StandardCharsets.UTF_8));\n            sync();\n        }\n\n        void close() throws Exception {\n            if (!ended.isDone() && closedByServer == null) {\n                sentClose = true;\n                frame(8, new byte[] {3, (byte) 0xE8});\n            }\n            ended.get(5, TimeUnit.SECONDS);\n            socket.close();\n        }\n    }\n\n    static void run(int port) throws Exception {\n        Map<String, Peer> peers = new LinkedHashMap<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            switch (parts[1]) {\n                case \"연결\" -> { Peer peer = new Peer(parts[0], port); peers.put(parts[0], peer); peer.sync(); }\n                case \"보냄\" -> peers.get(parts[0]).send(parts[2]);\n                case \"끊음\" -> peers.get(parts[0]).close();\n                default -> { }\n            }\n        }\n        for (Peer peer : peers.values()) {\n            peer.close();\n            synchronized (peer.got) {\n                System.out.println(peer.name + \" 받음 \" + peer.got + (peer.closedByServer != null ? \" · 서버가 닫음 \" + peer.closedByServer : \"\"));\n            }\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-websocket"
+      ]
+    },
+    {
+      "id": "stp_d1d765b8-23b3-4d88-b92f-9c8ae970de29",
+      "title": "연결마다 글 수를 따로 세게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n핸들러는 받은 글에 몇 번째 글인지 붙여 돌려줘요. 입력 `A 연결`, `B 연결`, `A 보냄 하나`, `B 보냄 둘`, `A 보냄 셋`으로 실행하면 번호가 섞여요.\n\n번호는 지금 핸들러의 필드 `count`에 있어요.\n\n**알아두세요**\n\n`registry.addHandler(new ChatHandler(), \"/chat\")`로 만든 핸들러 객체는 하나예요. 모든 연결이 이 객체 하나를 같이 써서, 필드는 모든 연결이 나눠 가져요. 연결마다 따로인 값은 `session.getAttributes()`에 둬요. 연결이 닫히면 그 값도 함께 사라져요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. A와 B가 받은 번호를 보세요.\n2. 필드 `count` 두 줄(주석 포함)을 지우세요.\n3. `고칠 곳` 아래 `count++;`를, 세션의 attributes에서 `count`를 꺼내 1을 더하고 다시 넣는 두 줄로 바꾸세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 웹소켓 연결로 오는 글에 몇 번째 글인지 붙여 돌려줘요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 받은 글 수예요.\n    private int count = 0;\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        // 고칠 곳: 이 연결에서 받은 글 수를 세요.\n        count++;\n        session.sendMessage(new TextMessage(count + \"번째: \" + message.getPayload()));\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 웹소켓 연결로 오는 글에 몇 번째 글인지 붙여 돌려줘요.\nclass ChatHandler extends TextWebSocketHandler {\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        // 세션마다 따로 있는 보관함(attributes)에 이 연결의 글 수를 둬요.\n        int count = (int) session.getAttributes().getOrDefault(\"count\", 0) + 1;\n        session.getAttributes().put(\"count\", count);\n        session.sendMessage(new TextMessage(count + \"번째: \" + message.getPayload()));\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "A 연결\nB 연결\nA 보냄 하나\nB 보냄 둘\nA 보냄 셋",
+          "expected": "A 받음 [1번째: 하나, 2번째: 셋]\nB 받음 [1번째: 둘]"
+        },
+        {
+          "input": "A 연결\nA 보냄 하나\nA 보냄 둘",
+          "expected": "A 받음 [1번째: 하나, 2번째: 둘]"
+        },
+        {
+          "input": "A 연결\nA 보냄 가\nA 끊음\nB 연결\nB 보냄 나\nB 보냄 다",
+          "expected": "A 받음 [1번째: 가]\nB 받음 [1번째: 나, 2번째: 다]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "연결마다 글 수를 따로 세게 하는 문제예요.",
+          "target": "text:연결마다 글 수를 따로 세게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "A와 B가 번갈아 글을 보내요. 각자 몇 번째 글인지 받아야 해요.",
+          "target": "text:핸들러는 받은 글에 몇 번째 글인지 붙여 돌려줘요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "A는 1번째, 3번째, B는 2번째를 받았어요. 둘의 번호가 섞였죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "count가 핸들러의 필드예요. 핸들러는 하나라서 모든 연결이 이 값을 같이 써요.",
+          "target": "code:private int count = 0;"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 받은 글 수예요.\n    private int count = 0;\n\n",
+          "after": "",
+          "say": "필드를 지워요."
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 이 연결에서 받은 글 수를 세요.\n        count++;\n",
+          "after": "        // 세션마다 따로 있는 보관함(attributes)에 이 연결의 글 수를 둬요.\n        int count = (int) session.getAttributes().getOrDefault(\"count\", 0) + 1;\n        session.getAttributes().put(\"count\", count);\n",
+          "say": "세션의 attributes에서 이 연결의 글 수를 꺼내고 다시 넣어요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 A는 1번째, 2번째, B는 1번째예요. 연결마다 따로 세요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 메서드 안에 int count = 0을 두기 쉬워요. 그러면 글마다 0에서 새로 세서 늘 1번째예요.",
+          "target": "code:int count = (int) session.getAttributes().getOrDefault(\"count\", 0) + 1;"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.io.ByteArrayOutputStream;\nimport java.io.DataInputStream;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.Socket;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Scanner;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.TimeUnit;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 클라이언트 하나의 행동이에요(예: A 연결, A 보냄 안녕, A 끊음).\n// 클라이언트는 TCP 소켓 위에서 웹소켓 규칙(RFC 6455)을 직접 따라요. 행동마다 서버가 그 일을 다 처리할 때까지 기다려서\n// 결과가 늘 같아요: 글을 보낸 뒤에는 ping의 pong을, 끊은 뒤에는 서버가 TCP 연결까지 닫는 것을 기다려요.\n// 끝나면 남은 연결을 닫고, 클라이언트마다 받은 글을 순서대로 출력해요.\nclass Check {\n    static class Peer {\n        final String name;\n        final List<String> got = new ArrayList<>();\n        final Socket socket;\n        final OutputStream out;\n        final DataInputStream in;\n        // 서버가 보낸 닫기 코드예요. 서버가 먼저 닫았을 때만 채워져요.\n        Integer closedByServer = null;\n        boolean sentClose = false;\n        final CompletableFuture<Void> ended = new CompletableFuture<>();\n        volatile CompletableFuture<Void> pong = new CompletableFuture<>();\n\n        Peer(String name, int port) throws IOException {\n            this.name = name;\n            socket = new Socket(\"127.0.0.1\", port);\n            out = socket.getOutputStream();\n            in = new DataInputStream(socket.getInputStream());\n            // 웹소켓도 처음에는 HTTP 요청이에요. Upgrade 헤더로 「웹소켓으로 바꿔요」라고 부탁해요.\n            out.write((\"GET /chat HTTP/1.1\\r\\nHost: 127.0.0.1:\" + port + \"\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\"\n                    + \"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8));\n            String status = readLine();\n            while (!readLine().isEmpty()) { }\n            if (!status.startsWith(\"HTTP/1.1 101\")) throw new IOException(name + \" 연결 실패: \" + status);\n            Thread reader = new Thread(this::read);\n            reader.setDaemon(true);\n            reader.start();\n        }\n\n        String readLine() throws IOException {\n            ByteArrayOutputStream line = new ByteArrayOutputStream();\n            int b;\n            while ((b = in.read()) != '\\n') {\n                if (b < 0) throw new IOException(\"연결이 끊겼어요\");\n                if (b != '\\r') line.write(b);\n            }\n            return line.toString(StandardCharsets.UTF_8);\n        }\n\n        // 서버가 보낸 프레임을 읽어요. TCP 연결이 닫히면 끝나요.\n        void read() {\n            try {\n                while (true) {\n                    int head = in.read();\n                    if (head < 0) break;\n                    int opcode = head & 0x0F;\n                    long length = in.readUnsignedByte() & 0x7F;\n                    if (length == 126) length = in.readUnsignedShort();\n                    else if (length == 127) length = in.readLong();\n                    byte[] payload = new byte[(int) length];\n                    in.readFully(payload);\n                    if (opcode == 1) {\n                        synchronized (got) { got.add(new String(payload, StandardCharsets.UTF_8)); }\n                    } else if (opcode == 10) {\n                        pong.complete(null);\n                    } else if (opcode == 8) {\n                        if (!sentClose) {\n                            closedByServer = payload.length >= 2 ? ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF) : 1005;\n                            frame(8, new byte[] {payload.length >= 2 ? payload[0] : 3, payload.length >= 2 ? payload[1] : (byte) 0xE8});\n                        }\n                        pong.complete(null);\n                    }\n                }\n            } catch (IOException e) {\n                // 연결이 닫히면 읽기를 멈춰요.\n            } finally {\n                pong.complete(null);\n                ended.complete(null);\n            }\n        }\n\n        // 클라이언트가 보내는 프레임은 마스크를 씌워야 해요(규칙). 여기서는 0으로 씌워 글이 그대로 가요.\n        synchronized void frame(int opcode, byte[] payload) throws IOException {\n            ByteArrayOutputStream frame = new ByteArrayOutputStream();\n            frame.write(0x80 | opcode);\n            if (payload.length < 126) frame.write(0x80 | payload.length);\n            else { frame.write(0x80 | 126); frame.write(payload.length >> 8); frame.write(payload.length & 0xFF); }\n            frame.write(new byte[4]);\n            frame.write(payload);\n            out.write(frame.toByteArray());\n            out.flush();\n        }\n\n        void sync() throws Exception {\n            if (ended.isDone()) return;\n            pong = new CompletableFuture<>();\n            frame(9, new byte[0]);\n            pong.get(5, TimeUnit.SECONDS);\n        }\n\n        void send(String text) throws Exception {\n            if (ended.isDone() || closedByServer != null) return;\n            frame(1, text.getBytes(StandardCharsets.UTF_8));\n            sync();\n        }\n\n        void close() throws Exception {\n            if (!ended.isDone() && closedByServer == null) {\n                sentClose = true;\n                frame(8, new byte[] {3, (byte) 0xE8});\n            }\n            ended.get(5, TimeUnit.SECONDS);\n            socket.close();\n        }\n    }\n\n    static void run(int port) throws Exception {\n        Map<String, Peer> peers = new LinkedHashMap<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            switch (parts[1]) {\n                case \"연결\" -> { Peer peer = new Peer(parts[0], port); peers.put(parts[0], peer); peer.sync(); }\n                case \"보냄\" -> peers.get(parts[0]).send(parts[2]);\n                case \"끊음\" -> peers.get(parts[0]).close();\n                default -> { }\n            }\n        }\n        for (Peer peer : peers.values()) {\n            peer.close();\n            synchronized (peer.got) {\n                System.out.println(peer.name + \" 받음 \" + peer.got + (peer.closedByServer != null ? \" · 서버가 닫음 \" + peer.closedByServer : \"\"));\n            }\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-websocket"
+      ]
+    },
+    {
+      "id": "stp_44a477d9-205e-4d22-86b0-0c67ed4961a9",
+      "title": "보낸 사람만 받는 대화방을 방송하게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n세 사람이 들어온 대화방이에요. 입력 `A 연결`, `B 연결`, `C 연결`, `A 보냄 안녕`, `C 보냄 반가워`로 실행하면 자기 글만 받아요.\n\n연결이 열리면 `afterConnectionEstablished`가 그 세션을 명단 `sessions`에 넣어요.\n\n**알아두세요**\n\n방송(broadcast)은 같은 글을 여러 연결에 하나씩 보내는 거예요. 웹소켓에는 「모두에게」 보내는 기능이 따로 없어서, 서버가 열린 연결 명단을 돌며 `sendMessage`를 불러요. 명단은 여러 연결이 함께 쓰므로 `CopyOnWriteArraySet`처럼 동시에 써도 안전한 집합에 둬요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 누가 누구의 글을 받았는지 보세요.\n2. `고칠 곳` 아래 `session.sendMessage(chat);`을 명단 `sessions`의 모든 세션에 `chat`을 보내는 반복문으로 바꾸세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.Set;\nimport java.util.concurrent.CopyOnWriteArraySet;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 여러 웹소켓 연결이 한 대화방을 같이 써요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 지금 열려 있는 연결(세션)이에요. 여러 연결이 함께 쓰고, 넣은 순서대로 돌아요.\n    private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();\n\n    // 핸드셰이크(101)가 끝나 연결이 열리면 불려요.\n    @Override\n    public void afterConnectionEstablished(WebSocketSession session) {\n        sessions.add(session);\n    }\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        // 글 앞에 지금 대화방 인원을 붙여요.\n        TextMessage chat = new TextMessage(\"[\" + sessions.size() + \"명] \" + message.getPayload());\n        // 고칠 곳: 받은 글을 보낸 사람에게만 보내요.\n        session.sendMessage(chat);\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.Set;\nimport java.util.concurrent.CopyOnWriteArraySet;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 여러 웹소켓 연결이 한 대화방을 같이 써요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 지금 열려 있는 연결(세션)이에요. 여러 연결이 함께 쓰고, 넣은 순서대로 돌아요.\n    private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();\n\n    // 핸드셰이크(101)가 끝나 연결이 열리면 불려요.\n    @Override\n    public void afterConnectionEstablished(WebSocketSession session) {\n        sessions.add(session);\n    }\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        // 글 앞에 지금 대화방 인원을 붙여요.\n        TextMessage chat = new TextMessage(\"[\" + sessions.size() + \"명] \" + message.getPayload());\n        // 열려 있는 모든 연결에 보내요(방송). 보낸 사람도 받아요.\n        for (WebSocketSession each : sessions) each.sendMessage(chat);\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "A 연결\nB 연결\nC 연결\nA 보냄 안녕\nC 보냄 반가워",
+          "expected": "A 받음 [[3명] 안녕, [3명] 반가워]\nB 받음 [[3명] 안녕, [3명] 반가워]\nC 받음 [[3명] 안녕, [3명] 반가워]"
+        },
+        {
+          "input": "A 연결\nB 연결\nB 보냄 하나",
+          "expected": "A 받음 [[2명] 하나]\nB 받음 [[2명] 하나]"
+        },
+        {
+          "input": "A 연결\nA 보냄 혼자\nB 연결\nA 보냄 둘이",
+          "expected": "A 받음 [[1명] 혼자, [2명] 둘이]\nB 받음 [[2명] 둘이]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "보낸 사람만 받는 대화방을 방송하게 하는 문제예요.",
+          "target": "text:보낸 사람만 받는 대화방을 방송하게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "세 사람이 들어오고 A와 C가 글을 보내요.",
+          "target": "text:입력 A 연결, B 연결, C 연결, A 보냄 안녕, C 보냄 반가워로 실행하면 자기 글만 받아요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "A는 안녕만, C는 반가워만 받았어요. B는 아무것도 못 받았고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "글을 보낸 세션 하나에만 보내고 있어요.",
+          "target": "code:session.sendMessage(chat);"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 받은 글을 보낸 사람에게만 보내요.\n        session.sendMessage(chat);\n",
+          "after": "        // 열려 있는 모든 연결에 보내요(방송). 보낸 사람도 받아요.\n        for (WebSocketSession each : sessions) each.sendMessage(chat);\n",
+          "say": "명단의 모든 세션에 보내요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 셋 모두 [3명] 안녕, [3명] 반가워를 받았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 반복문 안에서 each 대신 session에 보내기 쉬워요. 그러면 보낸 사람만 인원수만큼 받아요.",
+          "target": "code:for (WebSocketSession each : sessions) each.sendMessage(chat);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.io.ByteArrayOutputStream;\nimport java.io.DataInputStream;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.Socket;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Scanner;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.TimeUnit;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 클라이언트 하나의 행동이에요(예: A 연결, A 보냄 안녕, A 끊음).\n// 클라이언트는 TCP 소켓 위에서 웹소켓 규칙(RFC 6455)을 직접 따라요. 행동마다 서버가 그 일을 다 처리할 때까지 기다려서\n// 결과가 늘 같아요: 글을 보낸 뒤에는 ping의 pong을, 끊은 뒤에는 서버가 TCP 연결까지 닫는 것을 기다려요.\n// 끝나면 남은 연결을 닫고, 클라이언트마다 받은 글을 순서대로 출력해요.\nclass Check {\n    static class Peer {\n        final String name;\n        final List<String> got = new ArrayList<>();\n        final Socket socket;\n        final OutputStream out;\n        final DataInputStream in;\n        // 서버가 보낸 닫기 코드예요. 서버가 먼저 닫았을 때만 채워져요.\n        Integer closedByServer = null;\n        boolean sentClose = false;\n        final CompletableFuture<Void> ended = new CompletableFuture<>();\n        volatile CompletableFuture<Void> pong = new CompletableFuture<>();\n\n        Peer(String name, int port) throws IOException {\n            this.name = name;\n            socket = new Socket(\"127.0.0.1\", port);\n            out = socket.getOutputStream();\n            in = new DataInputStream(socket.getInputStream());\n            // 웹소켓도 처음에는 HTTP 요청이에요. Upgrade 헤더로 「웹소켓으로 바꿔요」라고 부탁해요.\n            out.write((\"GET /chat HTTP/1.1\\r\\nHost: 127.0.0.1:\" + port + \"\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\"\n                    + \"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8));\n            String status = readLine();\n            while (!readLine().isEmpty()) { }\n            if (!status.startsWith(\"HTTP/1.1 101\")) throw new IOException(name + \" 연결 실패: \" + status);\n            Thread reader = new Thread(this::read);\n            reader.setDaemon(true);\n            reader.start();\n        }\n\n        String readLine() throws IOException {\n            ByteArrayOutputStream line = new ByteArrayOutputStream();\n            int b;\n            while ((b = in.read()) != '\\n') {\n                if (b < 0) throw new IOException(\"연결이 끊겼어요\");\n                if (b != '\\r') line.write(b);\n            }\n            return line.toString(StandardCharsets.UTF_8);\n        }\n\n        // 서버가 보낸 프레임을 읽어요. TCP 연결이 닫히면 끝나요.\n        void read() {\n            try {\n                while (true) {\n                    int head = in.read();\n                    if (head < 0) break;\n                    int opcode = head & 0x0F;\n                    long length = in.readUnsignedByte() & 0x7F;\n                    if (length == 126) length = in.readUnsignedShort();\n                    else if (length == 127) length = in.readLong();\n                    byte[] payload = new byte[(int) length];\n                    in.readFully(payload);\n                    if (opcode == 1) {\n                        synchronized (got) { got.add(new String(payload, StandardCharsets.UTF_8)); }\n                    } else if (opcode == 10) {\n                        pong.complete(null);\n                    } else if (opcode == 8) {\n                        if (!sentClose) {\n                            closedByServer = payload.length >= 2 ? ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF) : 1005;\n                            frame(8, new byte[] {payload.length >= 2 ? payload[0] : 3, payload.length >= 2 ? payload[1] : (byte) 0xE8});\n                        }\n                        pong.complete(null);\n                    }\n                }\n            } catch (IOException e) {\n                // 연결이 닫히면 읽기를 멈춰요.\n            } finally {\n                pong.complete(null);\n                ended.complete(null);\n            }\n        }\n\n        // 클라이언트가 보내는 프레임은 마스크를 씌워야 해요(규칙). 여기서는 0으로 씌워 글이 그대로 가요.\n        synchronized void frame(int opcode, byte[] payload) throws IOException {\n            ByteArrayOutputStream frame = new ByteArrayOutputStream();\n            frame.write(0x80 | opcode);\n            if (payload.length < 126) frame.write(0x80 | payload.length);\n            else { frame.write(0x80 | 126); frame.write(payload.length >> 8); frame.write(payload.length & 0xFF); }\n            frame.write(new byte[4]);\n            frame.write(payload);\n            out.write(frame.toByteArray());\n            out.flush();\n        }\n\n        void sync() throws Exception {\n            if (ended.isDone()) return;\n            pong = new CompletableFuture<>();\n            frame(9, new byte[0]);\n            pong.get(5, TimeUnit.SECONDS);\n        }\n\n        void send(String text) throws Exception {\n            if (ended.isDone() || closedByServer != null) return;\n            frame(1, text.getBytes(StandardCharsets.UTF_8));\n            sync();\n        }\n\n        void close() throws Exception {\n            if (!ended.isDone() && closedByServer == null) {\n                sentClose = true;\n                frame(8, new byte[] {3, (byte) 0xE8});\n            }\n            ended.get(5, TimeUnit.SECONDS);\n            socket.close();\n        }\n    }\n\n    static void run(int port) throws Exception {\n        Map<String, Peer> peers = new LinkedHashMap<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            switch (parts[1]) {\n                case \"연결\" -> { Peer peer = new Peer(parts[0], port); peers.put(parts[0], peer); peer.sync(); }\n                case \"보냄\" -> peers.get(parts[0]).send(parts[2]);\n                case \"끊음\" -> peers.get(parts[0]).close();\n                default -> { }\n            }\n        }\n        for (Peer peer : peers.values()) {\n            peer.close();\n            synchronized (peer.got) {\n                System.out.println(peer.name + \" 받음 \" + peer.got + (peer.closedByServer != null ? \" · 서버가 닫음 \" + peer.closedByServer : \"\"));\n            }\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-websocket"
+      ]
+    },
+    {
+      "id": "stp_3996f05e-9f56-419e-ba6b-8e251181ae0f",
+      "title": "나간 사람 때문에 끊기는 대화방을 고치세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n방송하는 대화방이에요. 입력 `A 연결`, `B 연결`, `B 끊음`, `A 보냄 안녕`, `C 연결`, `A 보냄 또`로 실행하면 A의 연결이 닫혀요.\n\n연결이 닫히면 `afterConnectionClosed`가 불리는데, 지금은 비어 있어요.\n\n**알아두세요**\n\n연결이 닫혀도 명단 속 세션 객체는 그대로 남아요. 닫힌 세션에 `sendMessage`를 부르면 예외가 나고, 스프링은 그 예외가 난 핸들러의 세션, 즉 글을 보낸 사람의 연결을 1011(서버 오류)로 닫아요. 그래서 닫힐 때 명단에서 빼야 해요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. A의 줄 끝과 인원 수를 보세요.\n2. `afterConnectionClosed`의 `고칠 곳` 아래에 닫힌 `session`을 명단 `sessions`에서 빼는 줄을 쓰세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.Set;\nimport java.util.concurrent.CopyOnWriteArraySet;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.CloseStatus;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 여러 웹소켓 연결이 한 대화방을 같이 써요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 지금 열려 있는 연결(세션)이에요. 여러 연결이 함께 쓰고, 넣은 순서대로 돌아요.\n    private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();\n\n    // 핸드셰이크(101)가 끝나 연결이 열리면 불려요.\n    @Override\n    public void afterConnectionEstablished(WebSocketSession session) {\n        sessions.add(session);\n    }\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        // 글 앞에 지금 대화방 인원을 붙여요.\n        TextMessage chat = new TextMessage(\"[\" + sessions.size() + \"명] \" + message.getPayload());\n        // 열려 있는 모든 연결에 보내요(방송). 보낸 사람도 받아요.\n        for (WebSocketSession each : sessions) each.sendMessage(chat);\n    }\n\n    // 연결이 닫히면 불려요(클라이언트가 끊었거나 네트워크가 끊겼을 때).\n    @Override\n    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {\n        // 고칠 곳: 닫힌 연결을 정리해요.\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.Set;\nimport java.util.concurrent.CopyOnWriteArraySet;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.CloseStatus;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 여러 웹소켓 연결이 한 대화방을 같이 써요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 지금 열려 있는 연결(세션)이에요. 여러 연결이 함께 쓰고, 넣은 순서대로 돌아요.\n    private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();\n\n    // 핸드셰이크(101)가 끝나 연결이 열리면 불려요.\n    @Override\n    public void afterConnectionEstablished(WebSocketSession session) {\n        sessions.add(session);\n    }\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        // 글 앞에 지금 대화방 인원을 붙여요.\n        TextMessage chat = new TextMessage(\"[\" + sessions.size() + \"명] \" + message.getPayload());\n        // 열려 있는 모든 연결에 보내요(방송). 보낸 사람도 받아요.\n        for (WebSocketSession each : sessions) each.sendMessage(chat);\n    }\n\n    // 연결이 닫히면 불려요(클라이언트가 끊었거나 네트워크가 끊겼을 때).\n    @Override\n    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {\n        // 닫힌 연결은 명단에서 빼요. 그래야 다음 방송이 닫힌 연결로 가지 않아요.\n        sessions.remove(session);\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "A 연결\nB 연결\nB 끊음\nA 보냄 안녕\nC 연결\nA 보냄 또",
+          "expected": "A 받음 [[1명] 안녕, [2명] 또]\nB 받음 []\nC 받음 [[2명] 또]"
+        },
+        {
+          "input": "A 연결\nB 연결\nA 끊음\nB 보냄 혼자",
+          "expected": "A 받음 []\nB 받음 [[1명] 혼자]"
+        },
+        {
+          "input": "A 연결\nB 연결\nC 연결\nB 끊음\nC 보냄 둘만",
+          "expected": "A 받음 [[2명] 둘만]\nB 받음 []\nC 받음 [[2명] 둘만]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "나간 사람 때문에 끊기는 대화방을 고치는 문제예요.",
+          "target": "text:나간 사람 때문에 끊기는 대화방을 고치세요#1"
+        },
+        {
+          "action": "say",
+          "text": "B가 나간 뒤에 A가 글을 보내는 순서예요.",
+          "target": "text:입력 A 연결, B 연결, B 끊음, A 보냄 안녕, C 연결, A 보냄 또로 실행하면 A의 연결이 닫혀요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "A는 [2명] 안녕을 받은 뒤 서버가 닫음 1011이에요. C는 아무것도 못 받았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "B는 나갔는데 인원이 2명이에요. 닫힌 B가 명단에 남아 있어요.",
+          "target": "code:for (WebSocketSession each : sessions) each.sendMessage(chat);"
+        },
+        {
+          "action": "say",
+          "text": "방송이 닫힌 B에 보내다 예외가 났고, 스프링이 보낸 사람 A의 연결을 1011로 닫았어요.",
+          "target": "text:스프링은 그 예외가 난 핸들러의 세션, 즉 글을 보낸 사람의 연결을 1011(서버 오류)로 닫아요."
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳: 닫힌 연결을 정리해요.\n",
+          "after": "        // 닫힌 연결은 명단에서 빼요. 그래야 다음 방송이 닫힌 연결로 가지 않아요.\n        sessions.remove(session);\n",
+          "say": "연결이 닫히면 명단에서 빼요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 A는 [1명] 안녕, [2명] 또를 받고, C도 [2명] 또를 받았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 보낼 때 isOpen으로 닫힌 세션만 건너뛰기 쉬워요. 오류는 사라져도 명단은 계속 커지고 인원이 틀려요.",
+          "target": "code:sessions.remove(session);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.io.ByteArrayOutputStream;\nimport java.io.DataInputStream;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.Socket;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Scanner;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.TimeUnit;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 클라이언트 하나의 행동이에요(예: A 연결, A 보냄 안녕, A 끊음).\n// 클라이언트는 TCP 소켓 위에서 웹소켓 규칙(RFC 6455)을 직접 따라요. 행동마다 서버가 그 일을 다 처리할 때까지 기다려서\n// 결과가 늘 같아요: 글을 보낸 뒤에는 ping의 pong을, 끊은 뒤에는 서버가 TCP 연결까지 닫는 것을 기다려요.\n// 끝나면 남은 연결을 닫고, 클라이언트마다 받은 글을 순서대로 출력해요.\nclass Check {\n    static class Peer {\n        final String name;\n        final List<String> got = new ArrayList<>();\n        final Socket socket;\n        final OutputStream out;\n        final DataInputStream in;\n        // 서버가 보낸 닫기 코드예요. 서버가 먼저 닫았을 때만 채워져요.\n        Integer closedByServer = null;\n        boolean sentClose = false;\n        final CompletableFuture<Void> ended = new CompletableFuture<>();\n        volatile CompletableFuture<Void> pong = new CompletableFuture<>();\n\n        Peer(String name, int port) throws IOException {\n            this.name = name;\n            socket = new Socket(\"127.0.0.1\", port);\n            out = socket.getOutputStream();\n            in = new DataInputStream(socket.getInputStream());\n            // 웹소켓도 처음에는 HTTP 요청이에요. Upgrade 헤더로 「웹소켓으로 바꿔요」라고 부탁해요.\n            out.write((\"GET /chat HTTP/1.1\\r\\nHost: 127.0.0.1:\" + port + \"\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\"\n                    + \"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8));\n            String status = readLine();\n            while (!readLine().isEmpty()) { }\n            if (!status.startsWith(\"HTTP/1.1 101\")) throw new IOException(name + \" 연결 실패: \" + status);\n            Thread reader = new Thread(this::read);\n            reader.setDaemon(true);\n            reader.start();\n        }\n\n        String readLine() throws IOException {\n            ByteArrayOutputStream line = new ByteArrayOutputStream();\n            int b;\n            while ((b = in.read()) != '\\n') {\n                if (b < 0) throw new IOException(\"연결이 끊겼어요\");\n                if (b != '\\r') line.write(b);\n            }\n            return line.toString(StandardCharsets.UTF_8);\n        }\n\n        // 서버가 보낸 프레임을 읽어요. TCP 연결이 닫히면 끝나요.\n        void read() {\n            try {\n                while (true) {\n                    int head = in.read();\n                    if (head < 0) break;\n                    int opcode = head & 0x0F;\n                    long length = in.readUnsignedByte() & 0x7F;\n                    if (length == 126) length = in.readUnsignedShort();\n                    else if (length == 127) length = in.readLong();\n                    byte[] payload = new byte[(int) length];\n                    in.readFully(payload);\n                    if (opcode == 1) {\n                        synchronized (got) { got.add(new String(payload, StandardCharsets.UTF_8)); }\n                    } else if (opcode == 10) {\n                        pong.complete(null);\n                    } else if (opcode == 8) {\n                        if (!sentClose) {\n                            closedByServer = payload.length >= 2 ? ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF) : 1005;\n                            frame(8, new byte[] {payload.length >= 2 ? payload[0] : 3, payload.length >= 2 ? payload[1] : (byte) 0xE8});\n                        }\n                        pong.complete(null);\n                    }\n                }\n            } catch (IOException e) {\n                // 연결이 닫히면 읽기를 멈춰요.\n            } finally {\n                pong.complete(null);\n                ended.complete(null);\n            }\n        }\n\n        // 클라이언트가 보내는 프레임은 마스크를 씌워야 해요(규칙). 여기서는 0으로 씌워 글이 그대로 가요.\n        synchronized void frame(int opcode, byte[] payload) throws IOException {\n            ByteArrayOutputStream frame = new ByteArrayOutputStream();\n            frame.write(0x80 | opcode);\n            if (payload.length < 126) frame.write(0x80 | payload.length);\n            else { frame.write(0x80 | 126); frame.write(payload.length >> 8); frame.write(payload.length & 0xFF); }\n            frame.write(new byte[4]);\n            frame.write(payload);\n            out.write(frame.toByteArray());\n            out.flush();\n        }\n\n        void sync() throws Exception {\n            if (ended.isDone()) return;\n            pong = new CompletableFuture<>();\n            frame(9, new byte[0]);\n            pong.get(5, TimeUnit.SECONDS);\n        }\n\n        void send(String text) throws Exception {\n            if (ended.isDone() || closedByServer != null) return;\n            frame(1, text.getBytes(StandardCharsets.UTF_8));\n            sync();\n        }\n\n        void close() throws Exception {\n            if (!ended.isDone() && closedByServer == null) {\n                sentClose = true;\n                frame(8, new byte[] {3, (byte) 0xE8});\n            }\n            ended.get(5, TimeUnit.SECONDS);\n            socket.close();\n        }\n    }\n\n    static void run(int port) throws Exception {\n        Map<String, Peer> peers = new LinkedHashMap<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            switch (parts[1]) {\n                case \"연결\" -> { Peer peer = new Peer(parts[0], port); peers.put(parts[0], peer); peer.sync(); }\n                case \"보냄\" -> peers.get(parts[0]).send(parts[2]);\n                case \"끊음\" -> peers.get(parts[0]).close();\n                default -> { }\n            }\n        }\n        for (Peer peer : peers.values()) {\n            peer.close();\n            synchronized (peer.got) {\n                System.out.println(peer.name + \" 받음 \" + peer.got + (peer.closedByServer != null ? \" · 서버가 닫음 \" + peer.closedByServer : \"\"));\n            }\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-websocket"
+      ]
+    },
+    {
+      "id": "stp_873f007c-5d15-475d-bf1b-eb2b77ce4c7c",
+      "title": "입장·퇴장 알림이 모두에게 맞게 가게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n입력 `A 연결`, `B 연결`, `A 보냄 안녕`, `B 끊음`, `A 보냄 혼자`로 실행하면 A가 B의 입장을 모르고, B가 나간 뒤 A의 연결이 닫혀요.\n\n고칠 곳은 두 군데예요. 입장 알림을 누구에게 보내는지와, 퇴장 알림과 명단 정리의 순서예요.\n\n**알아두세요**\n\n알림의 대상은 그 순간의 명단이에요. 새 사람을 명단에 넣은 뒤 방송하면 새 사람과 기존 사람 모두 받아요. 나간 사람은 명단에서 먼저 빼고 방송해야, 닫힌 연결로 보내지 않고 인원도 남은 사람 수가 돼요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. A가 받은 입장 알림과 A의 줄 끝을 보세요.\n2. `고칠 곳(1)` 아래 줄을 `broadcast`로 입장 알림을 보내는 줄로 바꾸세요.\n3. `고칠 곳(2)` 아래 두 줄의 순서를 바꿔 명단에서 먼저 빼고 퇴장 알림을 방송하세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.util.Set;\nimport java.util.concurrent.CopyOnWriteArraySet;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.CloseStatus;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 여러 웹소켓 연결이 한 대화방을 같이 써요. 들어오고 나갈 때 모두에게 알려요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 지금 열려 있는 연결(세션)이에요. 여러 연결이 함께 쓰고, 넣은 순서대로 돌아요.\n    private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();\n\n    // 명단의 모든 연결에 같은 글을 보내요.\n    private void broadcast(String text) throws Exception {\n        TextMessage message = new TextMessage(text);\n        for (WebSocketSession each : sessions) each.sendMessage(message);\n    }\n\n    @Override\n    public void afterConnectionEstablished(WebSocketSession session) throws Exception {\n        sessions.add(session);\n        // 고칠 곳(1): 새 사람이 들어온 것을 알려요.\n        session.sendMessage(new TextMessage(\"입장 · \" + sessions.size() + \"명\"));\n    }\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        broadcast(\"[\" + sessions.size() + \"명] \" + message.getPayload());\n    }\n\n    @Override\n    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {\n        // 고칠 곳(2): 남은 사람들에게 나간 것을 알려요.\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n        sessions.remove(session);\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.util.Set;\nimport java.util.concurrent.CopyOnWriteArraySet;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.socket.CloseStatus;\nimport org.springframework.web.socket.TextMessage;\nimport org.springframework.web.socket.WebSocketSession;\nimport org.springframework.web.socket.config.annotation.EnableWebSocket;\nimport org.springframework.web.socket.config.annotation.WebSocketConfigurer;\nimport org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;\nimport org.springframework.web.socket.handler.TextWebSocketHandler;\n\n// 여러 웹소켓 연결이 한 대화방을 같이 써요. 들어오고 나갈 때 모두에게 알려요.\nclass ChatHandler extends TextWebSocketHandler {\n    // 지금 열려 있는 연결(세션)이에요. 여러 연결이 함께 쓰고, 넣은 순서대로 돌아요.\n    private final Set<WebSocketSession> sessions = new CopyOnWriteArraySet<>();\n\n    // 명단의 모든 연결에 같은 글을 보내요.\n    private void broadcast(String text) throws Exception {\n        TextMessage message = new TextMessage(text);\n        for (WebSocketSession each : sessions) each.sendMessage(message);\n    }\n\n    @Override\n    public void afterConnectionEstablished(WebSocketSession session) throws Exception {\n        sessions.add(session);\n        // 들어온 사람만이 아니라 대화방 모두에게 알려요.\n        broadcast(\"입장 · \" + sessions.size() + \"명\");\n    }\n\n    @Override\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {\n        broadcast(\"[\" + sessions.size() + \"명] \" + message.getPayload());\n    }\n\n    @Override\n    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {\n        // 닫힌 연결을 먼저 빼요. 그래야 퇴장 알림이 닫힌 연결로 가지 않고 인원도 맞아요.\n        sessions.remove(session);\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n    }\n}\n\n// /chat 주소로 오는 웹소켓 연결을 ChatHandler에 맡겨요.\n@Configuration\n@EnableWebSocket\nclass SocketConfig implements WebSocketConfigurer {\n    @Override\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {\n        registry.addHandler(new ChatHandler(), \"/chat\");\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 내장 웹 서버(톰캣)가 웹소켓 연결도 받아요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 검사 코드(app/Check.java)의 클라이언트가 이 포트로 연결해요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.run(port);\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "A 연결\nB 연결\nA 보냄 안녕\nB 끊음\nA 보냄 혼자",
+          "expected": "A 받음 [입장 · 1명, 입장 · 2명, [2명] 안녕, 퇴장 · 1명, [1명] 혼자]\nB 받음 [입장 · 2명, [2명] 안녕]"
+        },
+        {
+          "input": "A 연결\nB 연결\nC 연결\nA 끊음\nC 보냄 남은 둘",
+          "expected": "A 받음 [입장 · 1명, 입장 · 2명, 입장 · 3명]\nB 받음 [입장 · 2명, 입장 · 3명, 퇴장 · 2명, [2명] 남은 둘]\nC 받음 [입장 · 3명, 퇴장 · 2명, [2명] 남은 둘, 퇴장 · 1명]"
+        },
+        {
+          "input": "A 연결\nA 끊음\nB 연결\nB 보냄 처음",
+          "expected": "A 받음 [입장 · 1명]\nB 받음 [입장 · 1명, [1명] 처음]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "입장·퇴장 알림이 모두에게 맞게 가게 하는 문제예요.",
+          "target": "text:입장·퇴장 알림이 모두에게 맞게 가게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "A와 B가 들어와 이야기하다가 B가 나가는 순서예요.",
+          "target": "text:입력 A 연결, B 연결, A 보냄 안녕, B 끊음, A 보냄 혼자로 실행하면 A가 B의 입장을 모르고, B가 나간 뒤 A의 연결이 닫혀요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "A는 입장 · 1명만 받았어요. B가 들어온 건 몰라요. 그리고 A가 1011로 닫혔어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "입장 알림을 들어온 사람에게만 보내고 있어요.",
+          "target": "code:session.sendMessage(new TextMessage(\"입장 · \" + sessions.size() + \"명\"));"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳(1): 새 사람이 들어온 것을 알려요.\n        session.sendMessage(new TextMessage(\"입장 · \" + sessions.size() + \"명\"));\n",
+          "after": "        // 들어온 사람만이 아니라 대화방 모두에게 알려요.\n        broadcast(\"입장 · \" + sessions.size() + \"명\");\n",
+          "say": "입장 알림을 broadcast로 모두에게 보내요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 A가 입장 · 2명도 받았어요. 하지만 A는 아직 1011로 닫혀요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "퇴장 알림을 먼저 방송해서, 닫힌 B에게도 보내려다 실패해요. 그래서 명단에서 빼는 줄까지 못 가요.",
+          "target": "code:broadcast(\"퇴장 · \" + sessions.size() + \"명\");"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳(2): 남은 사람들에게 나간 것을 알려요.\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n        sessions.remove(session);\n",
+          "after": "        // 닫힌 연결을 먼저 빼요. 그래야 퇴장 알림이 닫힌 연결로 가지 않고 인원도 맞아요.\n        sessions.remove(session);\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n",
+          "say": "명단에서 먼저 빼고 퇴장 알림을 방송해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "A가 퇴장 · 1명, [1명] 혼자까지 받았어요. 연결도 닫히지 않았고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 퇴장 알림에서 isOpen으로 닫힌 연결만 건너뛰기 쉬워요. 오류는 없어도 인원이 나간 사람까지 세요.",
+          "target": "code:sessions.remove(session);"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.io.ByteArrayOutputStream;\nimport java.io.DataInputStream;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.net.Socket;\nimport java.nio.charset.StandardCharsets;\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Scanner;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.TimeUnit;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 클라이언트 하나의 행동이에요(예: A 연결, A 보냄 안녕, A 끊음).\n// 클라이언트는 TCP 소켓 위에서 웹소켓 규칙(RFC 6455)을 직접 따라요. 행동마다 서버가 그 일을 다 처리할 때까지 기다려서\n// 결과가 늘 같아요: 글을 보낸 뒤에는 ping의 pong을, 끊은 뒤에는 서버가 TCP 연결까지 닫는 것을 기다려요.\n// 끝나면 남은 연결을 닫고, 클라이언트마다 받은 글을 순서대로 출력해요.\nclass Check {\n    static class Peer {\n        final String name;\n        final List<String> got = new ArrayList<>();\n        final Socket socket;\n        final OutputStream out;\n        final DataInputStream in;\n        // 서버가 보낸 닫기 코드예요. 서버가 먼저 닫았을 때만 채워져요.\n        Integer closedByServer = null;\n        boolean sentClose = false;\n        final CompletableFuture<Void> ended = new CompletableFuture<>();\n        volatile CompletableFuture<Void> pong = new CompletableFuture<>();\n\n        Peer(String name, int port) throws IOException {\n            this.name = name;\n            socket = new Socket(\"127.0.0.1\", port);\n            out = socket.getOutputStream();\n            in = new DataInputStream(socket.getInputStream());\n            // 웹소켓도 처음에는 HTTP 요청이에요. Upgrade 헤더로 「웹소켓으로 바꿔요」라고 부탁해요.\n            out.write((\"GET /chat HTTP/1.1\\r\\nHost: 127.0.0.1:\" + port + \"\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\n\"\n                    + \"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\\r\\nSec-WebSocket-Version: 13\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8));\n            String status = readLine();\n            while (!readLine().isEmpty()) { }\n            if (!status.startsWith(\"HTTP/1.1 101\")) throw new IOException(name + \" 연결 실패: \" + status);\n            Thread reader = new Thread(this::read);\n            reader.setDaemon(true);\n            reader.start();\n        }\n\n        String readLine() throws IOException {\n            ByteArrayOutputStream line = new ByteArrayOutputStream();\n            int b;\n            while ((b = in.read()) != '\\n') {\n                if (b < 0) throw new IOException(\"연결이 끊겼어요\");\n                if (b != '\\r') line.write(b);\n            }\n            return line.toString(StandardCharsets.UTF_8);\n        }\n\n        // 서버가 보낸 프레임을 읽어요. TCP 연결이 닫히면 끝나요.\n        void read() {\n            try {\n                while (true) {\n                    int head = in.read();\n                    if (head < 0) break;\n                    int opcode = head & 0x0F;\n                    long length = in.readUnsignedByte() & 0x7F;\n                    if (length == 126) length = in.readUnsignedShort();\n                    else if (length == 127) length = in.readLong();\n                    byte[] payload = new byte[(int) length];\n                    in.readFully(payload);\n                    if (opcode == 1) {\n                        synchronized (got) { got.add(new String(payload, StandardCharsets.UTF_8)); }\n                    } else if (opcode == 10) {\n                        pong.complete(null);\n                    } else if (opcode == 8) {\n                        if (!sentClose) {\n                            closedByServer = payload.length >= 2 ? ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF) : 1005;\n                            frame(8, new byte[] {payload.length >= 2 ? payload[0] : 3, payload.length >= 2 ? payload[1] : (byte) 0xE8});\n                        }\n                        pong.complete(null);\n                    }\n                }\n            } catch (IOException e) {\n                // 연결이 닫히면 읽기를 멈춰요.\n            } finally {\n                pong.complete(null);\n                ended.complete(null);\n            }\n        }\n\n        // 클라이언트가 보내는 프레임은 마스크를 씌워야 해요(규칙). 여기서는 0으로 씌워 글이 그대로 가요.\n        synchronized void frame(int opcode, byte[] payload) throws IOException {\n            ByteArrayOutputStream frame = new ByteArrayOutputStream();\n            frame.write(0x80 | opcode);\n            if (payload.length < 126) frame.write(0x80 | payload.length);\n            else { frame.write(0x80 | 126); frame.write(payload.length >> 8); frame.write(payload.length & 0xFF); }\n            frame.write(new byte[4]);\n            frame.write(payload);\n            out.write(frame.toByteArray());\n            out.flush();\n        }\n\n        void sync() throws Exception {\n            if (ended.isDone()) return;\n            pong = new CompletableFuture<>();\n            frame(9, new byte[0]);\n            pong.get(5, TimeUnit.SECONDS);\n        }\n\n        void send(String text) throws Exception {\n            if (ended.isDone() || closedByServer != null) return;\n            frame(1, text.getBytes(StandardCharsets.UTF_8));\n            sync();\n        }\n\n        void close() throws Exception {\n            if (!ended.isDone() && closedByServer == null) {\n                sentClose = true;\n                frame(8, new byte[] {3, (byte) 0xE8});\n            }\n            ended.get(5, TimeUnit.SECONDS);\n            socket.close();\n        }\n    }\n\n    static void run(int port) throws Exception {\n        Map<String, Peer> peers = new LinkedHashMap<>();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String[] parts = in.nextLine().trim().split(\" \", 3);\n            if (parts.length < 2) continue;\n            switch (parts[1]) {\n                case \"연결\" -> { Peer peer = new Peer(parts[0], port); peers.put(parts[0], peer); peer.sync(); }\n                case \"보냄\" -> peers.get(parts[0]).send(parts[2]);\n                case \"끊음\" -> peers.get(parts[0]).close();\n                default -> { }\n            }\n        }\n        for (Peer peer : peers.values()) {\n            peer.close();\n            synchronized (peer.got) {\n                System.out.println(peer.name + \" 받음 \" + peer.got + (peer.closedByServer != null ? \" · 서버가 닫음 \" + peer.closedByServer : \"\"));\n            }\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-websocket"
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}

@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "e4766844f4dcd0211aee9b82289625383bb14850d5b6930e027600cf59c1288f",
+  "entry": [
+    {
+      "action": "say",
+      "text": "주문을 받고 끊긴 뒤, 다시 붙어 배송을 받는 순서예요.",
+      "target": "text:입력 주문 끊김 재연결 배송은 주문을 받고 연결이 끊긴 뒤, 다시 연결해 배송을 받는 순서예요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "action": "say",
+      "text": "연결 1에서 1번 주문을 받고 끊겼어요. 그리고 끝이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "끊김을 출력한 바로 뒤에 break가 있어서 반복문을 빠져나가요.",
+      "target": "code:System.out.println(\"  끊김\");"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 연결이 끊기면 여기서 멈춰요.\n                break;\n",
+      "after": "                // 멈추지 않으면 반복문이 다시 돌아 새로 연결해요.\n",
+      "say": "break를 지워 끊긴 뒤에도 반복문이 돌게 해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "action": "say",
+      "text": "연결 2가 열려 2번 배송을 받았어요. 연결 3에서는 204가 와서 멈췄고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "204는 서버가 더 보낼 게 없다는 신호예요. 그래서 다섯 번을 다 채우지 않았어요.",
+      "target": "code:if (response.statusCode() == 204) {"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 204도 끊김처럼 다시 연결하게 하기 쉬워요. 그러면 할 일 없는 연결을 계속 맺어요.",
+      "target": "code:System.out.println(\"연결 \" + attempt + \": 204 · 더 받을 알림 없음\");"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
