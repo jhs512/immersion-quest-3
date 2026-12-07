@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "500c39b3101122267fbbc82fd393618bb5896898cd34d6b263966b6a59fdad79",
+  "entry": [
+    {
+      "action": "say",
+      "text": "연결 객체가 준비되면 알리는 프로그램이에요. 인사는 다른 모듈의 Promise 작업이 보내요.",
+      "target": "text:다른 모듈이 미리 걸어 둔 Promise 작업이 연결로 인사를 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "연결 객체 만듦과 인사 보냄만 있어요. 준비 알림 받음 줄이 없죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "생성자 안에서 바로 알렸어요. 그때는 아직 on으로 듣기 전이에요.",
+      "target": "code:this.announce();"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 지금 바로 알리면 아직 'ready'를 듣는 코드가 없어요.\n    this.announce();\n",
+      "after": "    // nextTick 콜백은 지금 코드가 끝나자마자, 이미 걸린 Promise 작업보다도 먼저 실행돼요.\n    // 화살표 함수로 감싸야 announce 안의 this가 이 연결 객체예요.\n    process.nextTick(() => this.announce());\n",
+      "say": "nextTick으로 미뤄서, 지금 코드가 끝나자마자 알리게 해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 준비 알림 받음이 나오고, 그다음에 인사 보냄이 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "Promise 작업이 먼저 걸려 있었는데도 nextTick 콜백이 앞섰어요.",
+      "target": "text:CommonJS 파일에서는 이미 걸린 Promise 작업보다도 먼저예요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. Promise.resolve().then으로 미루면 미리 걸린 인사 작업 뒤가 돼요. 그러면 준비 전이라 인사를 못 보내요.",
+      "target": "code:process.nextTick(() => this.announce());"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

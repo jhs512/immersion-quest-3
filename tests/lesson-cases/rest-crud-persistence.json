@@ -1,0 +1,191 @@
+{
+  "course": "tests/fixtures/player-pilot/글/course.json",
+  "lesson": "courses/redesigned/rest-crud-persistence.json",
+  "expected_outputs": [
+    [
+      "200 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json [{\"id\":1,\"title\":\"요가\"}]\n-- 앱을 다시 켰어요 --\n200 application/json []",
+      "200 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json [{\"id\":1,\"title\":\"요가\"}]\n-- 앱을 다시 켰어요 --\n200 application/json [{\"id\":1,\"title\":\"요가\"}]"
+    ],
+    [
+      "200 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":2,\"title\":\"운동\"}",
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}"
+    ],
+    [
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":1,\"title\":\"요가\"}\n500 application/json {\"timestamp\":\"…\",\"status\":500,\"error\":\"Internal Server Error\",\"path\":\"/memos/9\"}",
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":1,\"title\":\"요가\"}\n404 - (본문 없음)"
+    ],
+    [
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":1,\"title\":\"수영\"}\n200 application/json {\"id\":9,\"title\":\"독서\"}\n200 application/json [{\"id\":1,\"title\":\"수영\"}]",
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":1,\"title\":\"수영\"}\n404 - (본문 없음)\n200 application/json [{\"id\":1,\"title\":\"수영\"}]"
+    ],
+    [
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n204 - (본문 없음)\n200 application/json []\n204 - (본문 없음)",
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n204 - (본문 없음)\n200 application/json [{\"id\":2,\"title\":\"운동\"}]\n204 - (본문 없음)",
+      "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n204 - (본문 없음)\n200 application/json [{\"id\":2,\"title\":\"운동\"}]\n404 - (본문 없음)"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "// 이제 쓰지 않으니 스프링에 등록하지 않아요.\nclass MemoryMemoStore",
+          "@Repository\nclass MemoryMemoStore"
+        ]
+      ],
+      "reason": "두 저장소를 모두 등록하면 MemoStore 빈이 둘이라 앱이 켜지지 않아요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "\"jdbc:h2:./memo\"",
+          "\"jdbc:h2:mem:memo\""
+        ]
+      ],
+      "reason": "H2 메모리 DB(jdbc:h2:mem:)는 마지막 연결이 닫히면 사라져요. 파일 DB여야 다시 켜도 남아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n",
+          "        return ResponseEntity.status(201).body(saved);\n"
+        ]
+      ],
+      "reason": "201만 보내면 Location 헤더가 없어 새 글의 주소를 알 수 없어요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "URI.create(\"/memos/\" + saved.id())",
+          "URI.create(\"/memos/1\")"
+        ]
+      ],
+      "reason": "주소 번호를 1로 적어 두면 두 번째 글도 /memos/1을 가리켜요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        if (found.isEmpty()) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(found.get());\n",
+          "        return ResponseEntity.ok(found.orElse(null));\n"
+        ]
+      ],
+      "reason": "빈 결과를 null로 넘기면 500은 사라져도 200과 빈 본문이 가요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "if (changed == 0) return ResponseEntity.notFound().build();",
+          "if (changed == 0) return ResponseEntity.badRequest().build();"
+        ]
+      ],
+      "reason": "없는 글에 400을 보내면 요청 모양이 틀렸다는 뜻이 돼요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n",
+          "             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo\")) {\n"
+        ]
+      ],
+      "reason": "컨트롤러만 고치면 하나를 지울 때 다른 글도 모두 사라져요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        if (store.delete(id) == 0) return ResponseEntity.notFound().build();\n",
+          "        store.delete(id);\n"
+        ]
+      ],
+      "reason": "WHERE만 고치면 없는 번호를 지워도 204예요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "@Repository\nclass JdbcMemoStore",
+          "@org.springframework.stereotype.Component\nclass JdbcMemoStore"
+        ]
+      ],
+      "reason": "@Component로 등록해도 스프링이 같은 저장소를 컨트롤러에 넣어요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n",
+          "        return ResponseEntity.created(org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentRequest()\n                .path(\"/{id}\").buildAndExpand(saved.id()).toUri()).body(saved);\n"
+        ]
+      ],
+      "reason": "지금 요청 주소에 번호를 붙여 만든 전체 주소(http://127.0.0.1:포트/memos/1)도 같은 자원을 가리켜요. 검사 코드는 포트 앞부분을 떼고 비교해요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n",
+          "        return ResponseEntity.status(201).location(URI.create(\"/memos/\" + saved.id())).body(saved);\n"
+        ]
+      ],
+      "reason": "상태 코드와 Location을 따로 정해도 같은 응답이에요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        if (found.isEmpty()) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(found.get());\n",
+          "        return found.map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());\n"
+        ]
+      ],
+      "reason": "Optional의 map과 orElse로 써도 있으면 200, 없으면 404예요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        if (found.isEmpty()) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(found.get());\n",
+          "        if (found.isPresent()) return ResponseEntity.ok(found.get());\n        return ResponseEntity.notFound().build();\n"
+        ]
+      ],
+      "reason": "있는지 먼저 물어도 같은 응답이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "        int changed = store.update(id, request.title());\n        if (changed == 0) return ResponseEntity.notFound().build();\n",
+          "        if (store.findById(id).isEmpty()) return ResponseEntity.notFound().build();\n        store.update(id, request.title());\n"
+        ]
+      ],
+      "reason": "먼저 조회해 없으면 404로 돌려보내도 응답은 같아요. 쿼리가 한 번 더 나갈 뿐이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "if (changed == 0)",
+          "if (changed != 1)"
+        ]
+      ],
+      "reason": "번호는 기본 키라 바뀐 행은 0 아니면 1이에요. 1이 아닐 때 404여도 같아요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        if (store.delete(id) == 0) return ResponseEntity.notFound().build();\n",
+          "        int deleted = store.delete(id);\n        if (deleted == 0) return ResponseEntity.notFound().build();\n"
+        ]
+      ],
+      "reason": "지운 행 수를 변수에 받아 비교해도 같아요."
+    }
+  ]
+}

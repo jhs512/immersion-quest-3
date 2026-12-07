@@ -1,0 +1,125 @@
+# node vv24.22.3 on Windows, 20 runs per solution x input; rejects/accepts 20 runs each (P/F per test input)
+## node-event-loop
+=== 1 timer-after-sync
+  SOL [A1 A2 A3] x20 PASS code=0 
+  START [A1 A2 A3] fails: 접수 A1 | 접수 A2 | 접수 A3 | 저장된 주문 0건 | 저장 A1 | 저장 A2 | 저장 A3 
+  SOL [B7] x20 PASS code=0 
+  START [B7] fails: 접수 B7 | 저장된 주문 0건 | 저장 B7 
+  SOL [C1 C2] x20 PASS code=0 
+  START [C1 C2] fails: 접수 C1 | 접수 C2 | 저장된 주문 0건 | 저장 C1 | 저장 C2 
+  reject OK ['F', 'F', 'F'] 개수를 지금 읽어 두면 예약할 때의 0이에요. 출력만 늦어지고 값은 그대
+  reject OK ['F', 'F', 'F'] 요약 타이머를 반복문보다 먼저 예약하면 저장 타이머들보다 먼저 실행돼 0
+  accept OK ['P', 'P', 'P'] 마지막 저장 콜백에서 저장한 수가 주문 수와 같아질 때 요약을 출력해도 
+=== 2 await-then-start
+  SOL [캐시] x20 PASS code=0 
+  START [캐시] fails: 설정 읽기 시작 | 서버 시작: null | 설정 읽기 끝 
+  SOL [디스크] x20 PASS code=0 
+  START [디스크] fails: 설정 읽기 시작 | 서버 시작: null | 설정 읽기 끝 
+  reject OK ['P', 'F'] 0ms 타이머는 설정 읽기를 기다리지 않아요. 캐시에서는 맞아 보여도 5
+  reject OK ['F', 'F'] require를 쓰는 이 파일의 맨 위에서는 await를 쓸 수 없어 실
+  accept OK ['P', 'P'] async 함수 main 안에서 await load()로 기다린 뒤 출력
+=== 3 microtask-starves-timer
+  SOL [1000] x20 PASS code=0 
+  START [1000] fails: 1000번 확인했지만 응답이 없어요 | 응답 도착 
+  SOL [3] x20 PASS code=0 
+  START [3] fails: 3번 확인했지만 응답이 없어요 | 응답 도착 
+  SOL [50] x20 PASS code=0 
+  START [50] fails: 50번 확인했지만 응답이 없어요 | 응답 도착 
+  reject OK ['F', 'F', 'F'] nextTick 콜백도 타이머보다 먼저 실행돼요. 계속 다시 예약하면 응
+  reject OK ['F', 'F', 'F'] queueMicrotask도 마이크로태스크예요. Promise.then과
+  accept OK ['P', 'P', 'P'] 화살표 함수로 감싸 예약해도 같은 0ms 타이머예요.
+=== 4 nexttick-ready
+  SOL [db] x20 PASS code=0 
+  START [db] fails: 연결 객체 만듦 | db: 인사 보냄 
+  SOL [cache] x20 PASS code=0 
+  START [cache] fails: 연결 객체 만듦 | cache: 인사 보냄 
+  reject OK ['F', 'F'] Promise 작업은 먼저 걸린 인사 작업 뒤에 실행돼요. 준비 전이라 
+  reject OK ['F', 'F'] 타이머는 Promise 작업보다 늦어요. 인사를 먼저 보내려다 준비 전이
+  reject OK ['F', 'F'] 메서드만 넘기면 announce 안의 this가 연결 객체가 아니라 실행
+  accept OK ['P', 'P'] bind로 this를 연결 객체에 묶어 넘겨도 같은 nextTick 예약
+=== 5 split-long-work
+  SOL [3 2000000] x20 PASS code=0 
+  START [3 2000000] fails: 작업 1 끝 | 작업 2 끝 | 작업 3 끝 | 모든 작업 끝 | 헬스 체크 응답: 작업 3/3 끝난 때 
+  SOL [2 2000000] x20 PASS code=0 
+  START [2 2000000] fails: 작업 1 끝 | 작업 2 끝 | 모든 작업 끝 | 헬스 체크 응답: 작업 2/2 끝난 때 
+  SOL [4 1000000] x20 PASS code=0 
+  START [4 1000000] fails: 작업 1 끝 | 작업 2 끝 | 작업 3 끝 | 작업 4 끝 | 모든 작업 끝 | 헬스 체크 응답: 작업 4/4 끝난 때 
+  reject OK ['F', 'F', 'F'] Promise 콜백은 마이크로태스크라 타이머보다 먼저 실행돼요. 헬스 체
+  reject OK ['F', 'F', 'F'] async를 붙여도 await가 없으면 함수는 끝까지 한 번에 실행돼요.
+  reject OK ['F', 'F', 'F'] nextTick 콜백은 타이머보다 먼저 실행돼요. 조각이 계속 앞서서 헬
+  accept OK ['P', 'P', 'P'] setTimeout의 셋째 인자로 다음 조각 번호를 넘겨도 같은 0ms 
+  accept OK ['P', 'P', 'P'] setImmediate도 이벤트 루프를 한 바퀴 돌게 해요. 조각 계산이
+=== 6 event-loop-challenge
+  SOL [디스크 3] x20 PASS code=0 
+  START [디스크 3] fails: 경로 2개 읽음 
+  SOL [캐시 2] x20 PASS code=0 
+  START [캐시 2] fails: 경로 2개 읽음 
+  SOL [디스크 1] x20 PASS code=0 
+  START [디스크 1] fails: 경로 2개 읽음 
+  reject OK ['F', 'P', 'F'] 0ms 타이머는 경로 읽기를 기다리지 않아요. 디스크에서는 경로가 nul
+  reject OK ['F', 'F', 'P'] 조각을 Promise 콜백으로 이어 붙이면 마이크로태스크라 헬스 체크 타
+  accept OK ['P', 'P', 'P'] 화살표 함수로 감싸 then에 넘기고 셋째 인자로 조각 번호를 넘겨도 순
+## node-backpressure
+=== 1 write-returns-false
+  SOL [8 4] x20 PASS code=0 
+  START [8 4] fails: 조각 1 · 대기 4바이트 | 조각 2 · 대기 8바이트 | 조각 3 · 대기 12바이트 | 조각 4 · 대기 16바이트 | 조각 5 · 대기 20바이트 | 조각 6 · 대기 24바이트 | 조각 7 · 대기 28바이트 | 조각 8 · 대기 32바이트 | 받은 바이트 32 
+  SOL [3 4] x20 PASS code=0 
+  START [3 4] fails: 조각 1 · 대기 4바이트 | 조각 2 · 대기 8바이트 | 조각 3 · 대기 12바이트 | 받은 바이트 12 
+  SOL [2 20] x20 PASS code=0 
+  START [2 20] fails: 조각 1 · 대기 20바이트 | 조각 2 · 대기 40바이트 | 받은 바이트 40 
+  reject OK ['F', 'P', 'F'] 쓰기 전의 쌓인 양을 보면 이번 조각이 빠져 있어서 16바이트에 닿는 조
+  reject OK ['F', 'P', 'F'] writable은 아직 쓸 수 있는 스트림인지(닫히지 않았는지)라서 늘 
+  accept OK ['P', 'P', 'P'] 쓴 뒤에 쌓인 양과 highWaterMark를 비교하면 write가 돌려
+=== 2 await-drain
+  SOL [100 4] x20 PASS code=0 
+  START [100 4] fails: 보낸 조각 100개 · 받은 바이트 400 · 최대 대기 400바이트 
+  SOL [10 4] x20 PASS code=0 
+  START [10 4] fails: 보낸 조각 10개 · 받은 바이트 40 · 최대 대기 40바이트 
+  SOL [3 20] x20 PASS code=0 
+  START [3 20] fails: 보낸 조각 3개 · 받은 바이트 60 · 최대 대기 60바이트 
+  SOL [3 4] x20 PASS code=0 
+  START [3 4] passes!!: 보낸 조각 3개 · 받은 바이트 12 · 최대 대기 12바이트 
+  reject OK ['F', 'F', 'P', 'F'] true를 받은 뒤에는 drain이 오지 않아요. 기다림이 끝나지 않아 
+  reject OK ['F', 'F', 'F', 'P'] await 없이 once만 부르면 기다리지 않고 다음 조각을 보내요. 쌓
+  accept OK ['P', 'P', 'P', 'P'] drain 리스너가 끝내는 Promise를 직접 만들어 기다려도 같아요.
+=== 3 limit-concurrency
+  SOL [3 1 2 1 2] x20 PASS code=0 
+  START [3 1 2 1 2] fails: 작업 1 시작 · 실행 중 1 | 작업 2 시작 · 실행 중 2 | 작업 3 시작 · 실행 중 3 | 작업 4 시작 · 실행 중 4 | 작업 5 시작 · 실행 중 5 | 작업 2 끝 | 작업 4 끝 | 작업 3 끝 | 작업 5 끝 | 작업 1 끝 | 최대 동시 실행 5 
+  SOL [1 1 1] x20 PASS code=0 
+  START [1 1 1] fails: 작업 1 시작 · 실행 중 1 | 작업 2 시작 · 실행 중 2 | 작업 3 시작 · 실행 중 3 | 작업 1 끝 | 작업 2 끝 | 작업 3 끝 | 최대 동시 실행 3 
+  SOL [2 2 2 2] x20 PASS code=0 
+  START [2 2 2 2] fails: 작업 1 시작 · 실행 중 1 | 작업 2 시작 · 실행 중 2 | 작업 3 시작 · 실행 중 3 | 작업 4 시작 · 실행 중 4 | 작업 1 끝 | 작업 2 끝 | 작업 3 끝 | 작업 4 끝 | 최대 동시 실행 4 
+  reject OK ['F', 'F', 'F'] await 없이 부르면 자리를 기다리지 않아요. 모든 작업이 한꺼번에 시
+  reject OK ['F', 'F', 'F'] 자리를 돌려주지 않으면 처음 두 작업 뒤의 작업은 영영 시작하지 못하고 
+  accept OK ['P', 'P', 'P'] 시작 뒤의 코드를 try로 감싸고 finally에서 돌려줘도 같아요. 다
+=== 4 release-in-finally
+  SOL [1 x x 1 1] x20 PASS code=0 
+  START [1 x x 1 1] fails: 작업 1 시작 | 작업 2 시작 | 작업 1 끝 | 작업 3 시작 | 작업 2 실패: 업로드 실패 | 작업 3 실패: 업로드 실패 | 끝 1 · 실패 2 · 시작 못 함 2 
+  SOL [x x 1] x20 PASS code=0 
+  START [x x 1] fails: 작업 1 시작 | 작업 2 시작 | 작업 1 실패: 업로드 실패 | 작업 2 실패: 업로드 실패 | 끝 0 · 실패 2 · 시작 못 함 1 
+  SOL [2 1 x 1] x20 PASS code=0 
+  START [2 1 x 1] passes!!: 작업 1 시작 | 작업 2 시작 | 작업 2 끝 | 작업 3 시작 | 작업 1 끝 | 작업 4 시작 | 작업 3 실패: 업로드 실패 | 작업 4 끝 | 끝 3 · 실패 1 · 시작 못 함 0 
+  reject OK ['F', 'F', 'F'] 오류를 빈 catch로 삼키면 자리는 돌아오지만 실패가 사라져요.
+  reject OK ['F', 'P', 'F'] 실패할 때만 돌려주면 성공한 작업의 자리가 사라져서 줄에 선 작업이 시작
+  accept OK ['P', 'P', 'P'] Promise의 finally로 돌려줘도 성공·실패와 상관없이 실행되고,
+=== 5 bounded-queue
+  SOL [6] x20 PASS code=0 
+  START [6] fails: 요청 1 처리 | 요청 2 처리 | 요청 3 처리 | 요청 4 처리 | 요청 5 처리 | 요청 6 처리 | 처리 6 · 거절 0 · 가장 긴 줄 4 
+  SOL [3] x20 PASS code=0 
+  START [3] passes!!: 요청 1 처리 | 요청 2 처리 | 요청 3 처리 | 처리 3 · 거절 0 · 가장 긴 줄 1 
+  SOL [10] x20 PASS code=0 
+  START [10] fails: 요청 1 처리 | 요청 2 처리 | 요청 3 처리 | 요청 4 처리 | 요청 5 처리 | 요청 6 처리 | 요청 7 처리 | 요청 8 처리 | 요청 9 처리 | 요청 10 처리 | 처리 10 · 거절 0 · 가장 긴 줄 8 
+  reject OK ['F', 'P', 'F'] 크다로 비교하면 줄이 maxQueue보다 하나 더 길어져요.
+  reject OK ['F', 'F', 'F'] 실행 중인 작업까지 줄로 세면 줄이 비어 있어도 거절해요. 잠깐 기다리면
+  accept OK ['P', 'P', 'P'] acquire에서 바로 throw해도, 부른 쪽의 try 안에서 일어나 
+=== 6 bounded-upload-challenge
+  SOL [6 8] x20 PASS code=0 
+  START [6 8] fails: 요청 1 저장 | 요청 2 저장 | 요청 3 저장 | 요청 4 저장 | 요청 5 저장 | 요청 6 저장 | 저장 6 · 거절 0 · 최대 동시 1 · 최대 대기 192바이트 · 받은 바이트 192 
+  SOL [3 2] x20 PASS code=0 
+  START [3 2] fails: 요청 1 저장 | 요청 2 저장 | 요청 3 저장 | 저장 3 · 거절 0 · 최대 동시 1 · 최대 대기 24바이트 · 받은 바이트 24 
+  SOL [5 1] x20 PASS code=0 
+  START [5 1] fails: 요청 1 저장 | 요청 2 저장 | 요청 3 저장 | 요청 4 저장 | 요청 5 저장 | 저장 5 · 거절 0 · 최대 동시 1 · 최대 대기 20바이트 · 받은 바이트 20 
+  reject OK ['F', 'P', 'F'] await 없이 부르면 자리를 기다리지 않고, 거절된 Promise를 아
+  reject OK ['F', 'F', 'P'] drain을 기다리지 않으면 동시 업로드가 2개여도 로그에 보낸 조각이 
+  reject OK ['F', 'P', 'F'] 크다로 비교하면 줄이 하나 더 길어져 거절해야 할 요청을 하나 더 받아요
+  accept OK ['P', 'P', 'P'] drain 리스너가 끝내는 Promise를 직접 만들어 기다려도 같아요.

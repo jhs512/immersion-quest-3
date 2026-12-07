@@ -1,0 +1,513 @@
+{
+  "schema_version": 2,
+  "id": "lsn_4ac63185-7d65-4f6b-85e5-866f5836da04",
+  "revision": "rest-crud-persistence-1",
+  "title": "REST와 저장 · 다시 켜도 남는 글",
+  "description": "메모 API의 글을 자바 리스트 대신 H2 파일 DB에 저장해 앱을 다시 켜도 남게 해요. 만들기는 201과 Location, 없는 글의 읽기·수정·삭제는 404로 응답해요.",
+  "objectives": [
+    "메모리 목록과 H2 파일 DB 저장소를 바꿔 끼우고, 앱을 다시 켜도 글이 남는지 실제 요청으로 확인해요.",
+    "만들기는 201 Created와 새 글의 주소(Location)로 응답해요.",
+    "읽기·수정·삭제에서 없는 글은 404로 응답하고, 그 판단을 조회 결과와 바뀐 행 수로 해요."
+  ],
+  "sources": [
+    "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html",
+    "https://www.rfc-editor.org/rfc/rfc9110.html#name-201-created",
+    "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/PreparedStatement.html#executeUpdate()",
+    "https://h2database.com/html/features.html#embedded_databases"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_1361fa95-5ad4-4a65-9c2b-e409157f08f7",
+      "title": "다시 켜도 남게 저장해요",
+      "objectives": [
+        "메모 API의 저장소를 H2 파일 DB로 바꾸고, 만들기 응답을 201과 Location으로 정해요."
+      ],
+      "units": [
+        {
+          "id": "unt_751681ba-6487-4283-b442-4fff3724e512",
+          "title": "저장소를 바꿔 끼우기",
+          "objectives": [
+            "메모리 리스트에 저장한 글이 앱을 다시 켜면 사라지는 것을 보고, H2 파일 DB 저장소로 바꿔 끼워요.",
+            "새 글을 만들면 201 Created와 새 글의 주소(Location)로 응답해요."
+          ],
+          "premise": "메모 API는 POST /memos로 글을 만들고 GET /memos로 목록을 줘요. 준비 파일 Check.java가 앱을 켜고 입력의 요청을 실제로 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.",
+          "steps": [
+            {
+              "id": "stp_81b2ee0f-bdc2-4f08-a186-52837e94bc81",
+              "objectives": [
+                "자바 리스트에 둔 글은 앱을 끄면 사라지고, H2 파일 DB에 둔 글은 남는 것을 같은 요청으로 비교해요."
+              ]
+            },
+            {
+              "id": "stp_f8373302-53cd-427c-b0cc-11fddac4eb50",
+              "objectives": [
+                "만들기 요청에는 201 Created와, 새 글을 읽을 주소를 담은 Location 헤더로 응답해요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_2b42459d-b3a5-4512-bbcd-66ac45f0b8b2",
+      "title": "없는 글에는 404로 답해요",
+      "objectives": [
+        "읽기·수정·삭제에서 그 번호의 글이 없으면 404로 응답하고, 그 판단을 DB가 돌려준 결과로 해요."
+      ],
+      "units": [
+        {
+          "id": "unt_91a715a8-b048-4466-bd19-3a0b2d3e9a11",
+          "title": "DB가 돌려준 결과로 판단하기",
+          "objectives": [
+            "조회 결과(Optional)가 비면 404로 응답해요.",
+            "수정·삭제는 executeUpdate가 돌려준 행 수가 0이면 404로 응답해요."
+          ],
+          "premise": "메모 API는 글을 H2 파일 DB에 저장하고 만들기에 201과 Location으로 응답해요. 이제 번호로 읽고, 고치고, 지우는 주소를 더해요.",
+          "steps": [
+            {
+              "id": "stp_edd310bd-f738-41fb-a382-b3090f6ff8db",
+              "objectives": [
+                "DB에서 찾은 결과가 빈 Optional이면 꺼내지 않고 404로 응답해요."
+              ]
+            },
+            {
+              "id": "stp_f4ac1c9a-6b4e-4c8c-a8f8-df1ecac1ab6a",
+              "objectives": [
+                "UPDATE의 executeUpdate가 돌려준 행 수로 그 번호의 글이 있었는지 판단해 404로 응답해요."
+              ]
+            },
+            {
+              "id": "stp_02322e6b-bb3a-47aa-928c-3edd918d3da5",
+              "objectives": [
+                "DELETE 문에 WHERE로 지울 행을 정하고, 지운 행 수가 0이면 404로 응답해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_81b2ee0f-bdc2-4f08-a186-52837e94bc81",
+      "title": "앱을 다시 켜도 글이 남게 저장소를 바꾸세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모 API가 글을 자바 리스트에 저장해요. 앱을 다시 켜면 목록이 비어요.\n\nJDBC로 H2 파일 DB에 저장하는 JdbcMemoStore를 준비해 뒀어요. 아직 스프링에 등록하지 않았어요.\n\n**알아두세요**\n\n컨트롤러는 MemoStore 약속(인터페이스)만 알아요. 스프링은 @Repository가 붙은 클래스의 객체를 만들어 컨트롤러에 넣어요. 그래서 어느 클래스에 붙이느냐로 저장 위치가 바뀌어요. jdbc:h2:./memo는 실행 폴더의 파일 DB예요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 재시작 뒤의 목록을 확인하세요.\n2. `MemoryMemoStore` 위의 `@Repository`를 지우세요.\n3. `JdbcMemoStore` 위에 `@Repository`를 붙이세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n}\n\n// 자바 메모리(리스트)에 보관해요. 앱을 끄면 리스트도 같이 사라져요.\n@Repository\nclass MemoryMemoStore implements MemoStore {\n    private final List<Memo> memos = new ArrayList<>();\n\n    public Memo save(String title) {\n        Memo memo = new Memo(memos.size() + 1, title);\n        memos.add(memo);\n        return memo;\n    }\n\n    public List<Memo> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// 고칠 곳: 준비해 둔 JDBC 저장소예요. 아직 스프링에 등록하지 않았어요.\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 본문의 제목으로 새 메모를 만들어요.\n    @PostMapping(\"/memos\")\n    Memo create(@RequestBody NewMemo request) throws SQLException {\n        return store.save(request.title());\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n}\n\n// 자바 메모리(리스트)에 보관해요. 앱을 끄면 리스트도 같이 사라져요.\n// 이제 쓰지 않으니 스프링에 등록하지 않아요.\nclass MemoryMemoStore implements MemoStore {\n    private final List<Memo> memos = new ArrayList<>();\n\n    public Memo save(String title) {\n        Memo memo = new Memo(memos.size() + 1, title);\n        memos.add(memo);\n        return memo;\n    }\n\n    public List<Memo> findAll() {\n        return List.copyOf(memos);\n    }\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n// @Repository를 붙여 이 저장소를 스프링에 등록해요. 컨트롤러에는 이제 이 객체가 들어가요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 본문의 제목으로 새 메모를 만들어요.\n    @PostMapping(\"/memos\")\n    Memo create(@RequestBody NewMemo request) throws SQLException {\n        return store.save(request.title());\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nGET /memos\n재시작\nGET /memos",
+          "expected": "200 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json [{\"id\":1,\"title\":\"요가\"}]\n-- 앱을 다시 켰어요 --\n200 application/json [{\"id\":1,\"title\":\"요가\"}]"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"운동\"}\n재시작\nGET /memos",
+          "expected": "200 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":2,\"title\":\"운동\"}\n-- 앱을 다시 켰어요 --\n200 application/json [{\"id\":1,\"title\":\"요가\"},{\"id\":2,\"title\":\"운동\"}]"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\n재시작\nPOST /memos {\"title\":\"운동\"}\nGET /memos",
+          "expected": "200 application/json {\"id\":1,\"title\":\"요가\"}\n-- 앱을 다시 켰어요 --\n200 application/json {\"id\":2,\"title\":\"운동\"}\n200 application/json [{\"id\":1,\"title\":\"요가\"},{\"id\":2,\"title\":\"운동\"}]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 메모 API의 글을 H2 파일 DB에 저장하고, 만들기·읽기·수정·삭제의 응답을 HTTP 약속에 맞춰요."
+        },
+        {
+          "action": "say",
+          "text": "앱을 껐다 켜도 글이 남게 하는 것부터 시작해요. 그다음 201과 Location을 보내고, 없는 글에는 404로 답해요. 마지막엔 하나만 지우게 고쳐요."
+        },
+        {
+          "action": "say",
+          "text": "앱을 껐다 켜도 글이 남게 하는 문제예요.",
+          "target": "text:앱을 다시 켜도 글이 남게 저장소를 바꾸세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "요가를 만들고 목록에서 봤어요. 그런데 재시작 뒤 목록은 빈 대괄호예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "글이 자바 리스트에 있었거든요. 앱을 끄면 리스트도 사라져요.",
+          "target": "code:class MemoryMemoStore"
+        },
+        {
+          "action": "patch_code",
+          "before": "// 자바 메모리(리스트)에 보관해요. 앱을 끄면 리스트도 같이 사라져요.\n@Repository\nclass MemoryMemoStore",
+          "after": "// 자바 메모리(리스트)에 보관해요. 앱을 끄면 리스트도 같이 사라져요.\n// 이제 쓰지 않으니 스프링에 등록하지 않아요.\nclass MemoryMemoStore",
+          "say": "메모리 저장소의 등록을 빼요."
+        },
+        {
+          "action": "patch_code",
+          "before": "// 고칠 곳: 준비해 둔 JDBC 저장소예요. 아직 스프링에 등록하지 않았어요.\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\nclass JdbcMemoStore",
+          "after": "// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n// @Repository를 붙여 이 저장소를 스프링에 등록해요. 컨트롤러에는 이제 이 객체가 들어가요.\n@Repository\nclass JdbcMemoStore",
+          "say": "JDBC 저장소를 스프링에 등록해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이번엔 재시작 뒤에도 요가가 목록에 있어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "컨트롤러는 그대로예요. 들어가는 저장소만 바뀌었죠.",
+          "target": "code:MemoController(MemoStore store)"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 두 저장소에 다 붙이면 앱이 아예 안 켜져요. 넣을 빈이 둘이거든요.",
+          "target": "code:@Repository#2"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.context.ConfigurableApplicationContext;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos, POST /memos {\"title\":\"요가\"}).\n// 「재시작」 줄에서는 앱을 껐다가 다시 켜요. 자바 메모리는 비워지고 디스크의 파일은 남아요.\n// 응답마다 상태 코드, Location 헤더(있을 때만), Content-Type, 본문을 한 줄로 출력해요.\npublic class Check {\n    public static void run(Class<?> app, String[] args) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        ConfigurableApplicationContext context = SpringApplication.run(app, args);\n        try {\n            while (in.hasNextLine()) {\n                String line = in.nextLine().trim();\n                if (line.isEmpty()) continue;\n                if (line.equals(\"재시작\")) {\n                    // 앱(스프링 컨테이너와 내장 서버)을 닫고 같은 폴더에서 새로 켜요.\n                    context.close();\n                    context = SpringApplication.run(app, args);\n                    System.out.println(\"-- 앱을 다시 켰어요 --\");\n                    continue;\n                }\n                String base = \"http://127.0.0.1:\" + context.getEnvironment().getProperty(\"local.server.port\");\n                String[] parts = line.split(\" \", 3);\n                HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + parts[1]));\n                if (parts.length == 3) {\n                    // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                    request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n                } else {\n                    request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                StringBuilder out = new StringBuilder().append(response.statusCode());\n                // Location은 앞의 http://127.0.0.1:포트를 떼고 경로만 보여 줘요. 포트는 실행마다 달라서요.\n                response.headers().firstValue(\"Location\").ifPresent(l -> out.append(\" Location=\").append(l.replace(base, \"\")));\n                out.append(' ').append(response.headers().firstValue(\"Content-Type\").orElse(\"-\"));\n                // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n                String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n                out.append(' ').append(body.isEmpty() ? \"(본문 없음)\" : body);\n                System.out.println(out);\n            }\n        } finally {\n            context.close();\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-boot-web",
+        "h2"
+      ]
+    },
+    {
+      "id": "stp_f8373302-53cd-427c-b0cc-11fddac4eb50",
+      "title": "새 글을 만들면 201과 Location으로 알리세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n이제 글은 H2 파일 DB에 남아요. 그런데 새 글을 만들어도 응답은 200이고, 새 글의 주소도 알려 주지 않아요.\n\n**알아두세요**\n\nHTTP에서 201 Created는 「새로 만들었어요」라는 뜻이에요. 새로 만든 것의 주소는 Location 헤더에 담아요. ResponseEntity.created(URI)는 201과 Location을 함께 만들어요. 번호는 DB가 붙인 값(saved.id())을 써요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 만들기 응답의 상태 코드와 헤더를 확인하세요.\n2. `create`가 `ResponseEntity<Memo>`를 돌려주게 바꾸세요.\n3. `ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved)`를 돌려주세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 본문의 제목으로 새 메모를 만들어요.\n    // 고칠 곳: 무엇을 돌려줘도 상태 코드는 200이에요.\n    @PostMapping(\"/memos\")\n    Memo create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return saved;\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 본문의 제목으로 새 메모를 만들어요.\n    // 새로 만들었으니 201 Created로 응답해요. Location 헤더에는 새 메모를 읽을 주소를 담아요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        // 주소의 번호는 DB가 붙인 saved.id()예요. 숫자를 직접 적지 않아요.\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"운동\"}",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\n재시작\nPOST /memos {\"title\":\"운동\"}\nGET /memos",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n-- 앱을 다시 켰어요 --\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n200 application/json [{\"id\":1,\"title\":\"요가\"},{\"id\":2,\"title\":\"운동\"}]"
+        },
+        {
+          "input": "POST /memos {\"title\":\"운동\"}",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"운동\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "새 글을 만든 응답을 HTTP 약속에 맞추는 문제예요.",
+          "target": "text:새 글을 만들면 201과 Location으로 알리세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "두 글 모두 200이에요. 새 글을 어디서 읽는지도 안 알려 줘요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "메모 객체만 돌려주니 상태 코드는 기본값 200이에요.",
+          "target": "code:Memo create(@RequestBody NewMemo request)"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 무엇을 돌려줘도 상태 코드는 200이에요.\n    @PostMapping(\"/memos\")\n    Memo create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return saved;\n    }",
+          "after": "    // 새로 만들었으니 201 Created로 응답해요. Location 헤더에는 새 메모를 읽을 주소를 담아요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        // 주소의 번호는 DB가 붙인 saved.id()예요. 숫자를 직접 적지 않아요.\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }",
+          "say": "201과 새 글의 주소를 함께 보내요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 201이고 Location은 /memos/1, /memos/2예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "받는 쪽은 Location만 보고 새 글을 다시 읽을 수 있어요.",
+          "target": "text:새로 만든 것의 주소는 Location 헤더에 담아요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 201만 맞추고 Location을 빼기 쉬워요. 새 글의 주소를 알 수 없죠.",
+          "target": "code:ResponseEntity.created"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.context.ConfigurableApplicationContext;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos, POST /memos {\"title\":\"요가\"}).\n// 「재시작」 줄에서는 앱을 껐다가 다시 켜요. 자바 메모리는 비워지고 디스크의 파일은 남아요.\n// 응답마다 상태 코드, Location 헤더(있을 때만), Content-Type, 본문을 한 줄로 출력해요.\npublic class Check {\n    public static void run(Class<?> app, String[] args) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        ConfigurableApplicationContext context = SpringApplication.run(app, args);\n        try {\n            while (in.hasNextLine()) {\n                String line = in.nextLine().trim();\n                if (line.isEmpty()) continue;\n                if (line.equals(\"재시작\")) {\n                    // 앱(스프링 컨테이너와 내장 서버)을 닫고 같은 폴더에서 새로 켜요.\n                    context.close();\n                    context = SpringApplication.run(app, args);\n                    System.out.println(\"-- 앱을 다시 켰어요 --\");\n                    continue;\n                }\n                String base = \"http://127.0.0.1:\" + context.getEnvironment().getProperty(\"local.server.port\");\n                String[] parts = line.split(\" \", 3);\n                HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + parts[1]));\n                if (parts.length == 3) {\n                    // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                    request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n                } else {\n                    request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                StringBuilder out = new StringBuilder().append(response.statusCode());\n                // Location은 앞의 http://127.0.0.1:포트를 떼고 경로만 보여 줘요. 포트는 실행마다 달라서요.\n                response.headers().firstValue(\"Location\").ifPresent(l -> out.append(\" Location=\").append(l.replace(base, \"\")));\n                out.append(' ').append(response.headers().firstValue(\"Content-Type\").orElse(\"-\"));\n                // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n                String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n                out.append(' ').append(body.isEmpty() ? \"(본문 없음)\" : body);\n                System.out.println(out);\n            }\n        } finally {\n            context.close();\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-boot-web",
+        "h2"
+      ]
+    },
+    {
+      "id": "stp_edd310bd-f738-41fb-a382-b3090f6ff8db",
+      "title": "없는 번호를 읽으면 404로 응답하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nGET /memos/번호로 메모 하나를 읽어요. 그런데 없는 번호를 물으면 500 오류가 나요.\n\n**알아두세요**\n\nfindById는 행이 없으면 빈 Optional을 돌려줘요. 빈 Optional에서 get()으로 꺼내면 예외가 나고, 처리하지 못한 예외는 500 Internal Server Error가 돼요. 없는 자원은 404 Not Found로 알려요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 없는 번호의 응답을 확인하세요.\n2. `found.isEmpty()`이면 `ResponseEntity.notFound().build()`를 돌려주세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n    // 번호로 메모 하나를 찾아요. 없으면 빈 Optional이에요.\n    Optional<Memo> findById(long id) throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n\n    public Optional<Memo> findById(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"SELECT id, title FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            ResultSet rs = ps.executeQuery();\n            // 행이 있으면 메모를 담고, 없으면 빈 Optional을 돌려줘요.\n            return rs.next() ? Optional.of(new Memo(rs.getLong(\"id\"), rs.getString(\"title\"))) : Optional.empty();\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 새 메모를 만들고 201 Created와 새 메모의 주소(Location)로 응답해요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n\n    // GET /memos/{id}: 번호로 메모 하나를 읽어요.\n    // 고칠 곳: 찾은 결과가 비어 있어도 그대로 꺼내요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        Optional<Memo> found = store.findById(id);\n        return ResponseEntity.ok(found.get());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n    // 번호로 메모 하나를 찾아요. 없으면 빈 Optional이에요.\n    Optional<Memo> findById(long id) throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n\n    public Optional<Memo> findById(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"SELECT id, title FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            ResultSet rs = ps.executeQuery();\n            // 행이 있으면 메모를 담고, 없으면 빈 Optional을 돌려줘요.\n            return rs.next() ? Optional.of(new Memo(rs.getLong(\"id\"), rs.getString(\"title\"))) : Optional.empty();\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 새 메모를 만들고 201 Created와 새 메모의 주소(Location)로 응답해요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n\n    // GET /memos/{id}: 번호로 메모 하나를 읽어요.\n    // DB에 그 번호의 행이 없으면 Optional이 비어 있어요. 그때는 본문 없는 404로 응답해요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        Optional<Memo> found = store.findById(id);\n        if (found.isEmpty()) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(found.get());\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nGET /memos/1\nGET /memos/9",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":1,\"title\":\"요가\"}\n404 - (본문 없음)"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"운동\"}\n재시작\nGET /memos/2\nGET /memos/3",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n-- 앱을 다시 켰어요 --\n200 application/json {\"id\":2,\"title\":\"운동\"}\n404 - (본문 없음)"
+        },
+        {
+          "input": "GET /memos/1",
+          "expected": "404 - (본문 없음)"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "없는 번호를 읽을 때 알맞게 답하는 문제예요.",
+          "target": "text:없는 번호를 읽으면 404로 응답하세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "1번은 200이에요. 9번은 500 Internal Server Error고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "9번은 행이 없어서 Optional이 비어요. 빈 걸 get으로 꺼냈죠.",
+          "target": "code:found.get()"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 찾은 결과가 비어 있어도 그대로 꺼내요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        Optional<Memo> found = store.findById(id);\n        return ResponseEntity.ok(found.get());\n    }",
+          "after": "    // DB에 그 번호의 행이 없으면 Optional이 비어 있어요. 그때는 본문 없는 404로 응답해요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        Optional<Memo> found = store.findById(id);\n        if (found.isEmpty()) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(found.get());\n    }",
+          "say": "비어 있으면 404로 먼저 돌려보내요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "9번은 이제 본문 없는 404예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "500은 서버 잘못, 404는 그런 글이 없다는 뜻이에요.",
+          "target": "text:없는 자원은 404 Not Found로 알려요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. orElse(null)로 넘기면 200에 빈 본문이 가요. 없다는 뜻이 안 돼요.",
+          "target": "code:if (found.isEmpty())"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.context.ConfigurableApplicationContext;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos, POST /memos {\"title\":\"요가\"}).\n// 「재시작」 줄에서는 앱을 껐다가 다시 켜요. 자바 메모리는 비워지고 디스크의 파일은 남아요.\n// 응답마다 상태 코드, Location 헤더(있을 때만), Content-Type, 본문을 한 줄로 출력해요.\npublic class Check {\n    public static void run(Class<?> app, String[] args) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        ConfigurableApplicationContext context = SpringApplication.run(app, args);\n        try {\n            while (in.hasNextLine()) {\n                String line = in.nextLine().trim();\n                if (line.isEmpty()) continue;\n                if (line.equals(\"재시작\")) {\n                    // 앱(스프링 컨테이너와 내장 서버)을 닫고 같은 폴더에서 새로 켜요.\n                    context.close();\n                    context = SpringApplication.run(app, args);\n                    System.out.println(\"-- 앱을 다시 켰어요 --\");\n                    continue;\n                }\n                String base = \"http://127.0.0.1:\" + context.getEnvironment().getProperty(\"local.server.port\");\n                String[] parts = line.split(\" \", 3);\n                HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + parts[1]));\n                if (parts.length == 3) {\n                    // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                    request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n                } else {\n                    request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                StringBuilder out = new StringBuilder().append(response.statusCode());\n                // Location은 앞의 http://127.0.0.1:포트를 떼고 경로만 보여 줘요. 포트는 실행마다 달라서요.\n                response.headers().firstValue(\"Location\").ifPresent(l -> out.append(\" Location=\").append(l.replace(base, \"\")));\n                out.append(' ').append(response.headers().firstValue(\"Content-Type\").orElse(\"-\"));\n                // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n                String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n                out.append(' ').append(body.isEmpty() ? \"(본문 없음)\" : body);\n                System.out.println(out);\n            }\n        } finally {\n            context.close();\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-boot-web",
+        "h2"
+      ]
+    },
+    {
+      "id": "stp_f4ac1c9a-6b4e-4c8c-a8f8-df1ecac1ab6a",
+      "title": "고친 행이 없으면 404로 응답하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nPUT /memos/번호로 제목을 바꿔요. 그런데 없는 번호를 고쳐도 200이 오고, 고친 척한 메모가 본문에 담겨요.\n\n**알아두세요**\n\nexecuteUpdate는 UPDATE가 바꾼 행 수를 돌려줘요. WHERE id = ?에 맞는 행이 없으면 0이에요. 그래서 따로 조회하지 않아도 0이면 「그런 글이 없다」고 알 수 있어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 없는 번호를 고친 응답과 목록을 비교하세요.\n2. `store.update(...)`의 결과를 `int changed`로 받으세요.\n3. `changed`가 0이면 `ResponseEntity.notFound().build()`를 돌려주세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n    // 번호로 메모 하나를 찾아요. 없으면 빈 Optional이에요.\n    Optional<Memo> findById(long id) throws SQLException;\n    // 제목을 바꾸고, 바뀐 행 수를 돌려줘요. 그 번호의 행이 없으면 0이에요.\n    int update(long id, String title) throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n\n    public Optional<Memo> findById(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"SELECT id, title FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            ResultSet rs = ps.executeQuery();\n            // 행이 있으면 메모를 담고, 없으면 빈 Optional을 돌려줘요.\n            return rs.next() ? Optional.of(new Memo(rs.getLong(\"id\"), rs.getString(\"title\"))) : Optional.empty();\n        }\n    }\n\n    public int update(long id, String title) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"UPDATE memo SET title = ? WHERE id = ?\")) {\n            ps.setString(1, title);\n            ps.setLong(2, id);\n            // executeUpdate는 바뀐 행 수를 돌려줘요. WHERE에 맞는 행이 없으면 0이에요.\n            return ps.executeUpdate();\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 새 메모를 만들고 201 Created와 새 메모의 주소(Location)로 응답해요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n\n    // GET /memos/{id}: 있으면 200과 메모, 없으면 본문 없는 404예요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        return store.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());\n    }\n\n    // PUT /memos/{id}: 그 번호의 제목을 바꿔요.\n    // 고칠 곳: 바뀐 행 수를 보지 않고 늘 200으로 응답해요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        store.update(id, request.title());\n        return ResponseEntity.ok(new Memo(id, request.title()));\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n    // 번호로 메모 하나를 찾아요. 없으면 빈 Optional이에요.\n    Optional<Memo> findById(long id) throws SQLException;\n    // 제목을 바꾸고, 바뀐 행 수를 돌려줘요. 그 번호의 행이 없으면 0이에요.\n    int update(long id, String title) throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n\n    public Optional<Memo> findById(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"SELECT id, title FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            ResultSet rs = ps.executeQuery();\n            // 행이 있으면 메모를 담고, 없으면 빈 Optional을 돌려줘요.\n            return rs.next() ? Optional.of(new Memo(rs.getLong(\"id\"), rs.getString(\"title\"))) : Optional.empty();\n        }\n    }\n\n    public int update(long id, String title) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"UPDATE memo SET title = ? WHERE id = ?\")) {\n            ps.setString(1, title);\n            ps.setLong(2, id);\n            // executeUpdate는 바뀐 행 수를 돌려줘요. WHERE에 맞는 행이 없으면 0이에요.\n            return ps.executeUpdate();\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 새 메모를 만들고 201 Created와 새 메모의 주소(Location)로 응답해요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n\n    // GET /memos/{id}: 있으면 200과 메모, 없으면 본문 없는 404예요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        return store.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());\n    }\n\n    // PUT /memos/{id}: 그 번호의 제목을 바꿔요.\n    // UPDATE가 바꾼 행 수를 받아요. 0이면 그 번호의 메모가 없다는 뜻이라 404로 응답해요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        int changed = store.update(id, request.title());\n        if (changed == 0) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(new Memo(id, request.title()));\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPUT /memos/1 {\"title\":\"수영\"}\nPUT /memos/9 {\"title\":\"독서\"}\nGET /memos",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n200 application/json {\"id\":1,\"title\":\"수영\"}\n404 - (본문 없음)\n200 application/json [{\"id\":1,\"title\":\"수영\"}]"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"운동\"}\n재시작\nPUT /memos/2 {\"title\":\"산책\"}\nGET /memos/2\nPUT /memos/3 {\"title\":\"독서\"}",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n-- 앱을 다시 켰어요 --\n200 application/json {\"id\":2,\"title\":\"산책\"}\n200 application/json {\"id\":2,\"title\":\"산책\"}\n404 - (본문 없음)"
+        },
+        {
+          "input": "PUT /memos/1 {\"title\":\"독서\"}\nGET /memos",
+          "expected": "404 - (본문 없음)\n200 application/json []"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "없는 글을 고치라는 요청에 정직하게 답하는 문제예요.",
+          "target": "text:고친 행이 없으면 404로 응답하세요#1"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "9번을 고쳤더니 200과 독서가 왔어요. 그런데 목록에는 수영 하나뿐이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "update가 돌려준 행 수를 버리고 있어요.",
+          "target": "code:store.update(id, request.title());"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 바뀐 행 수를 보지 않고 늘 200으로 응답해요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        store.update(id, request.title());",
+          "after": "    // UPDATE가 바꾼 행 수를 받아요. 0이면 그 번호의 메모가 없다는 뜻이라 404로 응답해요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        int changed = store.update(id, request.title());\n        if (changed == 0) return ResponseEntity.notFound().build();",
+          "say": "바뀐 행 수가 0이면 404로 답해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 9번은 404예요. 1번은 그대로 200이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "행 수 0이 곧 그런 글이 없다는 뜻이에요. 조회를 한 번 아꼈죠.",
+          "target": "text:따로 조회하지 않아도 0이면"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 없다고 400을 보내기 쉬워요. 요청 모양은 맞으니 404예요.",
+          "target": "code:if (changed == 0)"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.context.ConfigurableApplicationContext;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos, POST /memos {\"title\":\"요가\"}).\n// 「재시작」 줄에서는 앱을 껐다가 다시 켜요. 자바 메모리는 비워지고 디스크의 파일은 남아요.\n// 응답마다 상태 코드, Location 헤더(있을 때만), Content-Type, 본문을 한 줄로 출력해요.\npublic class Check {\n    public static void run(Class<?> app, String[] args) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        ConfigurableApplicationContext context = SpringApplication.run(app, args);\n        try {\n            while (in.hasNextLine()) {\n                String line = in.nextLine().trim();\n                if (line.isEmpty()) continue;\n                if (line.equals(\"재시작\")) {\n                    // 앱(스프링 컨테이너와 내장 서버)을 닫고 같은 폴더에서 새로 켜요.\n                    context.close();\n                    context = SpringApplication.run(app, args);\n                    System.out.println(\"-- 앱을 다시 켰어요 --\");\n                    continue;\n                }\n                String base = \"http://127.0.0.1:\" + context.getEnvironment().getProperty(\"local.server.port\");\n                String[] parts = line.split(\" \", 3);\n                HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + parts[1]));\n                if (parts.length == 3) {\n                    // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                    request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n                } else {\n                    request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                StringBuilder out = new StringBuilder().append(response.statusCode());\n                // Location은 앞의 http://127.0.0.1:포트를 떼고 경로만 보여 줘요. 포트는 실행마다 달라서요.\n                response.headers().firstValue(\"Location\").ifPresent(l -> out.append(\" Location=\").append(l.replace(base, \"\")));\n                out.append(' ').append(response.headers().firstValue(\"Content-Type\").orElse(\"-\"));\n                // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n                String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n                out.append(' ').append(body.isEmpty() ? \"(본문 없음)\" : body);\n                System.out.println(out);\n            }\n        } finally {\n            context.close();\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-boot-web",
+        "h2"
+      ]
+    },
+    {
+      "id": "stp_02322e6b-bb3a-47aa-928c-3edd918d3da5",
+      "title": "하나만 지우고, 없는 글을 지우면 404로 응답하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nDELETE /memos/번호로 메모 하나를 지우고 204 No Content로 응답해요. 그런데 하나를 지우면 다른 글도 사라져요.\n\n없는 번호를 지워도 204예요. 지운 글은 하나만, 없는 글은 404여야 해요.\n\n**알아두세요**\n\n고칠 곳은 두 군데예요. 앞 단원에서 한 것을 함께 써요. 204 No Content는 「처리했고 보낼 본문은 없어요」라는 뜻이에요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 지운 뒤의 목록을 확인하세요.\n2. DELETE 문에 `WHERE id = ?`를 붙이고 `ps.setLong(1, id);`로 번호를 넣으세요.\n3. `store.delete(id)`가 0이면 `ResponseEntity.notFound().build()`를 돌려주세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n    // 번호로 메모 하나를 찾아요. 없으면 빈 Optional이에요.\n    Optional<Memo> findById(long id) throws SQLException;\n    // 제목을 바꾸고, 바뀐 행 수를 돌려줘요. 그 번호의 행이 없으면 0이에요.\n    int update(long id, String title) throws SQLException;\n    // 지우고, 지운 행 수를 돌려줘요. 그 번호의 행이 없으면 0이에요.\n    int delete(long id) throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n\n    public Optional<Memo> findById(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"SELECT id, title FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            ResultSet rs = ps.executeQuery();\n            // 행이 있으면 메모를 담고, 없으면 빈 Optional을 돌려줘요.\n            return rs.next() ? Optional.of(new Memo(rs.getLong(\"id\"), rs.getString(\"title\"))) : Optional.empty();\n        }\n    }\n\n    public int update(long id, String title) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"UPDATE memo SET title = ? WHERE id = ?\")) {\n            ps.setString(1, title);\n            ps.setLong(2, id);\n            // executeUpdate는 바뀐 행 수를 돌려줘요. WHERE에 맞는 행이 없으면 0이에요.\n            return ps.executeUpdate();\n        }\n    }\n\n    public int delete(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             // 고칠 곳: 어느 행을 지울지 정하지 않았어요.\n             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo\")) {\n            // executeUpdate는 지운 행 수를 돌려줘요.\n            return ps.executeUpdate();\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 새 메모를 만들고 201 Created와 새 메모의 주소(Location)로 응답해요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n\n    // GET /memos/{id}: 있으면 200과 메모, 없으면 본문 없는 404예요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        return store.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());\n    }\n\n    // PUT /memos/{id}: 제목을 바꿔요. 바뀐 행이 없으면, 곧 그런 메모가 없으면 404예요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        int changed = store.update(id, request.title());\n        if (changed == 0) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(new Memo(id, request.title()));\n    }\n\n    // DELETE /memos/{id}: 그 번호의 메모를 지우고, 본문 없는 204 No Content로 응답해요.\n    // 고칠 곳: 지운 행 수를 보지 않아요.\n    @DeleteMapping(\"/memos/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) throws SQLException {\n        store.delete(id);\n        return ResponseEntity.noContent().build();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.sql.Connection;\nimport java.sql.DriverManager;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.sql.Statement;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.stereotype.Repository;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 저장된 메모 한 개예요. JSON으로는 {\"id\":1,\"title\":\"요가\"}가 돼요.\nrecord Memo(long id, String title) {}\n\n// 새 메모를 만들거나 고칠 때 요청 본문으로 받는 값이에요. {\"title\":\"요가\"}\nrecord NewMemo(String title) {}\n\n// 메모를 보관하는 곳의 약속(인터페이스)이에요. 컨트롤러는 이 약속만 알고, 어디에 보관하는지는 몰라요.\ninterface MemoStore {\n    // 저장하고, 새로 붙은 번호(id)와 함께 돌려줘요.\n    Memo save(String title) throws SQLException;\n    // 저장된 메모를 번호 순서로 모두 돌려줘요.\n    List<Memo> findAll() throws SQLException;\n    // 번호로 메모 하나를 찾아요. 없으면 빈 Optional이에요.\n    Optional<Memo> findById(long id) throws SQLException;\n    // 제목을 바꾸고, 바뀐 행 수를 돌려줘요. 그 번호의 행이 없으면 0이에요.\n    int update(long id, String title) throws SQLException;\n    // 지우고, 지운 행 수를 돌려줘요. 그 번호의 행이 없으면 0이에요.\n    int delete(long id) throws SQLException;\n}\n\n// H2 파일 DB에 보관해요. 실행 폴더에 memo.mv.db 파일이 생기고, 앱을 다시 켜도 남아요.\n@Repository\nclass JdbcMemoStore implements MemoStore {\n    // 실행 폴더의 memo 파일 DB에 접속하는 주소예요. jdbc:h2:mem:이 아니라 파일이에요.\n    private static final String URL = \"jdbc:h2:./memo\";\n\n    // 스프링이 이 객체를 만들 때 표가 없으면 만들어요. 이미 있으면 그대로 써요.\n    JdbcMemoStore() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL); Statement s = c.createStatement()) {\n            s.execute(\"CREATE TABLE IF NOT EXISTS memo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(100) NOT NULL)\");\n        }\n    }\n\n    public Memo save(String title) throws SQLException {\n        // 번호는 DB가 붙여요(AUTO_INCREMENT). 붙은 번호는 getGeneratedKeys로 읽어요.\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"INSERT INTO memo (title) VALUES (?)\", Statement.RETURN_GENERATED_KEYS)) {\n            ps.setString(1, title);\n            ps.executeUpdate();\n            ResultSet keys = ps.getGeneratedKeys();\n            keys.next();\n            return new Memo(keys.getLong(1), title);\n        }\n    }\n\n    public List<Memo> findAll() throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             ResultSet rs = c.createStatement().executeQuery(\"SELECT id, title FROM memo ORDER BY id\")) {\n            List<Memo> memos = new ArrayList<>();\n            while (rs.next()) memos.add(new Memo(rs.getLong(\"id\"), rs.getString(\"title\")));\n            return memos;\n        }\n    }\n\n    public Optional<Memo> findById(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"SELECT id, title FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            ResultSet rs = ps.executeQuery();\n            // 행이 있으면 메모를 담고, 없으면 빈 Optional을 돌려줘요.\n            return rs.next() ? Optional.of(new Memo(rs.getLong(\"id\"), rs.getString(\"title\"))) : Optional.empty();\n        }\n    }\n\n    public int update(long id, String title) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             PreparedStatement ps = c.prepareStatement(\"UPDATE memo SET title = ? WHERE id = ?\")) {\n            ps.setString(1, title);\n            ps.setLong(2, id);\n            // executeUpdate는 바뀐 행 수를 돌려줘요. WHERE에 맞는 행이 없으면 0이에요.\n            return ps.executeUpdate();\n        }\n    }\n\n    public int delete(long id) throws SQLException {\n        try (Connection c = DriverManager.getConnection(URL);\n             // WHERE로 그 번호의 행만 지워요. WHERE가 없으면 표의 모든 행이 지워져요.\n             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);\n            // executeUpdate는 지운 행 수를 돌려줘요.\n            return ps.executeUpdate();\n        }\n    }\n}\n\n// 메모 API예요. 주소 /memos 아래의 요청을 받아요.\n@RestController\nclass MemoController {\n    private final MemoStore store;\n\n    // 스프링이 등록된 저장소(MemoStore 빈)를 넣어 줘요. 어느 클래스인지는 컨트롤러가 몰라요.\n    MemoController(MemoStore store) {\n        this.store = store;\n    }\n\n    // POST /memos: 새 메모를 만들고 201 Created와 새 메모의 주소(Location)로 응답해요.\n    @PostMapping(\"/memos\")\n    ResponseEntity<Memo> create(@RequestBody NewMemo request) throws SQLException {\n        Memo saved = store.save(request.title());\n        return ResponseEntity.created(URI.create(\"/memos/\" + saved.id())).body(saved);\n    }\n\n    // GET /memos: 저장된 메모 목록이에요.\n    @GetMapping(\"/memos\")\n    List<Memo> list() throws SQLException {\n        return store.findAll();\n    }\n\n    // GET /memos/{id}: 있으면 200과 메모, 없으면 본문 없는 404예요.\n    @GetMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> find(@PathVariable long id) throws SQLException {\n        return store.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());\n    }\n\n    // PUT /memos/{id}: 제목을 바꿔요. 바뀐 행이 없으면, 곧 그런 메모가 없으면 404예요.\n    @PutMapping(\"/memos/{id}\")\n    ResponseEntity<Memo> update(@PathVariable long id, @RequestBody NewMemo request) throws SQLException {\n        int changed = store.update(id, request.title());\n        if (changed == 0) return ResponseEntity.notFound().build();\n        return ResponseEntity.ok(new Memo(id, request.title()));\n    }\n\n    // DELETE /memos/{id}: 그 번호의 메모를 지우고, 본문 없는 204 No Content로 응답해요.\n    // 지운 행 수가 0이면 그 번호의 메모가 없었다는 뜻이라 404로 응답해요.\n    @DeleteMapping(\"/memos/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) throws SQLException {\n        if (store.delete(id) == 0) return ResponseEntity.notFound().build();\n        return ResponseEntity.noContent().build();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 컨트롤러와 저장소를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 검사 코드(Check.java)가 앱을 켜고 입력의 요청을 보내요. 「재시작」 줄에서는 앱을 껐다 켜요.\n        Check.run(Main.class, args);\n    }\n}\n",
+      "tests": [
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"운동\"}\nDELETE /memos/1\nGET /memos\nDELETE /memos/9",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n204 - (본문 없음)\n200 application/json [{\"id\":2,\"title\":\"운동\"}]\n404 - (본문 없음)"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nDELETE /memos/1\nDELETE /memos/1\nGET /memos",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n204 - (본문 없음)\n404 - (본문 없음)\n200 application/json []"
+        },
+        {
+          "input": "POST /memos {\"title\":\"요가\"}\nPOST /memos {\"title\":\"운동\"}\n재시작\nDELETE /memos/2\nGET /memos",
+          "expected": "201 Location=/memos/1 application/json {\"id\":1,\"title\":\"요가\"}\n201 Location=/memos/2 application/json {\"id\":2,\"title\":\"운동\"}\n-- 앱을 다시 켰어요 --\n204 - (본문 없음)\n200 application/json [{\"id\":1,\"title\":\"요가\"}]"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "하나만 지우고, 없는 글을 지우면 404로 응답하는 문제예요.",
+          "target": "text:하나만 지우고, 없는 글을 지우면 404로 응답하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "메모 하나만 지우고, 없는 글엔 404로 답하는 도전이에요.",
+          "target": "text:하나만 지우고, 없는 글을 지우면 404로 응답하세요"
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "1번을 지웠는데 목록이 빈 대괄호예요. 9번도 204고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "DELETE 문에 WHERE가 없어요. 표의 모든 행을 지운 거죠.",
+          "target": "code:\"DELETE FROM memo\""
+        },
+        {
+          "action": "patch_code",
+          "before": "             // 고칠 곳: 어느 행을 지울지 정하지 않았어요.\n             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo\")) {",
+          "after": "             // WHERE로 그 번호의 행만 지워요. WHERE가 없으면 표의 모든 행이 지워져요.\n             PreparedStatement ps = c.prepareStatement(\"DELETE FROM memo WHERE id = ?\")) {\n            ps.setLong(1, id);",
+          "say": "WHERE로 그 번호의 행만 지워요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "이제 운동이 남았어요. 그런데 9번은 아직 204예요.",
+          "target": "output"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 지운 행 수를 보지 않아요.\n    @DeleteMapping(\"/memos/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) throws SQLException {\n        store.delete(id);",
+          "after": "    // 지운 행 수가 0이면 그 번호의 메모가 없었다는 뜻이라 404로 응답해요.\n    @DeleteMapping(\"/memos/{id}\")\n    ResponseEntity<Void> delete(@PathVariable long id) throws SQLException {\n        if (store.delete(id) == 0) return ResponseEntity.notFound().build();",
+          "say": "지운 행이 없으면 404로 답해요."
+        },
+        {
+          "action": "run"
+        },
+        {
+          "action": "say",
+          "text": "1번만 지워지고 9번은 404예요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "SQL은 지울 행을, 행 수는 응답을 정해요.",
+          "target": "text:지운 글은 하나만, 없는 글은 404여야 해요."
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 404만 고치면 하나를 지울 때 다른 글도 다 사라져요. WHERE가 없어서요.",
+          "target": "code:DELETE FROM memo WHERE id = ?"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "files": {
+        "app/Check.java": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.util.Scanner;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.context.ConfigurableApplicationContext;\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요(예: GET /memos, POST /memos {\"title\":\"요가\"}).\n// 「재시작」 줄에서는 앱을 껐다가 다시 켜요. 자바 메모리는 비워지고 디스크의 파일은 남아요.\n// 응답마다 상태 코드, Location 헤더(있을 때만), Content-Type, 본문을 한 줄로 출력해요.\npublic class Check {\n    public static void run(Class<?> app, String[] args) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        ConfigurableApplicationContext context = SpringApplication.run(app, args);\n        try {\n            while (in.hasNextLine()) {\n                String line = in.nextLine().trim();\n                if (line.isEmpty()) continue;\n                if (line.equals(\"재시작\")) {\n                    // 앱(스프링 컨테이너와 내장 서버)을 닫고 같은 폴더에서 새로 켜요.\n                    context.close();\n                    context = SpringApplication.run(app, args);\n                    System.out.println(\"-- 앱을 다시 켰어요 --\");\n                    continue;\n                }\n                String base = \"http://127.0.0.1:\" + context.getEnvironment().getProperty(\"local.server.port\");\n                String[] parts = line.split(\" \", 3);\n                HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + parts[1]));\n                if (parts.length == 3) {\n                    // 본문이 있으면 JSON이라고 알리고 함께 보내요.\n                    request.header(\"Content-Type\", \"application/json\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n                } else {\n                    request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n                }\n                HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n                StringBuilder out = new StringBuilder().append(response.statusCode());\n                // Location은 앞의 http://127.0.0.1:포트를 떼고 경로만 보여 줘요. 포트는 실행마다 달라서요.\n                response.headers().firstValue(\"Location\").ifPresent(l -> out.append(\" Location=\").append(l.replace(base, \"\")));\n                out.append(' ').append(response.headers().firstValue(\"Content-Type\").orElse(\"-\"));\n                // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n                String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n                out.append(' ').append(body.isEmpty() ? \"(본문 없음)\" : body);\n                System.out.println(out);\n            }\n        } finally {\n            context.close();\n        }\n    }\n}\n"
+      },
+      "libraries": [
+        "spring-boot-web",
+        "h2"
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}

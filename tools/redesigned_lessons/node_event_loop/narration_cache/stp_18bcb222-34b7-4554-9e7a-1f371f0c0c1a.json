@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "9bd825ceedf2c8db8fdc4cbbfdd76f5ab4a97a78215ad194db4b5edb6e7b595b",
+  "entry": [
+    {
+      "action": "say",
+      "text": "주문 세 건을 접수하고, 저장은 타이머로 미루는 프로그램이에요.",
+      "target": "text:입력 A1 A2 A3으로 실행하면 요약이 저장보다 먼저 나와요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "접수 세 줄 다음에 저장된 주문 0건이 나왔어요. 저장 세 줄은 그 뒤에야 나왔고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "이 요약 줄은 반복문 바로 아래라 지금 실행돼요. 그때 저장 콜백은 아직 하나도 안 돌았죠.",
+      "target": "code:console.log('저장된 주문 ' + saved.length + '건');"
+    },
+    {
+      "action": "patch_code",
+      "before": "// 고칠 곳: 저장이 모두 끝난 뒤에 요약을 출력해야 해요.\nconsole.log('저장된 주문 ' + saved.length + '건');\n",
+      "after": "// 요약도 0ms 타이머로 예약해요. 지연이 같은 타이머는 예약한 순서대로 실행되니 저장 타이머들 다음 차례예요.\nsetTimeout(() => console.log('저장된 주문 ' + saved.length + '건'), 0);\n",
+      "say": "요약도 0ms 타이머로 예약해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 저장 A1, A2, A3 다음에 저장된 주문 3건이 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "타이머 콜백은 파일 전체가 끝난 뒤, 예약한 순서대로 실행됐어요.",
+      "target": "text:지연이 같은 타이머끼리는 예약한 순서대로 실행돼요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. saved.length를 타이머 밖에서 미리 읽어 두기 쉬워요. 그 값은 예약할 때의 0이라 요약이 계속 0건이에요.",
+      "target": "code:saved.length"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

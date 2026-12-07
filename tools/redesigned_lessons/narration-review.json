@@ -14227,6 +14227,67 @@
    "reviewer": "Codex: problem/state/action/output and modelling boundary checked against actual JDK results",
    "reviewed_at": "2026-11-09"
   },
+  "stp_244e8763-1d93-4078-97c5-57b166f0af70": {
+   "lesson": "node-backpressure",
+   "state": "reviewed",
+   "context_sha256": "f2ab552b89826df3639d43d6dd6ba6790cc3ea3246176defbcd71bfee8506d7b",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. await 없이 sem.acquire()만 부르기 쉬워요. 그러면 기다리지 않고 바로 시작해서 다섯 개가 다 같이 돌아요.": "Promise를 돌려주는 함수를 부르기만 하고 기다리지 않는 것이 이 스텝의 실제 실수예요. 기록된 오답이 최대 동시 실행 5를 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_3e97b939-2fc7-4579-885a-02fff17e8821": {
+   "lesson": "node-backpressure",
+   "state": "reviewed",
+   "context_sha256": "9b0b7e7872edd4398f3773542377dc481e2d7c1235d42cc28dfa00ba7bca9a9a",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. try 안의 오류를 catch로 잡고 아무것도 안 하기 쉬워요. 그러면 자리는 돌아오지만 실패가 0으로 사라져요.": "자리를 돌려주려고 오류를 삼키는 것이 이 스텝의 실제 실수예요. 기록된 오답(빈 catch 뒤 release)이 실패 0을 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_53bb5646-4231-4b4d-9f06-2328db1c3568": {
+   "lesson": "node-backpressure",
+   "state": "reviewed",
+   "context_sha256": "bb0203314b42dbfbb160709dc0f01b22ddc4261cd162b25785eb86391a5777b4",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. if 없이 조각마다 drain을 기다리기 쉬워요. true일 때는 drain이 오지 않아서 프로그램이 첫 조각에서 멈춘 채 끝나요.": "항상 drain을 기다리는 것이 이 스텝의 실제 실수예요. drain은 false를 돌려준 뒤에만 와요. 기록된 오답이 요약 줄 없이 끝나 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_a9eae003-3e84-4bf9-9e81-aaaedff997ea": {
+   "lesson": "node-backpressure",
+   "state": "reviewed",
+   "context_sha256": "c22f6deb460fff3648a1a1c6f25f074f7d66167a46a53ae243cb72e018732670",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 보내기 전에 writableLength가 16보다 작은지 보고 ok라고 하기 쉬워요. 그건 이번 조각을 넣기 전의 값이라 조각 4가 true로 나와요.": "반환값 대신 쓰기 전의 남은 자리를 직접 계산하는 것이 이 스텝의 실제 실수예요. 기록된 오답이 조각 4에서 true를 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_ad607619-02bd-461e-9cd0-1665be3112ea": {
+   "lesson": "node-backpressure",
+   "state": "reviewed",
+   "context_sha256": "834fa5737b0d74b4bf97b1439d07a14a4a570cc79294d29e8db1598d60b94157",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 크다(>)로 비교하기 쉬워요. 그러면 줄이 3개까지 서서 상한을 하나 넘겨요.": "경계를 하나 넘기는 비교가 이 스텝의 실제 실수예요. 기록된 오답(>)이 가장 긴 줄 3을 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_d12062ba-9f63-4dfa-b59a-f4849222af1a": {
+   "lesson": "node-backpressure",
+   "state": "reviewed",
+   "context_sha256": "8047c439b7207de1a866c352ae921d4214f64de1c0b7c031c776b4793b1c7a60",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "줄이 가득해도 계속 세우고 있어요.": "「가득해도」 뒤에 상한을 지키지 않고 줄을 세운다는, 가득 찼다는 조건이 예상시키는 거절과 반대되는 동작이 와요. 그 시점 출력에서 여섯 요청을 모두 저장(거절 0)한 것으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)",
+    "조심하세요. 거절을 고친 뒤에도 acquire 앞에 await가 없으면 실패한 Promise를 아무도 받지 못해 프로그램이 오류로 끝나요.": "거절을 넣으면서 await를 빠뜨리는 것이 이 도전의 실제 실수예요. 「-아도/-어도」 뒤에 「고쳐도 안 된다」는 결과가 와요. 기록된 오답(await 없는 acquire + 거절)이 처리되지 않은 거절 오류로 끝나 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
   "stp_162d9f89-17dc-477b-a328-aaefe203acda": {
    "lesson": "node-cpu-offload",
    "state": "reviewed",
@@ -14271,6 +14332,66 @@
    "reviewed": "2026-10-26",
    "reviewer": "Codex author self-review; not independent or human review",
    "checked": {},
+   "findings": []
+  },
+  "stp_18bcb222-34b7-4554-9e7a-1f371f0c0c1a": {
+   "lesson": "node-event-loop",
+   "state": "reviewed",
+   "context_sha256": "da0de6411e8d02e3716bed3da38bdc1ab2fb4a313554d7c6777fc73eaca2eab3",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. saved.length를 타이머 밖에서 미리 읽어 두기 쉬워요. 그 값은 예약할 때의 0이라 요약이 계속 0건이에요.": "개수를 변수에 먼저 담고 출력만 타이머로 미루는 것이 이 스텝의 실제 실수예요. 기록된 오답(const count = saved.length)이 0건을 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_8265a9e2-983b-4561-88fe-e13fdb2490fb": {
+   "lesson": "node-event-loop",
+   "state": "reviewed",
+   "context_sha256": "80cb8bd0779724790baffddec60c8a9e0719378bfc26b7eacfcde99652bf88cd",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 서버 시작을 0ms 타이머로 미뤄도 캐시에서는 맞아 보여요. 디스크처럼 5ms 걸리면 다시 null이 나와요.": "앞 스텝에서 배운 0ms 타이머로 「나중에」를 흉내 내는 것이 이 스텝의 실제 실수예요. 「-아도」 뒤에 캐시에서만 맞는다는 대조가 이어지고, 디스크에서 null이 나와 거절되는 것을 기록된 오답으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_95aa4a55-d6af-4aab-9077-4b887948cff7": {
+   "lesson": "node-event-loop",
+   "state": "reviewed",
+   "context_sha256": "24e9217b47ab00ce5f15f9219bff396b486712c32e9e81862397182cc48f5057",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. run에 async를 붙이면 나눈 것처럼 보여요. 하지만 await가 없으면 그대로 한 번에 돌아서 헬스 체크는 맨 뒤예요.": "「async를 붙이면 비동기가 된다」는 것이 이 주제의 대표적인 오해예요. 기록된 오답(async function run)이 헬스 체크를 3/3 뒤에 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_e7093f14-5022-44d0-b97a-13ebaf5e9181": {
+   "lesson": "node-event-loop",
+   "state": "reviewed",
+   "context_sha256": "aa51c687fb391a534b7b77e78582ef2fe6bf5d8a1cb11104930698499aaab661",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 서버 시작을 0ms 타이머로 미루면 캐시에서는 맞아 보여요. 디스크에서는 경로를 읽기 전에 서버가 시작돼 실행이 오류로 끝나요.": "경로 읽기를 기다리는 대신 0ms 타이머로 미루는 것이 이 도전의 실제 실수예요. 기록된 오답이 디스크 입력에서 routes가 null이라 오류로 끝나 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_f246e708-6cab-440d-974d-eb28de1e59dc": {
+   "lesson": "node-event-loop",
+   "state": "reviewed",
+   "context_sha256": "d8cb812ff3b2937a34b41d6d27521bd0c6c29894339f0f10a5dc640cab31e042",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. Promise.resolve().then으로 미루면 미리 걸린 인사 작업 뒤가 돼요. 그러면 준비 전이라 인사를 못 보내요.": "「나중에 보내면 된다」며 Promise로 미루는 것이 이 스텝의 실제 실수예요. 기록된 오답이 「준비 전이라 인사 못 보냄」을 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_fe9f612a-ab1e-474f-b487-37530cc07eb0": {
+   "lesson": "node-event-loop",
+   "state": "reviewed",
+   "context_sha256": "4a46f056a1f417b7f32af1a94b552354cd795bd0b8463becbed753b76ce1dfe7",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. process.nextTick으로 바꿔도 마찬가지예요. nextTick 콜백도 타이머보다 먼저 계속 실행돼서 응답을 못 봐요.": "「Promise가 아니면 된다」며 nextTick으로 바꾸는 것이 이 스텝의 실제 실수예요. 「-아도」 뒤에 결과가 같다는 내용이 이어져요. 기록된 오답(process.nextTick(check))이 「1000번 확인했지만 응답이 없어요」를 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
    "findings": []
   },
   "stp_23f8c19a-25e8-443b-8dd4-1e212b76b710": {
@@ -14330,6 +14451,97 @@
    "reviewed": "2026-10-26",
    "checked": {
     "조심하세요. 대조할 때 newSalt()로 salt를 새로 만들기 쉬워요. 그러면 맞는 비밀번호도 실패해요.": "저장과 대조를 같은 모양으로 쓰다 salt까지 새로 만드는 실수예요. 기록된 오답(newSalt로 대조)이 로그인 실패를 출력해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_329c021d-c933-4907-ab29-6fbb8f9605c8": {
+   "lesson": "rest-api-test",
+   "state": "reviewed",
+   "context_sha256": "a879a9e974483d72d33d21eae0471e46b2362f2a2d2ce27c05d9e9fc5e374491",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 실제 값을 기대값에 베끼기 쉬워요. 그러면 버그도 통과해요.": "실패를 없애려고 실제 값을 그대로 기대값에 넣는 실수예요. 기록된 오답(Api.expect(created.status(), created.status()))이 저장-실패 앱에서도 통과해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_35688206-7562-4bd4-8d7b-d63824c1b5b7": {
+   "lesson": "rest-api-test",
+   "state": "reviewed",
+   "context_sha256": "a715d59383cc93c442ed7ec56df97b886139370ac485296e0ac470901d6dd664",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. restart를 만들기 앞에 두면 다시 켠 앱에 새로 만드는 거예요.": "restart 줄을 아무 데나 넣는 실수예요. 기록된 오답(만들기 앞에서 restart)이 메모리-저장 앱에서도 통과해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_50f47dd2-9ff1-44ed-892d-ec8a07f5b4b1": {
+   "lesson": "rest-api-test",
+   "state": "reviewed",
+   "context_sha256": "f8fc6f45a6551bdbbf15e19efaf11bf81777ca9f9557157e71ece9c42dc79af2",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "상태 코드만 봐요. 제목이 비어도 200이거든요.": "제목-빠짐 앱은 빈 제목을 저장하고 다시 읽으면 200을 돌려줘요. 녹화된 실행에서 이 앱의 두 테스트가 모두 통과한 것과 맞아요. (작성자 문맥 검토, 사람 검토 아님)",
+    "조심하세요. 본문에 title이 있는지만 보면, 빈 제목도 통과해요.": "「본문에 제목이 있나」만 확인하는 실수예요. 기록된 오답(Api.expect(true, found.body().contains(\"title\")))이 빈 제목에서도 통과해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_aa37157b-18da-4a6e-b072-f4395cf237ce": {
+   "lesson": "rest-api-test",
+   "state": "reviewed",
+   "context_sha256": "c105440f03962646911d10796da7ab3519fce5620b9d98afd747aa8582675ef8",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 하나만 더하면 다른 버그 앱이 통과해요. 둘 다 확인해요.": "한 버그 앱이 실패하면 끝났다고 여기는 실수예요. 기록된 오답 두 개(남은 글 확인만, 404 확인만)가 각각 다른 버그 앱에서 통과해 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_02322e6b-bb3a-47aa-928c-3edd918d3da5": {
+   "lesson": "rest-crud-persistence",
+   "state": "reviewed",
+   "context_sha256": "fd6eb53ed116909790367e4e341bc9e714c0bf8e5f8f2b2e22125972a86882aa",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 404만 고치면 하나를 지울 때 다른 글도 다 사라져요. WHERE가 없어서요.": "204를 404로 고치는 데서 멈추는 실수예요. 기록된 오답(컨트롤러만 고침)이 하나를 지우면 목록이 빈 대괄호가 돼 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_81b2ee0f-bdc2-4f08-a186-52837e94bc81": {
+   "lesson": "rest-crud-persistence",
+   "state": "reviewed",
+   "context_sha256": "516c926e4165fdbfd710ca45f8d987541bd7de027a49102c8566df708b425909",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 두 저장소에 다 붙이면 앱이 아예 안 켜져요. 넣을 빈이 둘이거든요.": "「새 저장소도 등록하면 되겠지」로 두 클래스에 모두 @Repository를 붙이는 실수예요. 기록된 오답(둘 다 등록)이 빈 두 개 때문에 앱이 켜지지 않아 아무 응답도 출력하지 못하고 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_edd310bd-f738-41fb-a382-b3090f6ff8db": {
+   "lesson": "rest-crud-persistence",
+   "state": "reviewed",
+   "context_sha256": "16749e44113e692e62f084b1e13fa5e9f876661569ff5fa0fb53bc4a6aed65f9",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. orElse(null)로 넘기면 200에 빈 본문이 가요. 없다는 뜻이 안 돼요.": "500을 없애려고 orElse(null)로 바꾸는 실수예요. 기록된 오답(found.orElse(null))이 없는 번호에 200과 빈 본문을 보내 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_f4ac1c9a-6b4e-4c8c-a8f8-df1ecac1ab6a": {
+   "lesson": "rest-crud-persistence",
+   "state": "reviewed",
+   "context_sha256": "059e7cb4bfec36fd723adad720deac240200a19e2e23504a7e408e29e0b3b725",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 없다고 400을 보내기 쉬워요. 요청 모양은 맞으니 404예요.": "「요청이 잘못됐다」며 400을 고르는 실수예요. 기록된 오답(ResponseEntity.badRequest())이 없는 번호에 400을 보내 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
+   },
+   "findings": []
+  },
+  "stp_f8373302-53cd-427c-b0cc-11fddac4eb50": {
+   "lesson": "rest-crud-persistence",
+   "state": "reviewed",
+   "context_sha256": "d83afab88eb5aca8076d14f8d9b5130be9d7f7ad9c775cf5227211fa8944fd73",
+   "reviewed": "2026-12-07",
+   "checked": {
+    "조심하세요. 201만 맞추고 Location을 빼기 쉬워요. 새 글의 주소를 알 수 없죠.": "「201로 바꾸면 끝」이라고 여기는 실수예요. 기록된 오답(ResponseEntity.status(201).body(saved))이 Location 없는 201로 출력돼 거절되는 것을 실행으로 확인해요. (작성자 문맥 검토, 사람 검토 아님)"
    },
    "findings": []
   },

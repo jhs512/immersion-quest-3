@@ -1,0 +1,230 @@
+{
+  "course": "tests/fixtures/player-pilot/압/course.json",
+  "lesson": "courses/redesigned/node-backpressure.json",
+  "expected_outputs": [
+    [
+      "조각 1 · 대기 4바이트\n조각 2 · 대기 8바이트\n조각 3 · 대기 12바이트\n조각 4 · 대기 16바이트\n조각 5 · 대기 20바이트\n조각 6 · 대기 24바이트\n조각 7 · 대기 28바이트\n조각 8 · 대기 32바이트\n받은 바이트 32",
+      "조각 1 · write → true · 대기 4바이트\n조각 2 · write → true · 대기 8바이트\n조각 3 · write → true · 대기 12바이트\n조각 4 · write → false · 대기 16바이트\n조각 5 · write → false · 대기 20바이트\n조각 6 · write → false · 대기 24바이트\n조각 7 · write → false · 대기 28바이트\n조각 8 · write → false · 대기 32바이트\n받은 바이트 32"
+    ],
+    [
+      "보낸 조각 100개 · 받은 바이트 400 · 최대 대기 400바이트",
+      "보낸 조각 100개 · 받은 바이트 400 · 최대 대기 16바이트"
+    ],
+    [
+      "작업 1 시작 · 실행 중 1\n작업 2 시작 · 실행 중 2\n작업 3 시작 · 실행 중 3\n작업 4 시작 · 실행 중 4\n작업 5 시작 · 실행 중 5\n작업 2 끝\n작업 4 끝\n작업 3 끝\n작업 5 끝\n작업 1 끝\n최대 동시 실행 5",
+      "작업 1 시작 · 실행 중 1\n작업 2 시작 · 실행 중 2\n작업 2 끝\n작업 3 시작 · 실행 중 2\n작업 1 끝\n작업 4 시작 · 실행 중 2\n작업 3 끝\n작업 5 시작 · 실행 중 2\n작업 4 끝\n작업 5 끝\n최대 동시 실행 2"
+    ],
+    [
+      "작업 1 시작\n작업 2 시작\n작업 1 끝\n작업 3 시작\n작업 2 실패: 업로드 실패\n작업 3 실패: 업로드 실패\n끝 1 · 실패 2 · 시작 못 함 2",
+      "작업 1 시작\n작업 2 시작\n작업 1 끝\n작업 3 시작\n작업 4 시작\n작업 2 실패: 업로드 실패\n작업 5 시작\n작업 3 실패: 업로드 실패\n작업 4 끝\n작업 5 끝\n끝 3 · 실패 2 · 시작 못 함 0"
+    ],
+    [
+      "요청 1 처리\n요청 2 처리\n요청 3 처리\n요청 4 처리\n요청 5 처리\n요청 6 처리\n처리 6 · 거절 0 · 가장 긴 줄 4",
+      "요청 5 거절: 대기열 가득 참\n요청 6 거절: 대기열 가득 참\n요청 1 처리\n요청 2 처리\n요청 3 처리\n요청 4 처리\n처리 4 · 거절 2 · 가장 긴 줄 2"
+    ],
+    [
+      "요청 1 저장\n요청 2 저장\n요청 3 저장\n요청 4 저장\n요청 5 저장\n요청 6 저장\n저장 6 · 거절 0 · 최대 동시 1 · 최대 대기 192바이트 · 받은 바이트 192",
+      "요청 1 저장\n요청 2 저장\n요청 3 저장\n요청 4 저장\n요청 5 저장\n요청 6 저장\n저장 6 · 거절 0 · 최대 동시 6 · 최대 대기 36바이트 · 받은 바이트 192",
+      "요청 1 저장\n요청 2 저장\n요청 3 저장\n요청 4 저장\n요청 5 저장\n요청 6 저장\n저장 6 · 거절 0 · 최대 동시 2 · 최대 대기 20바이트 · 받은 바이트 192",
+      "요청 5 거절: 대기열 가득 참\n요청 6 거절: 대기열 가득 참\n요청 1 저장\n요청 2 저장\n요청 3 저장\n요청 4 저장\n저장 4 · 거절 2 · 최대 동시 2 · 최대 대기 20바이트 · 받은 바이트 128"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "  const ok = out.write('x'.repeat(size));\n",
+          "  const ok = out.writableLength < 16;\n  out.write('x'.repeat(size));\n"
+        ]
+      ],
+      "reason": "쓰기 전의 쌓인 양을 보면 이번 조각이 빠져 있어서 16바이트에 닿는 조각을 true로 잘못 알려요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "  const ok = out.write('x'.repeat(size));\n",
+          "  out.write('x'.repeat(size));\n  const ok = out.writable;\n"
+        ]
+      ],
+      "reason": "writable은 아직 쓸 수 있는 스트림인지(닫히지 않았는지)라서 늘 true예요. 쌓인 양을 알려 주지 않아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    if (!ok) await once(out, 'drain');\n",
+          "    await once(out, 'drain');\n"
+        ]
+      ],
+      "reason": "true를 받은 뒤에는 drain이 오지 않아요. 기다림이 끝나지 않아 요약 없이 프로그램이 끝나요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    if (!ok) await once(out, 'drain');\n",
+          "    if (!ok) once(out, 'drain');\n"
+        ]
+      ],
+      "reason": "await 없이 once만 부르면 기다리지 않고 다음 조각을 보내요. 쌓이는 양이 그대로예요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "  await sem.acquire();\n",
+          "  sem.acquire();\n"
+        ]
+      ],
+      "reason": "await 없이 부르면 자리를 기다리지 않아요. 모든 작업이 한꺼번에 시작해요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "  // 다 쓴 자리를 돌려줘요. 줄에 대기자가 있으면 그 작업이 이어서 시작돼요.\n  sem.release();\n",
+          ""
+        ]
+      ],
+      "reason": "자리를 돌려주지 않으면 처음 두 작업 뒤의 작업은 영영 시작하지 못하고 요약도 나오지 않아요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "  try {\n    await work(id, cost);\n  } finally {\n    sem.release();\n  }\n",
+          "  try {\n    await work(id, cost);\n  } catch (error) {}\n  sem.release();\n"
+        ]
+      ],
+      "reason": "오류를 빈 catch로 삼키면 자리는 돌아오지만 실패가 사라져요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "  try {\n    await work(id, cost);\n  } finally {\n    sem.release();\n  }\n",
+          "  try {\n    await work(id, cost);\n  } catch (error) {\n    sem.release();\n    throw error;\n  }\n"
+        ]
+      ],
+      "reason": "실패할 때만 돌려주면 성공한 작업의 자리가 사라져서 줄에 선 작업이 시작하지 못해요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "this.waiters.length >= this.maxQueue",
+          "this.waiters.length > this.maxQueue"
+        ]
+      ],
+      "reason": "크다로 비교하면 줄이 maxQueue보다 하나 더 길어져요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "this.waiters.length >= this.maxQueue",
+          "this.active + this.waiters.length >= this.maxQueue"
+        ]
+      ],
+      "reason": "실행 중인 작업까지 줄로 세면 줄이 비어 있어도 거절해요. 잠깐 기다리면 될 요청까지 놓쳐요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    await sem.acquire();\n",
+          "    sem.acquire();\n"
+        ]
+      ],
+      "reason": "await 없이 부르면 자리를 기다리지 않고, 거절된 Promise를 아무도 받지 못해 프로그램이 오류로 끝나요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    if (!ok) await once(log, 'drain');\n",
+          ""
+        ]
+      ],
+      "reason": "drain을 기다리지 않으면 동시 업로드가 2개여도 로그에 보낸 조각이 한꺼번에 쌓여요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "this.waiters.length >= this.maxQueue",
+          "this.waiters.length > this.maxQueue"
+        ]
+      ],
+      "reason": "크다로 비교하면 줄이 하나 더 길어져 거절해야 할 요청을 하나 더 받아요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "  const ok = out.write('x'.repeat(size));\n",
+          "  out.write('x'.repeat(size));\n  const ok = out.writableLength < out.writableHighWaterMark;\n"
+        ]
+      ],
+      "reason": "쓴 뒤에 쌓인 양과 highWaterMark를 비교하면 write가 돌려준 값과 같아요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "    if (!ok) await once(out, 'drain');\n",
+          "    if (!ok) await new Promise(resolve => out.once('drain', resolve));\n"
+        ]
+      ],
+      "reason": "drain 리스너가 끝내는 Promise를 직접 만들어 기다려도 같아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "  await sem.acquire();\n",
+          "  await sem.acquire();\n  try {\n"
+        ],
+        [
+          "  sem.release();\n",
+          "  } finally {\n    sem.release();\n  }\n"
+        ]
+      ],
+      "reason": "시작 뒤의 코드를 try로 감싸고 finally에서 돌려줘도 같아요. 다음 스텝에서 이 모양이 필요한 이유를 봐요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "  try {\n    await work(id, cost);\n  } finally {\n    sem.release();\n  }\n",
+          "  await work(id, cost).finally(() => sem.release());\n"
+        ]
+      ],
+      "reason": "Promise의 finally로 돌려줘도 성공·실패와 상관없이 실행되고, 오류는 그대로 전해져요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "    if (this.waiters.length >= this.maxQueue) return Promise.reject(new Error('대기열 가득 참'));\n",
+          "    if (this.waiters.length === this.maxQueue) throw new Error('대기열 가득 참');\n"
+        ]
+      ],
+      "reason": "acquire에서 바로 throw해도, 부른 쪽의 try 안에서 일어나 같은 catch로 가요. 줄은 maxQueue를 넘지 않으니 ===도 같아요."
+    },
+    {
+      "step": 6,
+      "replacements": [
+        [
+          "    if (!ok) await once(log, 'drain');\n",
+          "    if (!ok) await new Promise(resolve => log.once('drain', resolve));\n"
+        ]
+      ],
+      "reason": "drain 리스너가 끝내는 Promise를 직접 만들어 기다려도 같아요."
+    }
+  ]
+}

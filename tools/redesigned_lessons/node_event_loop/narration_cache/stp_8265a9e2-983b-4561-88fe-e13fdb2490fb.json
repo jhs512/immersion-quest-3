@@ -1,0 +1,51 @@
+{
+  "by": "hand",
+  "source_sha256": "3692587bc1f6ea268cc6d074d47bb16649c7389d4a89ab5c7dcefeac8ec0aeb9",
+  "entry": [
+    {
+      "action": "say",
+      "text": "설정을 읽고 나서 서버를 시작해야 하는 프로그램이에요. 먼저 캐시에서 읽어 볼게요.",
+      "target": "text:입력 캐시로 실행하면 이미 끝난 Promise인데도 서버 시작: null이 먼저 나와요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "서버 시작: null이 설정 읽기 끝보다 먼저 나왔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "await에서 load가 멈추자, 부른 쪽의 다음 줄이 먼저 실행된 거예요.",
+      "target": "code:config = await read(source);"
+    },
+    {
+      "action": "say",
+      "text": "load는 Promise를 돌려줘요. 그 Promise가 끝난 뒤에 서버를 시작하면 돼요.",
+      "target": "text:끝난 뒤의 일은 돌려받은 Promise에 .then(콜백)으로 이어 붙여요."
+    },
+    {
+      "action": "patch_code",
+      "before": "load();\n// 고칠 곳: 설정을 다 읽은 뒤에 서버를 시작해야 해요.\nconsole.log('서버 시작: ' + config);\n",
+      "after": "// async 함수는 Promise를 돌려줘요. then 콜백은 load가 await 뒷부분까지 마친 다음에 실행돼요.\nload().then(() => console.log('서버 시작: ' + config));\n",
+      "say": "load()가 돌려준 Promise에 then으로 서버 시작을 이어 붙여요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이번엔 설정 읽기 끝 다음에 서버 시작: 캐시 설정이 나와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 서버 시작을 0ms 타이머로 미뤄도 캐시에서는 맞아 보여요. 디스크처럼 5ms 걸리면 다시 null이 나와요.",
+      "target": "text:디스크는 5ms 뒤에 끝나는 Promise예요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
