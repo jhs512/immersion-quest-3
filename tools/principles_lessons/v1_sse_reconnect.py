@@ -611,6 +611,7 @@ LESSON = java_lesson(
                         '「응답 하나를 열어 두고 이어 쓰기」와 재연결·Last-Event-ID를 다룬다. 선수는 HTTP 요청과 응답(network-http), TCP(network-tcp), 연결 재사용(http-reuse-cache)이다. '
                         '기존 수업의 상대 순서는 바꾸지 않는다.'),
     release={'at': '2026-12-07T00:00:00Z', 'summary': 'SSE와 WebSocket·STOMP 실시간 수업 세 개를 추가했어요.',
+             'reason': '이슈 #32(#10 분할)로 서버가 먼저 보내는 SSE와, 한 연결로 주고받는 WebSocket·STOMP를 실제 연결로 다루는 실시간 통신 선택 수업을 만들었어요.',
              'details': ['SSE 수업은 JDK만으로 알림 한 줄 수신, 끊긴 뒤 재연결, Last-Event-ID 재전송, 번호로 빠짐·중복 판정을 다뤄요.',
                          'WebSocket 수업은 한 연결로 주고받기, 여러 연결에 방송, 연결 종료 처리를 spring-websocket 묶음으로 다뤄요.',
                          'STOMP 수업은 WebSocket 위의 목적지·구독과 메시지 권한을 다뤄요.']},
