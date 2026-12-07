@@ -98,13 +98,14 @@ mod tests {
             std::process::Command::new("kill").args(["-0", &pid.to_string()]).status().unwrap().success()
         }
     }
-    /// The JavaScript tasks of every registered lesson, and of the Node lesson file that is not in the catalog.
+    /// The JavaScript tasks of every registered lesson, and of the Node lesson file that is not in the catalog,
+    /// that offer 코드 흐름 보기 (a task with `code_flow: false` never shows the button).
     fn javascript_tasks() -> Vec<(String, Value)> {
         let node = ("node-cpu-offload", include_str!("../courses/redesigned/node-cpu-offload.json"));
         let mut tasks: Vec<(String, Value)> = vec![];
         for (key, text) in crate::lesson_registry::LESSONS.iter().map(|l| (l.key, l.lesson)).chain([node]) {
             let lesson: Value = serde_json::from_str(text).unwrap();
-            for task in lesson["tasks"].as_array().into_iter().flatten().filter(|t| t["language"] == "javascript") {
+            for task in lesson["tasks"].as_array().into_iter().flatten().filter(|t| t["language"] == "javascript" && t["code_flow"] != false) {
                 if !tasks.iter().any(|(_, t)| t["id"] == task["id"]) { tasks.push((key.to_string(), task.clone())); }
             }
         }
