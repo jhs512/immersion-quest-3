@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "98e3b4fecc2d778bd94f30e9345e24710fee680bc46a61e800e7c7baf3de23ce",
+  "entry": [
+    {
+      "action": "say",
+      "text": "이번엔 끊긴 동안 결제 알림이 생겨요.",
+      "target": "text:입력 주문 끊김 결제 재연결 배송은 끊긴 동안 결제가 생기는 순서예요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        103,
+        103
+      ]
+    },
+    {
+      "action": "say",
+      "text": "1번 주문 다음에 바로 3번 배송이에요. 2번이 빠졌죠?",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "번호가 1에서 3으로 뛰었으니, 사이의 2번을 놓친 거예요. 끊긴 동안 생긴 결제예요.",
+      "target": "text:서버는 요청에 Last-Event-ID가 있으면 그 번호 뒤의 알림을 다시 보내게 만들어져 있어요."
+    },
+    {
+      "action": "say",
+      "text": "클라이언트는 lastId를 기억하는데, 다시 연결할 때 보내지 않아요.",
+      "target": "code:// 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요."
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 다시 연결할 때 서버에 알려 줄 것이 있어요.\n",
+      "after": "                // 받은 적이 있으면 마지막 번호를 Last-Event-ID로 알려요.\n                if (lastId != null) request.header(\"Last-Event-ID\", lastId);\n",
+      "say": "받은 적이 있으면 마지막 번호를 Last-Event-ID로 보내요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        104,
+        104
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 1번, 2번 결제, 3번 배송이 빠짐없이 와요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 안전하게 Last-Event-ID를 0으로 보내기 쉬워요. 그러면 처음부터 다시 받아 1번이 두 번 와요.",
+      "target": "code:if (lastId != null) request.header(\"Last-Event-ID\", lastId);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

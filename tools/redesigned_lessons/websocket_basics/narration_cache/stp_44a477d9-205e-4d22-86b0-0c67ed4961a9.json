@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "f3cf728a0b739516f72f7705208a1d880b5a04b9f04ed33d90e0ee1970f988fc",
+  "entry": [
+    {
+      "action": "say",
+      "text": "세 사람이 들어오고 A와 C가 글을 보내요.",
+      "target": "text:입력 A 연결, B 연결, C 연결, A 보냄 안녕, C 보냄 반가워로 실행하면 자기 글만 받아요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "A는 안녕만, C는 반가워만 받았어요. B는 아무것도 못 받았고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "글을 보낸 세션 하나에만 보내고 있어요.",
+      "target": "code:session.sendMessage(chat);"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 받은 글을 보낸 사람에게만 보내요.\n        session.sendMessage(chat);\n",
+      "after": "        // 열려 있는 모든 연결에 보내요(방송). 보낸 사람도 받아요.\n        for (WebSocketSession each : sessions) each.sendMessage(chat);\n",
+      "say": "명단의 모든 세션에 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 셋 모두 [3명] 안녕, [3명] 반가워를 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 반복문 안에서 each 대신 session에 보내기 쉬워요. 그러면 보낸 사람만 인원수만큼 받아요.",
+      "target": "code:for (WebSocketSession each : sessions) each.sendMessage(chat);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

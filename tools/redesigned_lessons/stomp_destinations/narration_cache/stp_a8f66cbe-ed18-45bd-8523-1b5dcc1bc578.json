@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "014fdb5ee4bb92cea8f0a682e2b80e2822812246376d35ef2f12de964449dcfa",
+  "entry": [
+    {
+      "action": "say",
+      "text": "A가 /app/chat과 /topic/chat으로 한 번씩 보내요.",
+      "target": "text:채팅 컨트롤러가 나쁜 말을 가리지만, 클라이언트가 /topic/chat으로 바로 보내면 거치지 않아요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "B가 **야와 함께 가려지지 않은 바보도 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "인터셉터가 모든 프레임을 그대로 통과시키고 있어요.",
+      "target": "code:return message;"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 클라이언트가 /topic 목적지로 바로 보내는(SEND) 프레임을 막아요.\n",
+      "after": "                // /topic 목적지에는 서버 코드만 보내요. 클라이언트가 바로 보내면(SEND) 필터를 건너뛰니까 막아요.\n                if (StompCommand.SEND.equals(stomp.getCommand()) && stomp.getDestination().startsWith(\"/topic/\")) {\n                    throw new MessageDeliveryException(\"/topic에는 서버만 보낼 수 있어요\");\n                }\n",
+      "say": "SEND이면서 /topic으로 가는 프레임이면 예외를 던져 막아요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 B는 **야만 받았어요. A는 ERROR를 받고 서버가 닫음 1002예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 명령은 보지 않고 목적지만 보고 막기 쉬워요. 그러면 /topic 구독(SUBSCRIBE)까지 막혀 아무도 못 받아요.",
+      "target": "code:if (StompCommand.SEND.equals(stomp.getCommand()) && stomp.getDestination().startsWith(\"/topic/\")) {"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "by": "hand",
+  "source_sha256": "bdd5650df83508e357d678f95550dbb54c446e74803ab68f782f342bfe49f769",
+  "entry": [
+    {
+      "action": "say",
+      "text": "A는 1번 방, B는 2번 방을 구독하고 각자 자기 방에 글을 보내요.",
+      "target": "text:방 컨트롤러는 /app/room/1, /app/room/2처럼 방 번호가 들어간 목적지로 글을 받아요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "A가 2번 방: 반가워까지 받았어요. 목적지는 /topic/room/1이고요. B는 아무것도 못 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "답의 목적지가 1번 방으로 고정돼 있어요.",
+      "target": "code:@SendTo(\"/topic/room/1\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 답을 보낼 목적지예요.\n    @SendTo(\"/topic/room/1\")\n",
+      "after": "    // 받은 목적지의 {room} 값을 답의 목적지에도 넣어요. 2번 방 글은 /topic/room/2로 가요.\n    @SendTo(\"/topic/room/{room}\")\n",
+      "say": "받은 방 번호를 답의 목적지에 넣어요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 A는 1번 방 글만, B는 2번 방 글만 받아요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. /topic/room/*로 보내면 모든 방이 받는다고 생각하기 쉬워요. 별표는 보내는 목적지에서 그냥 글자라 아무도 못 받아요.",
+      "target": "code:@SendTo(\"/topic/room/{room}\")"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

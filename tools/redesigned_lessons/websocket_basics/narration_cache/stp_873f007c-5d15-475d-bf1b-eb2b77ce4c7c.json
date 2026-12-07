@@ -1,0 +1,65 @@
+{
+  "by": "hand",
+  "source_sha256": "af65072b4bb859febb3415f1076ffcaf2f850e0e68ce3157228bec06076f1f14",
+  "entry": [
+    {
+      "action": "say",
+      "text": "A와 B가 들어와 이야기하다가 B가 나가는 순서예요.",
+      "target": "text:입력 A 연결, B 연결, A 보냄 안녕, B 끊음, A 보냄 혼자로 실행하면 A가 B의 입장을 모르고, B가 나간 뒤 A의 연결이 닫혀요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "A는 입장 · 1명만 받았어요. B가 들어온 건 몰라요. 그리고 A가 1011로 닫혔어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "입장 알림을 들어온 사람에게만 보내고 있어요.",
+      "target": "code:session.sendMessage(new TextMessage(\"입장 · \" + sessions.size() + \"명\"));"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳(1): 새 사람이 들어온 것을 알려요.\n        session.sendMessage(new TextMessage(\"입장 · \" + sessions.size() + \"명\"));\n",
+      "after": "        // 들어온 사람만이 아니라 대화방 모두에게 알려요.\n        broadcast(\"입장 · \" + sessions.size() + \"명\");\n",
+      "say": "입장 알림을 broadcast로 모두에게 보내요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "이제 A가 입장 · 2명도 받았어요. 하지만 A는 아직 1011로 닫혀요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "퇴장 알림을 먼저 방송해서, 닫힌 B에게도 보내려다 실패해요. 그래서 명단에서 빼는 줄까지 못 가요.",
+      "target": "code:broadcast(\"퇴장 · \" + sessions.size() + \"명\");"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳(2): 남은 사람들에게 나간 것을 알려요.\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n        sessions.remove(session);\n",
+      "after": "        // 닫힌 연결을 먼저 빼요. 그래야 퇴장 알림이 닫힌 연결로 가지 않고 인원도 맞아요.\n        sessions.remove(session);\n        broadcast(\"퇴장 · \" + sessions.size() + \"명\");\n",
+      "say": "명단에서 먼저 빼고 퇴장 알림을 방송해요."
+    },
+    {
+      "action": "run"
+    },
+    {
+      "action": "say",
+      "text": "A가 퇴장 · 1명, [1명] 혼자까지 받았어요. 연결도 닫히지 않았고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 퇴장 알림에서 isOpen으로 닫힌 연결만 건너뛰기 쉬워요. 오류는 없어도 인원이 나간 사람까지 세요.",
+      "target": "code:sessions.remove(session);"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
