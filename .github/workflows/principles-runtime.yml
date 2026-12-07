@@ -13,8 +13,31 @@ concurrency:
   group: principles-runtime-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The lessons are split over matrix shards so every job stays inside the 60-minute limit
+# (owner decision 2026-12-07: split jobs, do not raise the timeout). The `plan` job builds the
+# shards from make.py's lesson lists and tools/principles_lessons/ci_timings.json; a new lesson
+# lands in a shard automatically. Each shard's estimated lesson-seconds stay at or below
+# SHARD_BUDGET_SECONDS (4800, about 20 minutes with 4 parallel validators); more lessons mean
+# more shards. `coverage` fails unless the shards together ran every lesson exactly once.
+# Rule and refresh steps: docs/ci-principles-shards.md.
 jobs:
-  actual-engines:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Test the shard planner
+        run: python -m unittest tools.test_principles_ci_shards
+      - name: Plan lesson shards
+        id: plan
+        run: python tools/principles_lessons/ci_shards.py plan
+
+  engine-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -36,42 +59,68 @@ jobs:
         run: |
           docker info --format '{{.OSType}}'
           docker compose version
-      - name: Build the actual headless graders
-        run: cargo build --locked --no-default-features --example validate_redesigned_lesson
       - name: Verify ownership, boundaries and hard-kill cleanup
         run: cargo test --locked --no-default-features --lib docker_lab -- --include-ignored --test-threads=1
       - name: Type the Docker CLI lesson in the real practice terminal
         run: cargo test --locked --no-default-features --test docker_cli_terminal -- --ignored --test-threads=1
+
+  lessons:
+    needs: plan
+    name: lessons (shard ${{ matrix.shard }}/${{ matrix.total }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Prepare native CLI dependencies
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev libx11-dev
+      - name: Confirm the real Linux container engine
+        run: |
+          docker info --format '{{.OSType}}'
+          docker compose version
+      - name: Build the actual headless graders
+        run: cargo build --locked --no-default-features --example validate_redesigned_lesson
       - name: Prepare the shared pinned JDBC cache once
         run: cargo test --locked --no-default-features --lib library_sets::runtime_tests -- --ignored --test-threads=1
-      - name: Check the principle, JDK security and web-server lessons with real engines
-        shell: python
-        run: |
-          import concurrent.futures, pathlib, subprocess, sys
-          sys.path.insert(0, str(pathlib.Path('tools/principles_lessons').resolve()))
-          from make import LATER_ORDER, NEW_ORDER, WEB_ORDER
-          def validate(key):
-              print(f'BEGIN {key}', flush=True)
-              result = subprocess.run(['target/debug/examples/validate_redesigned_lesson',
-                  f'tests/lesson-cases/{key}.json', f'target/principles-{key}.json'])
-              return result.returncode
-          failures = []
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-              pending = {pool.submit(validate, key): key for key in NEW_ORDER + LATER_ORDER + WEB_ORDER}
-              for future in concurrent.futures.as_completed(pending):
-                  key = pending[future]
-                  try:
-                      code = future.result()
-                  except Exception as error:
-                      print(f'LAUNCH ERROR {key}: {error}', flush=True)
-                      code = 1
-                  print(f'{"PASS" if code == 0 else "FAIL"} {key}', flush=True)
-                  if code:
-                      failures.append(key)
-          if failures:
-              raise SystemExit('Failed lessons: ' + ', '.join(failures))
+      - name: Check this shard's principle, JDK security and web-server lessons with real engines
+        env:
+          SHARD: ${{ matrix.shard }}
+          LESSONS: ${{ matrix.lessons }}
+        run: python tools/principles_lessons/ci_shards.py run --shard "$SHARD" $LESSONS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: principles-actual-engine-evidence
-          path: target/principles-*.json
+          name: principles-actual-engine-evidence-shard-${{ matrix.shard }}
+          path: |
+            target/principles-*.json
+            target/principles-ran-shard-*.tsv
+
+  coverage:
+    needs: [plan, lessons]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: principles-actual-engine-evidence-shard-*
+          path: shard-evidence
+      - name: Every lesson ran in exactly one shard
+        run: python tools/principles_lessons/ci_shards.py coverage shard-evidence
