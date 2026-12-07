@@ -1,0 +1,536 @@
+{
+  "schema_version": 2,
+  "id": "lsn_f8bb7def-5f22-4070-88c1-0b57ca54c816",
+  "revision": "spring-security-authz-1",
+  "title": "인가 · 누구인지 알아도 남의 글은 403",
+  "description": "역할로 관리 화면을 나누고, 메모는 주인만 고치고 지우게 해요. 상태 코드(401·403·200)와 다시 읽은 메모로 데이터가 실제로 바뀌었는지 함께 봐요.",
+  "objectives": [
+    "역할(hasRole)로 경로를 나누고, 규칙이 위에서부터 처음 맞는 하나만 적용되는 것을 확인해요.",
+    "메모 주인을 로그인한 사람과 비교해 남의 메모를 바꾸는 요청을 403으로 거절하고, 다시 읽은 메모로 데이터가 그대로인지 확인해요.",
+    "누구인지 모르는 요청은 필터에서 401, 누구인지 알지만 권한이 없는 요청은 403이 되게 규칙과 검사 위치를 나눠요."
+  ],
+  "sources": [
+    "https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html",
+    "https://docs.spring.io/spring-security/reference/servlet/architecture.html",
+    "https://www.rfc-editor.org/rfc/rfc9110#name-403-forbidden"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_d40411f2-e59a-47c5-8b80-4c175241d940",
+      "title": "역할로 경로를 나눠요",
+      "objectives": [
+        "역할 규칙으로 관리 경로를 나누고, 규칙의 순서가 결과를 바꾸는 것을 확인해요."
+      ],
+      "units": [
+        {
+          "id": "unt_0746fef7-c69f-4115-b0f8-bfe7024f221e",
+          "title": "관리 화면은 관리자만",
+          "objectives": [
+            "hasRole로 /admin 아래를 관리자에게만 열고, 익명 401·일반 사용자 403·관리자 200을 비교해요.",
+            "좁은 경로 규칙을 넓은 경로 규칙보다 위에 둬야 하는 까닭을 출력으로 확인해요."
+          ],
+          "premise": "메모 앱에 사용자 세 명이 있어요. alice와 bob은 USER, admin은 USER와 ADMIN 역할이에요. 입력 한 줄이 요청 하나이고, 앞의 「이름:비밀번호」로 로그인 정보를 보내요.",
+          "steps": [
+            {
+              "id": "stp_d05124ad-9816-4f1b-9228-eaea4fd6ccb7",
+              "objectives": [
+                "hasRole(\"ADMIN\") 규칙으로 /admin 아래를 관리자에게만 열고, 일반 사용자는 403·익명은 401인 것을 확인해요."
+              ]
+            },
+            {
+              "id": "stp_93580991-c96e-4681-9178-6b3bdf397247",
+              "objectives": [
+                "규칙은 위에서부터 처음 맞는 하나만 적용된다는 것을 보고, 좁은 경로 규칙을 넓은 경로 규칙 위로 옮겨요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_50bc6589-1196-4c76-99bc-c1a2a1693f75",
+      "title": "주인만 바꿔요",
+      "objectives": [
+        "로그인한 사람과 메모 주인을 비교해 거절하고, 401과 403이 나오는 자리를 나눠요."
+      ],
+      "units": [
+        {
+          "id": "unt_837125b9-911f-40e6-8128-42319acf70a5",
+          "title": "남의 메모는 403",
+          "objectives": [
+            "바꾸기 전에 주인을 확인해 403으로 거절하고, 다시 읽은 메모가 그대로인지 확인해요.",
+            "익명 요청은 필터에서 401, 남의 메모 요청은 컨트롤러에서 403이 되게 나눠요."
+          ],
+          "premise": "메모 1·2번은 alice, 3번은 bob이 썼어요. PUT /memos/{번호}의 본문 글자가 새 제목이에요. 요청 뒤에 GET으로 메모를 다시 읽어 실제로 바뀌었는지 봐요.",
+          "steps": [
+            {
+              "id": "stp_e50f0575-0ba8-401a-9892-5f7128db85dd",
+              "objectives": [
+                "컨트롤러에서 메모 주인과 로그인한 사람을 비교해, 바꾸기 전에 AccessDeniedException으로 403을 돌려줘요."
+              ]
+            },
+            {
+              "id": "stp_80afb334-1742-451a-a70f-b5eeaa85e934",
+              "objectives": [
+                "메서드별 규칙(HttpMethod.GET)으로 읽기만 열고, 익명의 PUT은 컨트롤러에 닿기 전에 필터에서 401로 돌려보내요."
+              ]
+            },
+            {
+              "id": "stp_fc26c124-33c1-4c00-aac6-a8a539d49a99",
+              "objectives": [
+                "인증된 요청에서도 주인과 관리자 권한(ROLE_ADMIN)을 확인해 지우기를 403으로 거절하고, 남은 목록으로 데이터를 확인해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_d05124ad-9816-4f1b-9228-eaea4fd6ccb7",
+      "title": "관리 경로를 ADMIN 역할에게만 여세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n로그인만 하면 alice도 /admin/memos에서 모든 메모를 봐요.\n\n/admin 아래 경로는 ADMIN 역할이 있는 사람에게만 여세요. 다른 경로는 지금처럼 로그인한 사람이면 돼요.\n\n**알아두세요**\n\nhasRole(\"ADMIN\")은 그 역할이 있는 사람만 통과시켜요. 사용자를 만들 때 roles(\"ADMIN\")으로 준 역할은 ROLE_ADMIN이라는 권한 이름으로 저장되고, hasRole이 ROLE_을 붙여 찾아요. 누구인지는 알지만 권한이 없으면 403이에요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. alice의 /admin/memos 결과를 확인하세요.\n2. `.anyRequest().authenticated()` 위에 `.requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")`을 더하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. alice·admin·익명의 결과를 비교하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // 고칠 곳: 로그인만 하면 누구나 /admin 아래 경로까지 들어가요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n@RestController\nclass AdminController {\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        return \"1 alice:장보기, 2 alice:운동, 3 bob:독서\";\n    }\n\n    // 서버가 살아 있는지 보는 상태 확인 경로예요.\n    @GetMapping(\"/admin/health\")\n    String health() {\n        return \"정상\";\n    }\n\n    // 로그인한 사람이 자기 이름을 확인하는 경로예요.\n    @GetMapping(\"/me\")\n    String me(Principal principal) {\n        return principal.getName();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n@RestController\nclass AdminController {\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        return \"1 alice:장보기, 2 alice:운동, 3 bob:독서\";\n    }\n\n    // 서버가 살아 있는지 보는 상태 확인 경로예요.\n    @GetMapping(\"/admin/health\")\n    String health() {\n        return \"정상\";\n    }\n\n    // 로그인한 사람이 자기 이름을 확인하는 경로예요.\n    @GetMapping(\"/me\")\n    String me(Principal principal) {\n        return principal.getName();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "alice:sky123 GET /admin/memos\nadmin:root789 GET /admin/memos\nalice:sky123 GET /me",
+          "expected": "alice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nalice GET /me → 200 alice"
+        },
+        {
+          "input": "GET /admin/memos\nbob:sea456 GET /admin/health",
+          "expected": "익명 GET /admin/memos → 401 (본문 없음) [로그인 요청: Basic]\nbob GET /admin/health → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/health\"}"
+        },
+        {
+          "input": "admin:root789 GET /admin/health\nbob:sea456 GET /me",
+          "expected": "admin GET /admin/health → 200 정상\nbob GET /me → 200 bob"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "이 수업에서는 누구인지 알아도 할 수 없는 일을 403으로 거절해요."
+        },
+        {
+          "action": "say",
+          "text": "역할로 관리 경로를 나누는 것부터 시작해요. 그다음 규칙 순서, 메모 주인 검사, 401과 403의 자리를 차례로 확인해요."
+        },
+        {
+          "action": "say",
+          "text": "관리 경로를 ADMIN 역할에게만 여는 문제예요.",
+          "target": "text:관리 경로를 ADMIN 역할에게만 여세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            142,
+            142
+          ]
+        },
+        {
+          "action": "say",
+          "text": "alice가 관리 화면의 전체 메모를 봤어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "로그인만 확인하는 규칙 하나뿐이거든요.",
+          "target": "code:.anyRequest().authenticated()"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳: 로그인만 하면 누구나 /admin 아래 경로까지 들어가요.\n                .anyRequest().authenticated()",
+          "after": "                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated()",
+          "say": "/admin 아래는 ADMIN 역할만 통과시켜요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            144,
+            144
+          ]
+        },
+        {
+          "action": "say",
+          "text": "alice는 403이에요. 누구인지는 알지만 권한이 없죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "admin은 200, alice의 /me는 그대로 200이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. hasAuthority(\"ADMIN\")은 ROLE_ 없는 이름을 찾아요. admin도 403이 돼요.",
+          "target": "text:roles(\"ADMIN\")으로 준 역할은 ROLE_ADMIN이라는 권한 이름으로 저장되고"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web",
+        "spring-boot-security"
+      ]
+    },
+    {
+      "id": "stp_93580991-c96e-4681-9178-6b3bdf397247",
+      "title": "상태 확인 경로를 로그인한 사람 누구나 보게 하세요",
+      "goal": "이 스텝은 앞 스텝을 고친 상태의 코드에서 시작해요. 내가 앞에서 쓴 답이 아니라 정답 상태로 준비했어요.\n\n동료가 /admin/health 규칙을 더했어요. 상태 확인은 로그인한 사람 누구나 보게 하려고요.\n\n그런데 alice는 여전히 /admin/health에서 403이에요. 규칙 순서를 고쳐 alice도 보게 하세요. /admin/memos는 그대로 관리자만이에요.\n\n**알아두세요**\n\n요청이 오면 규칙을 위에서부터 하나씩 맞춰 보고, 처음 맞는 규칙 하나만 써요. /admin/health 요청은 /admin/**에도 맞아요. 그래서 /admin/** 규칙이 위에 있으면 아래 규칙은 쓰이지 않아요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. alice의 /admin/health 결과를 확인하세요.\n2. `/admin/health` 규칙(주석과 두 줄)을 `/admin/**` 규칙 위로 옮기세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 고칠 곳: 상태 확인은 로그인한 사람 누구나 보게 하려고 이 규칙을 더했어요.\n                .requestMatchers(\"/admin/health\").authenticated()\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n@RestController\nclass AdminController {\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        return \"1 alice:장보기, 2 alice:운동, 3 bob:독서\";\n    }\n\n    // 서버가 살아 있는지 보는 상태 확인 경로예요.\n    @GetMapping(\"/admin/health\")\n    String health() {\n        return \"정상\";\n    }\n\n    // 로그인한 사람이 자기 이름을 확인하는 경로예요.\n    @GetMapping(\"/me\")\n    String me(Principal principal) {\n        return principal.getName();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // 상태 확인은 로그인한 사람 누구나 봐요. 더 좁은 경로라서 /admin/** 규칙보다 위에 둬요.\n                .requestMatchers(\"/admin/health\").authenticated()\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n@RestController\nclass AdminController {\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        return \"1 alice:장보기, 2 alice:운동, 3 bob:독서\";\n    }\n\n    // 서버가 살아 있는지 보는 상태 확인 경로예요.\n    @GetMapping(\"/admin/health\")\n    String health() {\n        return \"정상\";\n    }\n\n    // 로그인한 사람이 자기 이름을 확인하는 경로예요.\n    @GetMapping(\"/me\")\n    String me(Principal principal) {\n        return principal.getName();\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "alice:sky123 GET /admin/health\nalice:sky123 GET /admin/memos\nadmin:root789 GET /admin/health",
+          "expected": "alice GET /admin/health → 200 정상\nalice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/health → 200 정상"
+        },
+        {
+          "input": "GET /admin/health\nbob:sea456 GET /admin/health",
+          "expected": "익명 GET /admin/health → 401 (본문 없음) [로그인 요청: Basic]\nbob GET /admin/health → 200 정상"
+        },
+        {
+          "input": "admin:root789 GET /admin/memos\nbob:sea456 GET /admin/memos",
+          "expected": "admin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nbob GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "상태 확인 경로를 로그인한 사람 누구나 보게 하는 문제예요.",
+          "target": "text:상태 확인 경로를 로그인한 사람 누구나 보게 하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            146,
+            146
+          ]
+        },
+        {
+          "action": "say",
+          "text": "규칙을 더했는데도 alice의 /admin/health가 403이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "/admin/health는 위의 /admin/** 규칙에 먼저 맞아요.",
+          "target": "code:.requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 고칠 곳: 상태 확인은 로그인한 사람 누구나 보게 하려고 이 규칙을 더했어요.\n                .requestMatchers(\"/admin/health\").authenticated()",
+          "after": "                // 상태 확인은 로그인한 사람 누구나 봐요. 더 좁은 경로라서 /admin/** 규칙보다 위에 둬요.\n                .requestMatchers(\"/admin/health\").authenticated()\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")",
+          "say": "좁은 경로 규칙을 위로 옮겨요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            146,
+            146
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 alice도 정상을 받았어요. /admin/memos는 여전히 403이고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 규칙은 처음 맞는 하나만 봐요. 좁은 경로를 넓은 경로보다 위에 두세요.",
+          "target": "text:처음 맞는 규칙 하나만 써요."
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web",
+        "spring-boot-security"
+      ]
+    },
+    {
+      "id": "stp_e50f0575-0ba8-401a-9892-5f7128db85dd",
+      "title": "남의 메모를 고치는 요청을 403으로 거절하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nbob이 alice의 1번 메모 제목을 바꿨어요. 200이 왔고, alice가 다시 읽으니 제목이 바뀌어 있어요.\n\n로그인했다고 모든 메모를 바꿀 수 있으면 안 돼요. 주인만 바꾸게 하세요.\n\n**알아두세요**\n\n필터 체인의 규칙은 경로와 역할만 봐요. 메모의 주인은 메모를 꺼내 봐야 알죠. 그래서 소유자 검사는 컨트롤러에서 해요. AccessDeniedException을 던지면 보안 필터가 403 응답으로 바꿔요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. bob의 PUT 결과와 다시 읽은 1번 메모를 확인하세요.\n2. `memo.title = title;` 위에 `memo.owner`와 `principal.getName()`이 다르면 `AccessDeniedException`을 던지는 `if`를 더하세요.\n3. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. 다시 읽은 메모의 제목을 확인하세요.\n4. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n// 메모 하나예요. owner는 쓴 사람이고, title은 바꿀 수 있어요.\nclass Memo {\n    final String owner;\n    String title;\n\n    Memo(String owner, String title) {\n        this.owner = owner;\n        this.title = title;\n    }\n}\n\n@RestController\nclass MemoController {\n    // DB 대신 메모리에 둔 메모예요. 1·2번은 alice, 3번은 bob이 썼어요.\n    private final Map<Integer, Memo> memos = new TreeMap<>(Map.of(\n            1, new Memo(\"alice\", \"장보기\"), 2, new Memo(\"alice\", \"운동\"), 3, new Memo(\"bob\", \"독서\")));\n\n    // 메모 하나를 읽어요.\n    @GetMapping(\"/memos/{id}\")\n    String read(@PathVariable int id) {\n        Memo memo = memos.get(id);\n        return memo.owner + \":\" + memo.title;\n    }\n\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        List<String> lines = new ArrayList<>();\n        for (var entry : memos.entrySet()) {\n            lines.add(entry.getKey() + \" \" + entry.getValue().owner + \":\" + entry.getValue().title);\n        }\n        return String.join(\", \", lines);\n    }\n\n    // 메모 제목을 바꿔요. 요청 본문의 글자가 새 제목이에요. 요청이 컨트롤러까지 왔는지 보이도록 한 줄을 먼저 출력해요.\n    // 고칠 곳: 로그인만 했으면 누구의 메모든 바꿔요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        memo.title = title;\n        return \"바꿨어요: \" + memo.owner + \":\" + memo.title;\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n// 메모 하나예요. owner는 쓴 사람이고, title은 바꿀 수 있어요.\nclass Memo {\n    final String owner;\n    String title;\n\n    Memo(String owner, String title) {\n        this.owner = owner;\n        this.title = title;\n    }\n}\n\n@RestController\nclass MemoController {\n    // DB 대신 메모리에 둔 메모예요. 1·2번은 alice, 3번은 bob이 썼어요.\n    private final Map<Integer, Memo> memos = new TreeMap<>(Map.of(\n            1, new Memo(\"alice\", \"장보기\"), 2, new Memo(\"alice\", \"운동\"), 3, new Memo(\"bob\", \"독서\")));\n\n    // 메모 하나를 읽어요.\n    @GetMapping(\"/memos/{id}\")\n    String read(@PathVariable int id) {\n        Memo memo = memos.get(id);\n        return memo.owner + \":\" + memo.title;\n    }\n\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        List<String> lines = new ArrayList<>();\n        for (var entry : memos.entrySet()) {\n            lines.add(entry.getKey() + \" \" + entry.getValue().owner + \":\" + entry.getValue().title);\n        }\n        return String.join(\", \", lines);\n    }\n\n    // 메모 제목을 바꿔요. 요청 본문의 글자가 새 제목이에요. 요청이 컨트롤러까지 왔는지 보이도록 한 줄을 먼저 출력해요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;\n        return \"바꿨어요: \" + memo.owner + \":\" + memo.title;\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "bob:sea456 PUT /memos/1 bob이 바꿈\nalice:sky123 GET /memos/1",
+          "expected": "  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice GET /memos/1 → 200 alice:장보기"
+        },
+        {
+          "input": "alice:sky123 PUT /memos/1 장보기 목록\nbob:sea456 GET /memos/1",
+          "expected": "  (컨트롤러가 PUT 요청을 받았어요)\nalice PUT /memos/1 → 200 바꿨어요: alice:장보기 목록\nbob GET /memos/1 → 200 alice:장보기 목록"
+        },
+        {
+          "input": "alice:sky123 PUT /memos/3 alice가 바꿈\nbob:sea456 PUT /memos/3 책 읽기\nadmin:root789 GET /admin/memos",
+          "expected": "  (컨트롤러가 PUT 요청을 받았어요)\nalice PUT /memos/3 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/3\"}\n  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/3 → 200 바꿨어요: bob:책 읽기\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:책 읽기"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "남의 메모를 고치는 요청을 403으로 거절하는 문제예요.",
+          "target": "text:남의 메모를 고치는 요청을 403으로 거절하세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            168,
+            168
+          ]
+        },
+        {
+          "action": "say",
+          "text": "bob의 요청이 200이고, alice가 읽으니 제목이 바뀌었어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "주인을 보지 않고 바로 제목을 바꾸거든요.",
+          "target": "code:memo.title = title;"
+        },
+        {
+          "action": "patch_code",
+          "before": "    // 고칠 곳: 로그인만 했으면 누구의 메모든 바꿔요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        memo.title = title;",
+          "after": "    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;",
+          "say": "바꾸기 전에 주인인지 확인해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            171,
+            171
+          ]
+        },
+        {
+          "action": "say",
+          "text": "bob은 403이에요. 다시 읽은 제목도 장보기 그대로죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 바꾼 다음에 검사하면 403이 나가도 제목은 이미 바뀌었어요.",
+          "target": "code:throw new AccessDeniedException(\"남의 메모예요\");"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web",
+        "spring-boot-security"
+      ]
+    },
+    {
+      "id": "stp_80afb334-1742-451a-a70f-b5eeaa85e934",
+      "title": "익명의 수정 요청은 필터에서 401로 돌려보내세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\n메모 읽기는 누구나 하게 하려고 /memos 아래를 모두 열었어요. 그러자 익명 PUT이 컨트롤러까지 들어와 오류가 났어요.\n\n동료가 오류를 없애려고 「로그인한 사람일 때만 주인을 비교」하게 고쳤어요. 이제 익명이 남의 메모를 바꿔요.\n\n익명의 수정 요청은 컨트롤러에 닿기 전에 401로 돌려보내세요. 읽기는 누구나 그대로예요.\n\n**알아두세요**\n\npermitAll은 그 경로의 모든 메서드를 열어요. requestMatchers(HttpMethod.GET, \"/memos/**\")처럼 메서드를 함께 주면 GET만 열려요. 나머지 메서드는 아래 anyRequest().authenticated()에 걸려 필터에서 401이 돼요. 그러면 컨트롤러의 principal은 null일 수 없어요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. 익명 PUT의 결과와 다시 읽은 1번 메모를 확인하세요.\n2. `.requestMatchers(\"/memos/**\").permitAll()`을 `.requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()`로 바꾸세요.\n3. 주인 비교의 `principal != null &&`를 지우세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요. 익명 PUT에 컨트롤러 줄이 있는지 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 고칠 곳 1: 메모 읽기를 누구나 하게 하려고 /memos 아래를 모두 열었어요.\n                .requestMatchers(\"/memos/**\").permitAll()\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n// 메모 하나예요. owner는 쓴 사람이고, title은 바꿀 수 있어요.\nclass Memo {\n    final String owner;\n    String title;\n\n    Memo(String owner, String title) {\n        this.owner = owner;\n        this.title = title;\n    }\n}\n\n@RestController\nclass MemoController {\n    // DB 대신 메모리에 둔 메모예요. 1·2번은 alice, 3번은 bob이 썼어요.\n    private final Map<Integer, Memo> memos = new TreeMap<>(Map.of(\n            1, new Memo(\"alice\", \"장보기\"), 2, new Memo(\"alice\", \"운동\"), 3, new Memo(\"bob\", \"독서\")));\n\n    // 메모 하나를 읽어요.\n    @GetMapping(\"/memos/{id}\")\n    String read(@PathVariable int id) {\n        Memo memo = memos.get(id);\n        return memo.owner + \":\" + memo.title;\n    }\n\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        List<String> lines = new ArrayList<>();\n        for (var entry : memos.entrySet()) {\n            lines.add(entry.getKey() + \" \" + entry.getValue().owner + \":\" + entry.getValue().title);\n        }\n        return String.join(\", \", lines);\n    }\n\n    // 메모 제목을 바꿔요. 요청 본문의 글자가 새 제목이에요. 요청이 컨트롤러까지 왔는지 보이도록 한 줄을 먼저 출력해요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 고칠 곳 2: 익명 요청이 500으로 끝나서, 로그인한 사람일 때만 주인을 비교하게 했어요.\n        if (principal != null && !memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;\n        return \"바꿨어요: \" + memo.owner + \":\" + memo.title;\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n// 메모 하나예요. owner는 쓴 사람이고, title은 바꿀 수 있어요.\nclass Memo {\n    final String owner;\n    String title;\n\n    Memo(String owner, String title) {\n        this.owner = owner;\n        this.title = title;\n    }\n}\n\n@RestController\nclass MemoController {\n    // DB 대신 메모리에 둔 메모예요. 1·2번은 alice, 3번은 bob이 썼어요.\n    private final Map<Integer, Memo> memos = new TreeMap<>(Map.of(\n            1, new Memo(\"alice\", \"장보기\"), 2, new Memo(\"alice\", \"운동\"), 3, new Memo(\"bob\", \"독서\")));\n\n    // 메모 하나를 읽어요.\n    @GetMapping(\"/memos/{id}\")\n    String read(@PathVariable int id) {\n        Memo memo = memos.get(id);\n        return memo.owner + \":\" + memo.title;\n    }\n\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        List<String> lines = new ArrayList<>();\n        for (var entry : memos.entrySet()) {\n            lines.add(entry.getKey() + \" \" + entry.getValue().owner + \":\" + entry.getValue().title);\n        }\n        return String.join(\", \", lines);\n    }\n\n    // 메모 제목을 바꿔요. 요청 본문의 글자가 새 제목이에요. 요청이 컨트롤러까지 왔는지 보이도록 한 줄을 먼저 출력해요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;\n        return \"바꿨어요: \" + memo.owner + \":\" + memo.title;\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "GET /memos/1\nPUT /memos/1 익명이 바꿈\nGET /memos/1",
+          "expected": "익명 GET /memos/1 → 200 alice:장보기\n익명 PUT /memos/1 → 401 (본문 없음) [로그인 요청: Basic]\n익명 GET /memos/1 → 200 alice:장보기"
+        },
+        {
+          "input": "bob:sea456 PUT /memos/1 bob이 바꿈\nGET /memos/1",
+          "expected": "  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\n익명 GET /memos/1 → 200 alice:장보기"
+        },
+        {
+          "input": "alice:sky123 PUT /memos/2 요가\nPUT /memos/2 광고\nGET /memos/2",
+          "expected": "  (컨트롤러가 PUT 요청을 받았어요)\nalice PUT /memos/2 → 200 바꿨어요: alice:요가\n익명 PUT /memos/2 → 401 (본문 없음) [로그인 요청: Basic]\n익명 GET /memos/2 → 200 alice:요가"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "익명의 수정 요청을 필터에서 401로 돌려보내는 문제예요.",
+          "target": "text:익명의 수정 요청은 필터에서 401로 돌려보내세요#1"
+        },
+        {
+          "action": "run",
+          "lines": [
+            173,
+            173
+          ]
+        },
+        {
+          "action": "say",
+          "text": "익명 PUT이 200이에요. 다시 읽으니 제목이 바뀌었죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "로그인한 사람일 때만 주인을 비교해서, 익명은 그냥 지나가요.",
+          "target": "code:principal != null &&"
+        },
+        {
+          "action": "say",
+          "text": "익명이 컨트롤러까지 온 게 문제예요. 모든 메서드를 열었거든요.",
+          "target": "code:.requestMatchers(\"/memos/**\").permitAll()"
+        },
+        {
+          "action": "patch_code",
+          "before": "                // 고칠 곳 1: 메모 읽기를 누구나 하게 하려고 /memos 아래를 모두 열었어요.\n                .requestMatchers(\"/memos/**\").permitAll()",
+          "after": "                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()",
+          "say": "GET만 누구나 하게 열어요."
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳 2: 익명 요청이 500으로 끝나서, 로그인한 사람일 때만 주인을 비교하게 했어요.\n        if (principal != null && !memo.owner.equals(principal.getName())) {",
+          "after": "        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {",
+          "say": "이제 principal이 null일 수 없으니 null 비교를 지워요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            173,
+            173
+          ]
+        },
+        {
+          "action": "say",
+          "text": "익명 PUT은 401이에요. 컨트롤러 줄도 없죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "필터가 로그인하라고 돌려보냈어요. 제목은 그대로고요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 익명 거절은 필터 규칙으로 해요. 컨트롤러까지 오면 늦을 수 있어요.",
+          "target": "text:나머지 메서드는 아래 anyRequest().authenticated()에 걸려 필터에서 401이 돼요."
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web",
+        "spring-boot-security"
+      ]
+    },
+    {
+      "id": "stp_fc26c124-33c1-4c00-aac6-a8a539d49a99",
+      "title": "메모는 주인이나 관리자만 지우게 하세요",
+      "goal": "이 스텝은 제공된 준비 코드에서 시작해요.\n\nDELETE /memos/{번호}로 메모를 지울 수 있게 했어요. 그런데 로그인한 사람이면 누구의 메모든 지워져요.\n\n주인은 자기 메모를, 관리자는 누구의 메모든 지워요. 그 밖에는 403이고 메모가 남아야 해요. 익명은 401이에요.\n\n**알아두세요**\n\n고칠 곳은 두 군데예요. 앞의 스텝에서 본 소유자 검사와 ROLE_ 권한 이름을 함께 써요. Authentication.getAuthorities()는 그 사람의 권한 이름 목록이에요.\n\n**할 일**\n\n1. 코드 실행 버튼을 눌러 고치기 전 결과를 확인하세요. bob의 DELETE 결과와 남은 목록을 확인하세요.\n2. `memos.remove(id);` 위에 주인도 관리자도 아니면 `AccessDeniedException`을 던지는 `if` 한 줄을 더하세요.\n3. 관리자 권한 이름을 `\"ROLE_ADMIN\"`으로 고치세요.\n4. 코드 실행 버튼을 눌러 바뀐 결과를 확인하세요.\n5. 고친 코드를 제출하세요.",
+      "language": "java_libraries",
+      "starter_code": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n// 메모 하나예요. owner는 쓴 사람이고, title은 바꿀 수 있어요.\nclass Memo {\n    final String owner;\n    String title;\n\n    Memo(String owner, String title) {\n        this.owner = owner;\n        this.title = title;\n    }\n}\n\n@RestController\nclass MemoController {\n    // DB 대신 메모리에 둔 메모예요. 1·2번은 alice, 3번은 bob이 썼어요.\n    private final Map<Integer, Memo> memos = new TreeMap<>(Map.of(\n            1, new Memo(\"alice\", \"장보기\"), 2, new Memo(\"alice\", \"운동\"), 3, new Memo(\"bob\", \"독서\")));\n\n    // 메모 하나를 읽어요.\n    @GetMapping(\"/memos/{id}\")\n    String read(@PathVariable int id) {\n        Memo memo = memos.get(id);\n        return memo.owner + \":\" + memo.title;\n    }\n\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        List<String> lines = new ArrayList<>();\n        for (var entry : memos.entrySet()) {\n            lines.add(entry.getKey() + \" \" + entry.getValue().owner + \":\" + entry.getValue().title);\n        }\n        return String.join(\", \", lines);\n    }\n\n    // 메모 제목을 바꿔요. 요청 본문의 글자가 새 제목이에요. 요청이 컨트롤러까지 왔는지 보이도록 한 줄을 먼저 출력해요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;\n        return \"바꿨어요: \" + memo.owner + \":\" + memo.title;\n    }\n\n    // 메모를 지워요. 주인이나 관리자만 지울 수 있어야 해요.\n    @DeleteMapping(\"/memos/{id}\")\n    String delete(@PathVariable int id, Authentication authentication) {\n        Memo memo = memos.get(id);\n        // 고칠 곳 2: 요청한 사람에게 관리자 권한이 있는지 봐요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ADMIN\"));\n        // 고칠 곳 1: 지우기 전에 아무것도 확인하지 않아요.\n        memos.remove(id);\n        return \"지웠어요: \" + id;\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "solution": "package app;\n\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Base64;\nimport java.util.Scanner;\nimport java.security.Principal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\nimport org.springframework.security.access.AccessDeniedException;\nimport org.springframework.security.config.Customizer;\nimport org.springframework.security.config.annotation.web.builders.HttpSecurity;\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\nimport org.springframework.security.core.userdetails.UserDetailsService;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.provisioning.InMemoryUserDetailsManager;\nimport org.springframework.security.web.SecurityFilterChain;\nimport org.springframework.web.bind.annotation.DeleteMapping;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PutMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n// 보안 설정이에요. 요청이 컨트롤러에 닿기 전에 필터 체인의 규칙으로 먼저 검사해요.\n@Configuration\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain rules(HttpSecurity http) throws Exception {\n        http.authorizeHttpRequests(requests -> requests\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated())\n            // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n            .httpBasic(Customizer.withDefaults())\n            // 이 수업의 요청은 브라우저가 아니라 매번 비밀번호를 실어 보내는 프로그램이 보내요.\n            // 그래서 CSRF 보호를 꺼 두었어요. 쿠키로 로그인하는 브라우저 앱에서는 끄면 안 돼요(다음 수업).\n            .csrf(csrf -> csrf.disable());\n        return http.build();\n    }\n\n    // 이 앱의 사용자 세 명이에요. 비밀번호는 위임 인코더로 바꾼 값({bcrypt}…)만 저장해요.\n    @Bean\n    UserDetailsService users() {\n        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();\n        return new InMemoryUserDetailsManager(\n                User.withUsername(\"alice\").password(encoder.encode(\"sky123\")).roles(\"USER\").build(),\n                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build(),\n                // admin은 USER와 ADMIN 두 역할을 가져요. roles(\"ADMIN\")은 권한 이름 ROLE_ADMIN으로 저장돼요.\n                User.withUsername(\"admin\").password(encoder.encode(\"root789\")).roles(\"USER\", \"ADMIN\").build());\n    }\n}\n\n// 메모 하나예요. owner는 쓴 사람이고, title은 바꿀 수 있어요.\nclass Memo {\n    final String owner;\n    String title;\n\n    Memo(String owner, String title) {\n        this.owner = owner;\n        this.title = title;\n    }\n}\n\n@RestController\nclass MemoController {\n    // DB 대신 메모리에 둔 메모예요. 1·2번은 alice, 3번은 bob이 썼어요.\n    private final Map<Integer, Memo> memos = new TreeMap<>(Map.of(\n            1, new Memo(\"alice\", \"장보기\"), 2, new Memo(\"alice\", \"운동\"), 3, new Memo(\"bob\", \"독서\")));\n\n    // 메모 하나를 읽어요.\n    @GetMapping(\"/memos/{id}\")\n    String read(@PathVariable int id) {\n        Memo memo = memos.get(id);\n        return memo.owner + \":\" + memo.title;\n    }\n\n    // 관리 화면용 전체 메모 목록이에요.\n    @GetMapping(\"/admin/memos\")\n    String all() {\n        List<String> lines = new ArrayList<>();\n        for (var entry : memos.entrySet()) {\n            lines.add(entry.getKey() + \" \" + entry.getValue().owner + \":\" + entry.getValue().title);\n        }\n        return String.join(\", \", lines);\n    }\n\n    // 메모 제목을 바꿔요. 요청 본문의 글자가 새 제목이에요. 요청이 컨트롤러까지 왔는지 보이도록 한 줄을 먼저 출력해요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;\n        return \"바꿨어요: \" + memo.owner + \":\" + memo.title;\n    }\n\n    // 메모를 지워요. 주인이나 관리자만 지울 수 있어야 해요.\n    @DeleteMapping(\"/memos/{id}\")\n    String delete(@PathVariable int id, Authentication authentication) {\n        Memo memo = memos.get(id);\n        // 요청한 사람에게 관리자 권한이 있는지 봐요. roles(\"ADMIN\")은 ROLE_ADMIN으로 저장돼요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ROLE_ADMIN\"));\n        // 주인도 관리자도 아니면 지우기 전에 거절해요(403).\n        if (!memo.owner.equals(authentication.getName()) && !admin) throw new AccessDeniedException(\"주인이나 관리자만 지워요\");\n        memos.remove(id);\n        return \"지웠어요: \" + id;\n    }\n}\n\n// 스프링 부트 앱의 시작점이에요. 같은 패키지(app)의 설정과 컨트롤러를 찾아 등록해요.\n@SpringBootApplication\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // 내장 웹 서버(톰캣)를 띄워요. try가 끝나면 서버도 닫혀요.\n        try (var context = SpringApplication.run(Main.class, args)) {\n            // 서버가 실제로 연 포트예요. 실행 환경이 빈 포트를 골라 줘요.\n            int port = Integer.parseInt(context.getEnvironment().getProperty(\"local.server.port\"));\n            Check.send(port);\n        }\n    }\n}\n\n// 검사 코드예요. 고치지 않아요.\n// 입력 한 줄이 요청 하나예요. 예: GET /memos, alice:sky123 GET /memos, bob:sea456 PUT /memos/1 새 제목\n// 맨 앞에 「이름:비밀번호」가 있으면 그 사람의 로그인 정보를 함께 보내요(Basic 방식). 없으면 익명이에요.\n// 앱이 연 포트로 실제 HTTP 요청을 보내고, 누가 보낸 요청인지와 상태 코드·본문을 한 줄로 출력해요.\nclass Check {\n    static void send(int port) throws Exception {\n        HttpClient client = HttpClient.newHttpClient();\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String who = \"익명\";\n            HttpRequest.Builder request = HttpRequest.newBuilder();\n            String first = line.split(\" \", 2)[0];\n            if (first.contains(\":\")) {\n                who = first.substring(0, first.indexOf(':'));\n                // Basic 방식: 「이름:비밀번호」를 Base64 글자로 바꿔 Authorization 헤더에 실어요.\n                String login = Base64.getEncoder().encodeToString(first.getBytes(StandardCharsets.UTF_8));\n                request.header(\"Authorization\", \"Basic \" + login);\n                line = line.substring(first.length()).trim();\n            }\n            String[] parts = line.split(\" \", 3);\n            request.uri(URI.create(\"http://127.0.0.1:\" + port + parts[1]));\n            if (parts.length == 3) {\n                // 본문이 있으면 글자(text/plain)로 보내요.\n                request.header(\"Content-Type\", \"text/plain;charset=UTF-8\").method(parts[0], HttpRequest.BodyPublishers.ofString(parts[2]));\n            } else {\n                request.method(parts[0], HttpRequest.BodyPublishers.noBody());\n            }\n            HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());\n            // 스프링 부트 기본 오류 본문의 시각(timestamp)은 실행마다 달라서 …로 가려요.\n            String body = response.body().replaceAll(\"\\\"timestamp\\\":\\\"[^\\\"]*\\\"\", \"\\\"timestamp\\\":\\\"…\\\"\");\n            // 401 응답의 WWW-Authenticate 헤더는 「어떤 방식으로 로그인하라」는 안내예요. 방식 이름만 보여 줘요.\n            String ask = response.headers().firstValue(\"WWW-Authenticate\").map(v -> \" [로그인 요청: \" + v.split(\" \")[0] + \"]\").orElse(\"\");\n            System.out.println(who + \" \" + parts[0] + \" \" + parts[1] + \" → \" + response.statusCode() + \" \"\n                    + (body.isEmpty() ? \"(본문 없음)\" : body) + ask);\n        }\n    }\n\n    // 사용자 저장소에 실제로 저장된 비밀번호 값을 출력해요. BCrypt 해시(솔트 포함 53자)는 실행마다 달라서 줄여 보여 줘요.\n    static void stored(UserDetailsService users, String... names) {\n        for (String name : names) {\n            String value = users.loadUserByUsername(name).getPassword();\n            System.out.println(name + \" 저장값: \" + value.replaceAll(\"\\\\$2([aby])\\\\$(\\\\d\\\\d)\\\\$[./A-Za-z0-9]{53}\", \"\\\\$2$1\\\\$$2\\\\$(솔트와 해시 53자)\"));\n        }\n    }\n}\n",
+      "tests": [
+        {
+          "input": "bob:sea456 DELETE /memos/1\nalice:sky123 DELETE /memos/2\nadmin:root789 DELETE /memos/3\nadmin:root789 GET /admin/memos",
+          "expected": "bob DELETE /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 200 지웠어요: 3\nadmin GET /admin/memos → 200 1 alice:장보기"
+        },
+        {
+          "input": "DELETE /memos/1\nalice:sky123 DELETE /memos/3\nadmin:root789 GET /admin/memos",
+          "expected": "익명 DELETE /memos/1 → 401 (본문 없음) [로그인 요청: Basic]\nalice DELETE /memos/3 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/3\"}\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서"
+        },
+        {
+          "input": "admin:root789 DELETE /memos/1\nbob:sea456 DELETE /memos/3\nadmin:root789 GET /admin/memos",
+          "expected": "admin DELETE /memos/1 → 200 지웠어요: 1\nbob DELETE /memos/3 → 200 지웠어요: 3\nadmin GET /admin/memos → 200 2 alice:운동"
+        }
+      ],
+      "required": true,
+      "narration": [
+        {
+          "action": "say",
+          "text": "메모는 주인이나 관리자만 지우게 하는 문제예요.",
+          "target": "text:메모는 주인이나 관리자만 지우게 하세요#1"
+        },
+        {
+          "action": "say",
+          "text": "메모를 주인이나 관리자만 지우게 하는 도전이에요.",
+          "target": "text:메모는 주인이나 관리자만 지우게 하세요"
+        },
+        {
+          "action": "run",
+          "lines": [
+            184,
+            184
+          ]
+        },
+        {
+          "action": "say",
+          "text": "bob이 alice의 1번 메모를 지웠어요. 목록에서 사라졌죠.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "로그인은 확인했지만 주인은 확인하지 않아요.",
+          "target": "code:memos.remove(id);"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳 1: 지우기 전에 아무것도 확인하지 않아요.\n        memos.remove(id);",
+          "after": "        // 주인도 관리자도 아니면 지우기 전에 거절해요(403).\n        if (!memo.owner.equals(authentication.getName()) && !admin) throw new AccessDeniedException(\"주인이나 관리자만 지워요\");\n        memos.remove(id);",
+          "say": "주인도 관리자도 아니면 지우기 전에 거절해요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            185,
+            185
+          ]
+        },
+        {
+          "action": "say",
+          "text": "bob은 403이에요. 그런데 admin도 bob의 메모를 못 지우고 403이에요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "권한 이름을 ADMIN으로 찾고 있어요. 저장된 이름은 ROLE_ADMIN이죠.",
+          "target": "code:a.getAuthority().equals(\"ADMIN\")"
+        },
+        {
+          "action": "patch_code",
+          "before": "        // 고칠 곳 2: 요청한 사람에게 관리자 권한이 있는지 봐요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ADMIN\"));",
+          "after": "        // 요청한 사람에게 관리자 권한이 있는지 봐요. roles(\"ADMIN\")은 ROLE_ADMIN으로 저장돼요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ROLE_ADMIN\"));",
+          "say": "권한 이름을 ROLE_ADMIN으로 고쳐요."
+        },
+        {
+          "action": "run",
+          "lines": [
+            185,
+            185
+          ]
+        },
+        {
+          "action": "say",
+          "text": "이제 admin은 지우고, bob은 403이에요. 1번 메모가 남았어요.",
+          "target": "output"
+        },
+        {
+          "action": "say",
+          "text": "조심하세요. 인증만 확인하고 주인 검사를 빼면, 로그인한 누구나 남의 메모를 지워요.",
+          "target": "output"
+        },
+        {
+          "action": "submit"
+        }
+      ],
+      "libraries": [
+        "spring-boot-web",
+        "spring-boot-security"
+      ]
+    }
+  ],
+  "learning_strategy": "각 스텝은 먼저 실행해 예상과 다른 결과를 봐요. 원인을 찾은 뒤 표시한 한 곳만 고치고 다시 실행해요. 해설은 내 코드를 보존한 채 따로 진행해요."
+}

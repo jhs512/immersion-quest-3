@@ -1,0 +1,64 @@
+{
+  "by": "hand",
+  "source_sha256": "26be1a3a521ab6d4e234f54961aa9816d20d33a9739d0b6a7f827a4f90da2491",
+  "entry": [
+    {
+      "action": "say",
+      "text": "app.example 화면만 쿠키와 함께 응답을 읽게 하는 문제예요.",
+      "target": "text:app.example 화면만 쿠키와 함께 응답을 읽게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "action": "say",
+      "text": "응답은 200인데 허용 출처가 별표예요. 화면은 못 읽어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "evil.example 화면도 똑같이 200을 받았고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "쿠키를 보낸 요청에는 별표가 통하지 않거든요.",
+      "target": "text:별표(*)로는 안 돼요."
+    },
+    {
+      "action": "patch_code",
+      "before": "// 고칠 곳: 어느 출처의 화면이든 응답을 읽게 허용해요.\n@CrossOrigin(origins = \"*\")",
+      "after": "// http://app.example 화면이 쿠키와 함께 보낸 요청에 응답을 읽도록 허용해요. 다른 출처는 거절해요.\n@CrossOrigin(origins = \"http://app.example\", allowCredentials = \"true\")",
+      "say": "허용 출처를 app.example로 정하고 쿠키를 허용해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    {
+      "action": "say",
+      "text": "app.example 화면은 이제 응답을 읽어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "evil.example은 403 Invalid CORS request예요. 스프링이 거절했죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 별표와 쿠키 허용은 함께 쓸 수 없어요. 앱이 시작하지 못해요.",
+      "target": "code:allowCredentials = \"true\""
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

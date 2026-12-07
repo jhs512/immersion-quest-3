@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "9b79c44b7f436c273d0fdf66509d02a663c2bd3085f65474ddf16b6902001599",
+  "entry": [
+    {
+      "action": "say",
+      "text": "남의 메모를 고치는 요청을 403으로 거절하는 문제예요.",
+      "target": "text:남의 메모를 고치는 요청을 403으로 거절하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        168,
+        168
+      ]
+    },
+    {
+      "action": "say",
+      "text": "bob의 요청이 200이고, alice가 읽으니 제목이 바뀌었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "주인을 보지 않고 바로 제목을 바꾸거든요.",
+      "target": "code:memo.title = title;"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 로그인만 했으면 누구의 메모든 바꿔요.\n    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        memo.title = title;",
+      "after": "    @PutMapping(\"/memos/{id}\")\n    String edit(@PathVariable int id, @RequestBody String title, Principal principal) {\n        System.out.println(\"  (컨트롤러가 PUT 요청을 받았어요)\");\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;",
+      "say": "바꾸기 전에 주인인지 확인해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        171,
+        171
+      ]
+    },
+    {
+      "action": "say",
+      "text": "bob은 403이에요. 다시 읽은 제목도 장보기 그대로죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 바꾼 다음에 검사하면 403이 나가도 제목은 이미 바뀌었어요.",
+      "target": "code:throw new AccessDeniedException(\"남의 메모예요\");"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

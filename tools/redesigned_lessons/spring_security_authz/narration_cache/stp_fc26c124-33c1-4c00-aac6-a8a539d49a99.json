@@ -1,0 +1,77 @@
+{
+  "by": "hand",
+  "source_sha256": "782dd995f208820be04a1831e233d15badbb731602c523a32cd39a0437d7b0c2",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모를 주인이나 관리자만 지우게 하는 도전이에요.",
+      "target": "text:메모는 주인이나 관리자만 지우게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        184,
+        184
+      ]
+    },
+    {
+      "action": "say",
+      "text": "bob이 alice의 1번 메모를 지웠어요. 목록에서 사라졌죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "로그인은 확인했지만 주인은 확인하지 않아요.",
+      "target": "code:memos.remove(id);"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳 1: 지우기 전에 아무것도 확인하지 않아요.\n        memos.remove(id);",
+      "after": "        // 주인도 관리자도 아니면 지우기 전에 거절해요(403).\n        if (!memo.owner.equals(authentication.getName()) && !admin) throw new AccessDeniedException(\"주인이나 관리자만 지워요\");\n        memos.remove(id);",
+      "say": "주인도 관리자도 아니면 지우기 전에 거절해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "action": "say",
+      "text": "bob은 403이에요. 그런데 admin도 bob의 메모를 못 지우고 403이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "권한 이름을 ADMIN으로 찾고 있어요. 저장된 이름은 ROLE_ADMIN이죠.",
+      "target": "code:a.getAuthority().equals(\"ADMIN\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳 2: 요청한 사람에게 관리자 권한이 있는지 봐요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ADMIN\"));",
+      "after": "        // 요청한 사람에게 관리자 권한이 있는지 봐요. roles(\"ADMIN\")은 ROLE_ADMIN으로 저장돼요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ROLE_ADMIN\"));",
+      "say": "권한 이름을 ROLE_ADMIN으로 고쳐요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        185,
+        185
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 admin은 지우고, bob은 403이에요. 1번 메모가 남았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 인증만 확인하고 주인 검사를 빼면, 로그인한 누구나 남의 메모를 지워요.",
+      "target": "output"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

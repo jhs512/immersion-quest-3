@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "a5147acc147ca865157073fc763ee4ff7db3a8d0b91d10fec680b7ef469d8193",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모를 지우는 요청을 GET으로 받지 않는 문제예요.",
+      "target": "text:메모를 지우는 요청을 GET으로 받지 마세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "action": "say",
+      "text": "다른 사이트의 GET이 200이에요. 장보기가 지워졌죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "CSRF 보호가 켜져 있는데도요. 삭제가 GET이라서 그래요.",
+      "target": "code:@GetMapping(\"/memos/{id}/delete\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 메모를 지우는 요청을 GET으로 받아요.\n    @GetMapping(\"/memos/{id}/delete\")",
+      "after": "    // 메모를 지워요. 상태를 바꾸는 요청이라 POST로만 받아요. 그래서 CSRF 토큰 검사를 거쳐요.\n    @PostMapping(\"/memos/{id}/delete\")",
+      "say": "삭제를 POST로만 받아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "action": "say",
+      "text": "같은 GET이 이제 405예요. 목록은 그대로고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. CSRF 보호는 GET을 검사하지 않아요. 상태를 바꾸는 일은 GET으로 받지 마세요.",
+      "target": "text:CSRF 보호는 GET·HEAD·OPTIONS처럼 상태를 바꾸지 않아야 하는 요청에는 토큰을 요구하지 않아요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

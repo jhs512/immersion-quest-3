@@ -1,0 +1,64 @@
+{
+  "by": "hand",
+  "source_sha256": "52be03697c9512496b8fb112d27e0b78f4b2fe03b22687513c37a61f049db8f7",
+  "entry": [
+    {
+      "action": "say",
+      "text": "로그인 폼으로 로그인하고 쿠키로 다시 오는 문제예요.",
+      "target": "text:로그인 폼으로 로그인하고 쿠키로 다시 오세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    {
+      "action": "say",
+      "text": "로그인이 거절됐어요. GET /me도 401이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "Basic 방식엔 로그인 폼이 없거든요.",
+      "target": "code:.httpBasic(Customizer.withDefaults())"
+    },
+    {
+      "action": "patch_code",
+      "before": "            // 고칠 곳: Basic 방식이라 요청마다 비밀번호를 실어야 해요. 로그인 폼(/login)이 없어요.\n            .httpBasic(Customizer.withDefaults())",
+      "after": "            // 로그인 폼(GET /login 화면, POST /login 처리)으로 로그인해요. 성공하면 세션에 로그인 결과를 기억하고\n            // 브라우저에 세션 쿠키(JSESSIONID)를 줘요. 그 뒤 요청은 비밀번호 없이 쿠키만으로 누구인지 알아요.\n            .formLogin(Customizer.withDefaults())",
+      "say": "로그인 폼으로 로그인하게 바꿔요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    {
+      "action": "say",
+      "text": "로그인이 302로 끝났어요. 새 세션 쿠키도 받았죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "그 뒤 GET /me는 비밀번호 없이 200 alice예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "브라우저가 쿠키를 알아서 실었거든요.",
+      "target": "text:브라우저는 그 쿠키를 다음 요청마다 알아서 실어요."
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 세션 쿠키가 곧 로그인이에요. 쿠키를 가진 요청은 비밀번호 없이 통과해요.",
+      "target": "text:세션 쿠키(JSESSIONID)"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

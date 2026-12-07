@@ -1,0 +1,59 @@
+{
+  "by": "hand",
+  "source_sha256": "15f1461c145673cf98eac35af66e7c8cc04d221797bbef5a9ded6fb6db8644a7",
+  "entry": [
+    {
+      "action": "say",
+      "text": "로그인 방법을 정해 401과 200을 나누는 문제예요.",
+      "target": "text:로그인 방법을 정해 401과 200을 나누세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        135,
+        135
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명도 403, 맞는 비밀번호를 보낸 alice도 403이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 403을 보고 막았으니 됐다고 끝내면 안 돼요. 로그인할 길이 없는 거예요.",
+      "target": "text:서버에 「누구인지 확인할 방법」이 없어서 그래요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳: 누구인지 확인할 방법(로그인 방법)을 아직 정하지 않았어요.\n        return http.build();",
+      "after": "        // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n        // 확인할 정보가 없거나 틀리면 401과 함께 WWW-Authenticate 헤더로 로그인 방법을 알려요.\n        http.httpBasic(Customizer.withDefaults());\n        return http.build();",
+      "say": "Basic 방식으로 이름과 비밀번호를 읽게 해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        137,
+        137
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명은 401이에요. 로그인 요청 안내가 Basic이죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "alice는 컨트롤러까지 가서 200을 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "틀린 비밀번호는 다시 401이에요. 확인에 실패했으니까요.",
+      "target": "output"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
