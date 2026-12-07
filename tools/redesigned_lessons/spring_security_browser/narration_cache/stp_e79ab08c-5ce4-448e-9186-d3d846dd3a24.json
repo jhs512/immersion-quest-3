@@ -1,0 +1,72 @@
+{
+  "by": "hand",
+  "source_sha256": "ce311189c0b6fd225518c510519d75ef1273918ae77eda3c0b30cdfd88f8ec94",
+  "entry": [
+    {
+      "action": "say",
+      "text": "그림 태그의 삭제를 막고 app.example 화면의 수정을 통과시키는 도전이에요.",
+      "target": "text:그림 태그의 삭제를 막고 app.example 화면의 수정을 통과시키세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "action": "say",
+      "text": "그림 태그의 GET이 장보기를 지웠어요. 사전 요청은 302고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "삭제가 GET이에요. CSRF 보호를 받지 못하죠.",
+      "target": "code:@GetMapping(\"/memos/{id}/delete\")"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳 1: 메모를 지우는 요청을 GET으로 받아요.\n    @GetMapping(\"/memos/{id}/delete\")",
+      "after": "    // 메모를 지워요. 상태를 바꾸는 요청이라 POST로만 받아요. 그래서 CSRF 토큰 검사를 거쳐요.\n    @PostMapping(\"/memos/{id}/delete\")",
+      "say": "삭제를 POST로만 받아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "action": "say",
+      "text": "GET은 405로 막혔어요. 그래도 사전 요청은 여전히 302예요.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "\n            // 고칠 곳 2: 다른 출처의 사전 요청도 로그인 검사부터 받아요.\n            ;",
+      "after": "\n            // 다른 출처의 사전 요청(OPTIONS)을 로그인 검사보다 먼저 CORS 설정(@CrossOrigin)으로 처리해요.\n            // 사전 요청에는 쿠키가 없어서, 이 줄이 없으면 로그인 화면으로 보내져요(302).\n            .cors(Customizer.withDefaults());",
+      "say": "보안 필터가 CORS부터 처리하게 해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "action": "say",
+      "text": "사전 요청이 200이고, 2번 메모가 요가로 바뀌었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. CORS는 다른 출처의 읽기를 정할 뿐이에요. 그림 태그의 GET은 막지 못해요.",
+      "target": "code:@CrossOrigin(origins = \"http://app.example\", allowCredentials = \"true\")"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

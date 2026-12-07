@@ -48,6 +48,9 @@ MODULES = ['o1_class_objects', 'o2_inheritance', 'o3_patterns',
            'q1_engine_differences', 'q2_version_retry',
            # 2026-12-07 issue #26: JPA entity lifecycle, query cost and transaction boundary, after sql-version-retry (spring-boot-jpa set).
            'r1_jpa_entity_lifecycle', 'r2_jpa_query_cost', 'r3_transaction_boundary',
+           # 2026-12-07 issue #27: Spring Security authentication, authorization and browser security,
+           # after spring-rest-validation (spring-boot-web + spring-boot-security sets).
+           'u1_security_authn', 'u2_security_authz', 'u3_security_browser',
            # 2026-12-06 issue #29 (W1~W9): registered after docker-network-ports by register_web_lessons.py.
            'w1_static_sites', 'w2_reverse_proxy', 'w3_name_routing',
            # 2026-12-07 issue #31 lesson A: HTTP connection reuse and cache validation, after network-http.
@@ -66,7 +69,8 @@ NEW_ORDER = ['java-class-objects', 'java-inheritance-composition', 'java-oop-pat
 # Lessons added later with an `after` anchor. They keep their own place in the catalog but the
 # principles-runtime CI validates them with the same real engines.
 LATER_ORDER = ['hash-and-equality', 'password-and-signatures', 'spring-di', 'http-reuse-cache', 'spring-boot-first', 'spring-rest-validation', 'sql-engine-differences', 'sql-version-retry',
-               'web-proxy-operations', 'docker-resource-limits', 'jpa-entity-lifecycle', 'jpa-query-cost', 'spring-transaction-boundary']
+               'web-proxy-operations', 'docker-resource-limits', 'jpa-entity-lifecycle', 'jpa-query-cost', 'spring-transaction-boundary',
+               'spring-security-authn', 'spring-security-authz', 'spring-security-browser']
 
 # Issue #29 web-server lessons: built here, registered by .scratch/issue-29-web-server/register_web_lessons.py.
 WEB_ORDER = ['web-static-sites', 'web-reverse-proxy', 'web-name-routing']

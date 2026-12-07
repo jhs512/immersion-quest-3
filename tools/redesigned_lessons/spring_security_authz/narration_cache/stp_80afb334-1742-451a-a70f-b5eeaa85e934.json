@@ -1,0 +1,70 @@
+{
+  "by": "hand",
+  "source_sha256": "a01a07f0693b2b402d04d597ea4cae63f134a3e08364856926a3f626edbf7ce5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "익명의 수정 요청을 필터에서 401로 돌려보내는 문제예요.",
+      "target": "text:익명의 수정 요청은 필터에서 401로 돌려보내세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명 PUT이 200이에요. 다시 읽으니 제목이 바뀌었죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "로그인한 사람일 때만 주인을 비교해서, 익명은 그냥 지나가요.",
+      "target": "code:principal != null &&"
+    },
+    {
+      "action": "say",
+      "text": "익명이 컨트롤러까지 온 게 문제예요. 모든 메서드를 열었거든요.",
+      "target": "code:.requestMatchers(\"/memos/**\").permitAll()"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳 1: 메모 읽기를 누구나 하게 하려고 /memos 아래를 모두 열었어요.\n                .requestMatchers(\"/memos/**\").permitAll()",
+      "after": "                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()",
+      "say": "GET만 누구나 하게 열어요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳 2: 익명 요청이 500으로 끝나서, 로그인한 사람일 때만 주인을 비교하게 했어요.\n        if (principal != null && !memo.owner.equals(principal.getName())) {",
+      "after": "        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {",
+      "say": "이제 principal이 null일 수 없으니 null 비교를 지워요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명 PUT은 401이에요. 컨트롤러 줄도 없죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "필터가 로그인하라고 돌려보냈어요. 제목은 그대로고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 익명 거절은 필터 규칙으로 해요. 컨트롤러까지 오면 늦을 수 있어요.",
+      "target": "text:나머지 메서드는 아래 anyRequest().authenticated()에 걸려 필터에서 401이 돼요."
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

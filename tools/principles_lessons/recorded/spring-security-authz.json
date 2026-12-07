@@ -1,0 +1,23 @@
+[
+ [
+  "alice GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nalice GET /me → 200 alice",
+  "alice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nalice GET /me → 200 alice"
+ ],
+ [
+  "alice GET /admin/health → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/health\"}\nalice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/health → 200 정상",
+  "alice GET /admin/health → 200 정상\nalice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/health → 200 정상"
+ ],
+ [
+  "  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/1 → 200 바꿨어요: alice:bob이 바꿈\nalice GET /memos/1 → 200 alice:bob이 바꿈",
+  "  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice GET /memos/1 → 200 alice:장보기"
+ ],
+ [
+  "익명 GET /memos/1 → 200 alice:장보기\n  (컨트롤러가 PUT 요청을 받았어요)\n익명 PUT /memos/1 → 200 바꿨어요: alice:익명이 바꿈\n익명 GET /memos/1 → 200 alice:익명이 바꿈",
+  "익명 GET /memos/1 → 200 alice:장보기\n익명 PUT /memos/1 → 401 (본문 없음) [로그인 요청: Basic]\n익명 GET /memos/1 → 200 alice:장보기"
+ ],
+ [
+  "bob DELETE /memos/1 → 200 지웠어요: 1\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 200 지웠어요: 3\nadmin GET /admin/memos → 200 (본문 없음)",
+  "bob DELETE /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/3\"}\nadmin GET /admin/memos → 200 1 alice:장보기, 3 bob:독서",
+  "bob DELETE /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 200 지웠어요: 3\nadmin GET /admin/memos → 200 1 alice:장보기"
+ ]
+]

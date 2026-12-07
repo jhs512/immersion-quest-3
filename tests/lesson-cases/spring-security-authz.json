@@ -1,0 +1,187 @@
+{
+  "course": "tests/fixtures/player-pilot/권/course.json",
+  "lesson": "courses/redesigned/spring-security-authz.json",
+  "expected_outputs": [
+    [
+      "alice GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nalice GET /me → 200 alice",
+      "alice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/memos → 200 1 alice:장보기, 2 alice:운동, 3 bob:독서\nalice GET /me → 200 alice"
+    ],
+    [
+      "alice GET /admin/health → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/health\"}\nalice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/health → 200 정상",
+      "alice GET /admin/health → 200 정상\nalice GET /admin/memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/admin/memos\"}\nadmin GET /admin/health → 200 정상"
+    ],
+    [
+      "  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/1 → 200 바꿨어요: alice:bob이 바꿈\nalice GET /memos/1 → 200 alice:bob이 바꿈",
+      "  (컨트롤러가 PUT 요청을 받았어요)\nbob PUT /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice GET /memos/1 → 200 alice:장보기"
+    ],
+    [
+      "익명 GET /memos/1 → 200 alice:장보기\n  (컨트롤러가 PUT 요청을 받았어요)\n익명 PUT /memos/1 → 200 바꿨어요: alice:익명이 바꿈\n익명 GET /memos/1 → 200 alice:익명이 바꿈",
+      "익명 GET /memos/1 → 200 alice:장보기\n익명 PUT /memos/1 → 401 (본문 없음) [로그인 요청: Basic]\n익명 GET /memos/1 → 200 alice:장보기"
+    ],
+    [
+      "bob DELETE /memos/1 → 200 지웠어요: 1\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 200 지웠어요: 3\nadmin GET /admin/memos → 200 (본문 없음)",
+      "bob DELETE /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/3\"}\nadmin GET /admin/memos → 200 1 alice:장보기, 3 bob:독서",
+      "bob DELETE /memos/1 → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos/1\"}\nalice DELETE /memos/2 → 200 지웠어요: 2\nadmin DELETE /memos/3 → 200 지웠어요: 3\nadmin GET /admin/memos → 200 1 alice:장보기"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          ".hasRole(\"ADMIN\")",
+          ".hasAuthority(\"ADMIN\")"
+        ]
+      ],
+      "reason": "hasAuthority는 ROLE_을 붙이지 않아서 admin의 ROLE_ADMIN과 맞지 않아요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated()",
+          "                // 나머지 요청은 로그인한 사람이면 통과해요.\n                .anyRequest().authenticated()\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")"
+        ]
+      ],
+      "reason": "anyRequest 뒤에 규칙을 붙이면 앱이 시작하지 못해요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "                // 상태 확인은 로그인한 사람 누구나 봐요. 더 좁은 경로라서 /admin/** 규칙보다 위에 둬요.\n                .requestMatchers(\"/admin/health\").authenticated()\n                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")",
+          "                // /admin 아래 경로는 ADMIN 역할이 있는 사람만 통과해요.\n                .requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n                // 고칠 곳: 상태 확인은 로그인한 사람 누구나 보게 하려고 이 규칙을 더했어요.\n                .requestMatchers(\"/admin/health\").permitAll()"
+        ]
+      ],
+      "reason": "아래에 둔 규칙은 permitAll이어도 쓰이지 않아요. 순서가 그대로예요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }\n        memo.title = title;",
+          "        memo.title = title;\n        if (!memo.owner.equals(principal.getName())) {\n            throw new AccessDeniedException(\"남의 메모예요\");\n        }"
+        ]
+      ],
+      "reason": "바꾼 다음에 검사하면 403이 나가도 제목은 이미 바뀌었어요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "            throw new AccessDeniedException(\"남의 메모예요\");",
+          "            return \"남의 메모예요\";"
+        ]
+      ],
+      "reason": "글자로만 알리면 상태 코드가 200이라 요청이 성공한 것처럼 보여요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()",
+          "                // 고칠 곳 1: 메모 읽기를 누구나 하게 하려고 /memos 아래를 모두 열었어요.\n                .requestMatchers(\"/memos/**\").permitAll()"
+        ]
+      ],
+      "reason": "규칙을 그대로 두고 null 비교만 지우면 익명이 컨트롤러까지 들어와요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "                // 메모 읽기(GET)는 누구나 해요. 바꾸는 요청은 아래 규칙대로 로그인해야 해요.\n                .requestMatchers(HttpMethod.GET, \"/memos/**\").permitAll()",
+          "                // 고칠 곳 1: 메모 읽기를 누구나 하게 하려고 /memos 아래를 모두 열었어요.\n                .requestMatchers(\"/memos/**\").permitAll()"
+        ],
+        [
+          "        Memo memo = memos.get(id);\n        // 메모 주인이 아니면",
+          "        if (principal == null) {\n            throw new ResponseStatusException(HttpStatus.FORBIDDEN, \"로그인이 필요해요\");\n        }\n        Memo memo = memos.get(id);\n        // 메모 주인이 아니면"
+        ],
+        [
+          "import org.springframework.http.HttpMethod;\n",
+          "import org.springframework.http.HttpMethod;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.web.server.ResponseStatusException;\n"
+        ]
+      ],
+      "reason": "컨트롤러에서 익명을 거절하면 익명 요청이 컨트롤러까지 들어와요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        // 주인도 관리자도 아니면 지우기 전에 거절해요(403).\n        if (!memo.owner.equals(authentication.getName()) && !admin) throw new AccessDeniedException(\"주인이나 관리자만 지워요\");\n        memos.remove(id);",
+          "        // 고칠 곳 1: 지우기 전에 아무것도 확인하지 않아요.\n        memos.remove(id);"
+        ]
+      ],
+      "reason": "권한 이름만 고치고 주인 검사를 빼면 로그인한 누구나 남의 메모를 지워요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        // 요청한 사람에게 관리자 권한이 있는지 봐요. roles(\"ADMIN\")은 ROLE_ADMIN으로 저장돼요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ROLE_ADMIN\"));",
+          "        // 고칠 곳 2: 요청한 사람에게 관리자 권한이 있는지 봐요.\n        boolean admin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(\"ADMIN\"));"
+        ]
+      ],
+      "reason": "ADMIN으로 찾으면 ROLE_ADMIN인 admin도 403이에요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          ".hasRole(\"ADMIN\")",
+          ".hasAuthority(\"ROLE_ADMIN\")"
+        ]
+      ],
+      "reason": "권한 이름 ROLE_ADMIN을 직접 써도 같은 규칙이에요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "                .requestMatchers(\"/admin/health\").authenticated()\n                // /admin 아래",
+          "                .requestMatchers(\"/admin/health\").hasAnyRole(\"USER\", \"ADMIN\")\n                // /admin 아래"
+        ]
+      ],
+      "reason": "USER나 ADMIN 역할을 요구해도 이 앱의 로그인한 사람은 모두 통과해요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "            throw new AccessDeniedException(\"남의 메모예요\");",
+          "            throw new ResponseStatusException(HttpStatus.FORBIDDEN, \"남의 메모예요\");"
+        ],
+        [
+          "import org.springframework.http.HttpMethod;\n",
+          "import org.springframework.http.HttpMethod;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.web.server.ResponseStatusException;\n"
+        ]
+      ],
+      "reason": "ResponseStatusException으로 403을 정해도 같은 응답이에요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "        // 메모 주인이 아니면 바꾸기 전에 거절해요. 보안 필터가 이 예외를 403 응답으로 바꿔요.\n        if (!memo.owner.equals(principal.getName())) {",
+          "        // 고칠 곳 2: 익명 요청이 500으로 끝나서, 로그인한 사람일 때만 주인을 비교하게 했어요.\n        if (principal != null && !memo.owner.equals(principal.getName())) {"
+        ]
+      ],
+      "reason": "null 비교를 남겨 두어도 익명은 이제 필터에서 돌아가서 결과가 같아요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "throw new AccessDeniedException(\"주인이나 관리자만 지워요\");",
+          "throw new ResponseStatusException(HttpStatus.FORBIDDEN, \"주인이나 관리자만 지워요\");"
+        ],
+        [
+          "import org.springframework.http.HttpMethod;\n",
+          "import org.springframework.http.HttpMethod;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.web.server.ResponseStatusException;\n"
+        ]
+      ],
+      "reason": "ResponseStatusException으로 403을 정해도 같은 응답이에요."
+    }
+  ]
+}

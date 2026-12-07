@@ -1,0 +1,60 @@
+{
+  "by": "hand",
+  "source_sha256": "3e596f59942c2a0152d817f25d887cf08b88cac5717e07f1a1bc589e068b5c40",
+  "entry": [
+    {
+      "action": "say",
+      "text": "로그인한 사람의 메모만 돌려주는 문제예요.",
+      "target": "text:로그인한 사람의 메모만 돌려주세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        138,
+        138
+      ]
+    },
+    {
+      "action": "say",
+      "text": "alice도 bob도 세 메모를 다 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "컨트롤러가 누가 보냈는지 모르거든요.",
+      "target": "code:String memos() {"
+    },
+    {
+      "action": "patch_code",
+      "before": "    // 고칠 곳: 누가 보냈든 모든 사람의 메모를 돌려줘요.\n    @GetMapping(\"/memos\")\n    String memos() {",
+      "after": "    // Principal은 보안 필터가 확인한 「지금 요청을 보낸 사람」이에요. 스프링이 매개변수로 넣어 줘요.\n    @GetMapping(\"/memos\")\n    String memos(Principal principal) {",
+      "say": "Principal로 로그인한 사람을 받아요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        for (Memo memo : memos) {\n            titles.add(memo.owner() + \":\" + memo.title());\n        }",
+      "after": "        for (Memo memo : memos) {\n            // 로그인한 사람의 이름과 메모 주인이 같은 메모만 담아요.\n            if (memo.owner().equals(principal.getName())) {\n                titles.add(memo.owner() + \":\" + memo.title());\n            }\n        }",
+      "say": "메모 주인이 그 사람일 때만 담아요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        141,
+        141
+      ]
+    },
+    {
+      "action": "say",
+      "text": "이제 alice는 두 개, bob은 한 개예요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 이름을 코드에 적어 걸러 내면 그 사람만 맞아요. bob에게는 남의 메모가 가요.",
+      "target": "code:memo.owner().equals(principal.getName())"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

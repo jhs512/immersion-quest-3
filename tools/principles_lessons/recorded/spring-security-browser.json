@@ -1,0 +1,27 @@
+[
+ [
+  "로그인 alice → 401 (본문 없음)\n내 화면 GET /me → 401 (본문 없음)",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n내 화면 GET /me → 200 alice"
+ ],
+ [
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 POST /memos → 200 더했어요: 광고\n내 화면 POST /memos → 200 더했어요: 요가\n내 화면 GET /memos → 200 장보기, 운동, 광고, 요가",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 POST /memos → 403 {\"timestamp\":\"…\",\"status\":403,\"error\":\"Forbidden\",\"path\":\"/memos\"}\n내 화면 POST /memos → 200 더했어요: 요가\n내 화면 GET /memos → 200 장보기, 운동, 요가"
+ ],
+ [
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 GET /memos/1/delete → 200 지웠어요: 장보기\n내 화면 GET /memos → 200 운동",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 GET /memos/1/delete → 405 {\"timestamp\":\"…\",\"status\":405,\"error\":\"Method Not Allowed\",\"path\":\"/memos/1/delete\"}\n내 화면 GET /memos → 200 장보기, 운동"
+ ],
+ [
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\nhttp://app.example 화면 GET /memos → 200 장보기, 운동 [허용 출처: *, 쿠키 허용: 없음] 화면이 응답을 읽음: 아니요\nhttp://evil.example 화면 GET /memos → 200 장보기, 운동 [허용 출처: *, 쿠키 허용: 없음] 화면이 응답을 읽음: 아니요",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\nhttp://app.example 화면 GET /memos → 200 장보기, 운동 [허용 출처: http://app.example, 쿠키 허용: true] 화면이 응답을 읽음: 예\nhttp://evil.example 화면 GET /memos → 403 Invalid CORS request [허용 출처: 없음, 쿠키 허용: 없음] 화면이 응답을 읽음: 아니요"
+ ],
+ [
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n  사전 요청 OPTIONS /memos/1 → 302 → /login [허용 출처: 없음, 쿠키 허용: 없음]\n  → 허락을 못 받아서 브라우저가 본 요청을 보내지 않아요\n내 화면 GET /memos → 200 장보기, 운동",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n  사전 요청 OPTIONS /memos/1 → 200 (본문 없음) [허용 출처: http://app.example, 쿠키 허용: true]\nhttp://app.example 화면 PUT /memos/1 → 200 바꿨어요: 1 요가 [허용 출처: http://app.example, 쿠키 허용: true] 화면이 응답을 읽음: 예\n내 화면 GET /memos → 200 요가, 운동"
+ ],
+ [
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 GET /memos/1/delete → 200 지웠어요: 장보기\n  사전 요청 OPTIONS /memos/2 → 302 → /login [허용 출처: 없음, 쿠키 허용: 없음]\n  → 허락을 못 받아서 브라우저가 본 요청을 보내지 않아요\n내 화면 GET /memos → 200 운동",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 GET /memos/1/delete → 405 {\"timestamp\":\"…\",\"status\":405,\"error\":\"Method Not Allowed\",\"path\":\"/memos/1/delete\"}\n  사전 요청 OPTIONS /memos/2 → 302 → /login [허용 출처: 없음, 쿠키 허용: 없음]\n  → 허락을 못 받아서 브라우저가 본 요청을 보내지 않아요\n내 화면 GET /memos → 200 장보기, 운동",
+  "로그인 alice → 302 → / [새 세션 쿠키: JSESSIONID, HttpOnly]\n다른 사이트 GET /memos/1/delete → 405 {\"timestamp\":\"…\",\"status\":405,\"error\":\"Method Not Allowed\",\"path\":\"/memos/1/delete\"}\n  사전 요청 OPTIONS /memos/2 → 200 (본문 없음) [허용 출처: http://app.example, 쿠키 허용: true]\nhttp://app.example 화면 PUT /memos/2 → 200 바꿨어요: 2 요가 [허용 출처: http://app.example, 쿠키 허용: true] 화면이 응답을 읽음: 예\n내 화면 GET /memos → 200 장보기, 요가"
+ ]
+]

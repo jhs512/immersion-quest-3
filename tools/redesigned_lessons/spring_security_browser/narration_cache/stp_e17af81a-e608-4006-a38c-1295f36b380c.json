@@ -1,0 +1,54 @@
+{
+  "by": "hand",
+  "source_sha256": "b960664f187e2b1a3779f6e9ab3b0c1e7cc14cff5891598c74e04df253fab75a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "app.example 화면의 수정 요청이 사전 요청을 통과하게 하는 문제예요.",
+      "target": "text:app.example 화면의 수정 요청이 사전 요청을 통과하게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        243,
+        243
+      ]
+    },
+    {
+      "action": "say",
+      "text": "사전 요청이 302로 로그인 화면에 보내졌어요. 본 요청은 안 나갔죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "사전 요청에는 쿠키가 없어서 로그인 검사에 걸렸어요.",
+      "target": "text:사전 요청에는 쿠키가 없어요."
+    },
+    {
+      "action": "patch_code",
+      "before": "\n            // 고칠 곳: 다른 출처의 사전 요청도 로그인 검사부터 받아요.\n            ;",
+      "after": "\n            // 다른 출처의 사전 요청(OPTIONS)을 로그인 검사보다 먼저 CORS 설정(@CrossOrigin)으로 처리해요.\n            // 사전 요청에는 쿠키가 없어서, 이 줄이 없으면 로그인 화면으로 보내져요(302).\n            .cors(Customizer.withDefaults());",
+      "say": "보안 필터가 CORS부터 처리하게 해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        244,
+        244
+      ]
+    },
+    {
+      "action": "say",
+      "text": "사전 요청이 200이에요. PUT이 나가 제목이 요가로 바뀌었어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 사전 요청에는 쿠키가 없어요. 로그인 검사보다 CORS가 먼저예요.",
+      "target": "code:.cors(Customizer.withDefaults())"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

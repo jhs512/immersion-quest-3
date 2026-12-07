@@ -1,0 +1,167 @@
+{
+  "course": "tests/fixtures/player-pilot/문/course.json",
+  "lesson": "courses/redesigned/spring-security-authn.json",
+  "expected_outputs": [
+    [
+      "익명 GET /hello → 200 안녕하세요\n  (컨트롤러가 /memos 요청을 받았어요)\n익명 GET /memos → 200 alice:장보기, alice:운동, bob:독서",
+      "익명 GET /hello → 200 안녕하세요\n익명 GET /memos → 403 (본문 없음)"
+    ],
+    [
+      "익명 GET /memos → 403 (본문 없음)\nalice GET /memos → 403 (본문 없음)\nalice GET /memos → 403 (본문 없음)",
+      "익명 GET /memos → 401 (본문 없음) [로그인 요청: Basic]\n  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동, bob:독서\nalice GET /memos → 401 (본문 없음) [로그인 요청: Basic]"
+    ],
+    [
+      "  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동, bob:독서\n  (컨트롤러가 /memos 요청을 받았어요)\nbob GET /memos → 200 alice:장보기, alice:운동, bob:독서",
+      "  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동\n  (컨트롤러가 /memos 요청을 받았어요)\nbob GET /memos → 200 bob:독서"
+    ],
+    [
+      "alice 저장값: {noop}sky123\nbob 저장값: {noop}sea456\n  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동\nalice GET /memos → 401 (본문 없음) [로그인 요청: Basic]",
+      "alice 저장값: {bcrypt}$2a$10$(솔트와 해시 53자)\nbob 저장값: {bcrypt}$2a$10$(솔트와 해시 53자)\n  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동\nalice GET /memos → 401 (본문 없음) [로그인 요청: Basic]"
+    ],
+    [
+      "alice 저장값: {bcrypt}$2a$10$(솔트와 해시 53자)\nbob 저장값: $2a$10$(솔트와 해시 53자)\n익명 GET /hello → 200 안녕하세요\n익명 GET /memos → 403 (본문 없음)\nalice GET /memos → 403 (본문 없음)\nbob GET /memos → 403 (본문 없음)",
+      "alice 저장값: {bcrypt}$2a$10$(솔트와 해시 53자)\nbob 저장값: $2a$10$(솔트와 해시 53자)\n익명 GET /hello → 200 안녕하세요\n익명 GET /memos → 401 (본문 없음) [로그인 요청: Basic]\n  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동\nbob GET /memos → 401 (본문 없음) [로그인 요청: Basic]",
+      "alice 저장값: {bcrypt}$2a$10$(솔트와 해시 53자)\nbob 저장값: {bcrypt}$2a$10$(솔트와 해시 53자)\n익명 GET /hello → 200 안녕하세요\n익명 GET /memos → 401 (본문 없음) [로그인 요청: Basic]\n  (컨트롤러가 /memos 요청을 받았어요)\nalice GET /memos → 200 alice:장보기, alice:운동\n  (컨트롤러가 /memos 요청을 받았어요)\nbob GET /memos → 200 bob:독서"
+    ]
+  ],
+  "reject": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "                // /hello는 누구나 볼 수 있어요.\n                .requestMatchers(\"/hello\").permitAll()\n",
+          ""
+        ]
+      ],
+      "reason": "anyRequest().authenticated()만 두면 /hello까지 막혀요."
+    },
+    {
+      "step": 1,
+      "replacements": [
+        [
+          "                .requestMatchers(\"/hello\").permitAll()\n                // 나머지 요청은 누구인지 확인된(인증된) 사람만 통과해요.\n                .anyRequest().authenticated());",
+          "                .anyRequest().authenticated()\n                .requestMatchers(\"/hello\").permitAll());"
+        ]
+      ],
+      "reason": "anyRequest 뒤에 규칙을 붙이면 앱이 시작하지 못해요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        http.httpBasic(Customizer.withDefaults());\n",
+          "        http.formLogin(Customizer.withDefaults());\n"
+        ]
+      ],
+      "reason": "로그인 폼은 익명 요청을 로그인 화면으로 보내요(302). Basic 헤더도 읽지 않아요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "            if (memo.owner().equals(principal.getName())) {",
+          "            if (memo.owner().equals(\"alice\")) {"
+        ]
+      ],
+      "reason": "이름을 코드에 적으면 bob에게도 alice의 메모가 가요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "password(encoder.encode(\"sky123\"))",
+          "password(new BCryptPasswordEncoder().encode(\"sky123\"))"
+        ],
+        [
+          "password(encoder.encode(\"sea456\"))",
+          "password(new BCryptPasswordEncoder().encode(\"sea456\"))"
+        ]
+      ],
+      "reason": "방식 이름이 없는 해시는 비교할 인코더를 찾지 못해 맞는 비밀번호도 401이에요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build());",
+          "                User.withUsername(\"bob\").password(new BCryptPasswordEncoder().encode(\"sea456\")).roles(\"USER\").build());"
+        ]
+      ],
+      "reason": "로그인 방법만 고치면 bob은 맞는 비밀번호로도 401이에요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        http.httpBasic(Customizer.withDefaults());\n",
+          ""
+        ]
+      ],
+      "reason": "저장 방식만 고치면 모든 /memos 요청이 여전히 403이에요."
+    }
+  ],
+  "accept": [
+    {
+      "step": 1,
+      "replacements": [
+        [
+          ".requestMatchers(\"/hello\").permitAll()",
+          ".requestMatchers(HttpMethod.GET, \"/hello\").permitAll()"
+        ],
+        [
+          "import org.springframework.context.annotation.Configuration;\n",
+          "import org.springframework.context.annotation.Configuration;\nimport org.springframework.http.HttpMethod;\n"
+        ]
+      ],
+      "reason": "GET 메서드만 골라 열어도 이 입력에서는 같은 결과예요."
+    },
+    {
+      "step": 2,
+      "replacements": [
+        [
+          "        http.httpBasic(Customizer.withDefaults());\n",
+          "        http.httpBasic(basic -> {});\n"
+        ]
+      ],
+      "reason": "빈 설정 람다를 넘겨도 기본 Basic 방식이에요."
+    },
+    {
+      "step": 3,
+      "replacements": [
+        [
+          "    String memos(Principal principal) {",
+          "    String memos(Authentication principal) {"
+        ],
+        [
+          "import org.springframework.security.core.userdetails.User;\n",
+          "import org.springframework.security.core.Authentication;\nimport org.springframework.security.core.userdetails.User;\n"
+        ]
+      ],
+      "reason": "Authentication도 Principal이에요. getName()이 같은 이름을 돌려줘요."
+    },
+    {
+      "step": 4,
+      "replacements": [
+        [
+          "password(encoder.encode(\"sky123\"))",
+          "password(\"{bcrypt}\" + new BCryptPasswordEncoder().encode(\"sky123\"))"
+        ],
+        [
+          "password(encoder.encode(\"sea456\"))",
+          "password(\"{bcrypt}\" + new BCryptPasswordEncoder().encode(\"sea456\"))"
+        ]
+      ],
+      "reason": "BCrypt 해시 앞에 {bcrypt}를 직접 붙여도 위임 인코더가 같은 방식으로 비교해요."
+    },
+    {
+      "step": 5,
+      "replacements": [
+        [
+          "        http.httpBasic(Customizer.withDefaults());\n        return http.build();",
+          "        return http.httpBasic(Customizer.withDefaults()).build();"
+        ]
+      ],
+      "reason": "설정을 이어 쓰고 바로 build해도 같은 필터 체인이에요."
+    }
+  ]
+}

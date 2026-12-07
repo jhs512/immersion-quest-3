@@ -1,0 +1,64 @@
+{
+  "by": "hand",
+  "source_sha256": "77368522a6e86c43cdba538e7036f80a247b6dedf9c2b0d2a94e49b3c0a6dcb5",
+  "entry": [
+    {
+      "action": "say",
+      "text": "메모 목록을 인증된 사람에게만 여는 문제예요.",
+      "target": "text:메모 목록을 인증된 사람에게만 여세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        132,
+        132
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명인데도 컨트롤러가 요청을 받고 모든 메모를 줬어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "규칙이 모든 요청을 통과시키거든요.",
+      "target": "code:.anyRequest().permitAll());"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳: 모든 요청을 누구에게나 열어 두었어요.\n                .anyRequest().permitAll());",
+      "after": "                // /hello는 누구나 볼 수 있어요.\n                .requestMatchers(\"/hello\").permitAll()\n                // 나머지 요청은 누구인지 확인된(인증된) 사람만 통과해요.\n                .anyRequest().authenticated());",
+      "say": "/hello만 열고 나머지는 인증된 사람만 통과시켜요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        134,
+        134
+      ]
+    },
+    {
+      "action": "say",
+      "text": "/memos는 막혔어요. 컨트롤러 줄도 없죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "필터가 컨트롤러 앞에서 돌려보낸 거예요. /hello는 그대로 200이고요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "그런데 상태 코드가 403이에요. 이건 다음 스텝에서 봐요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. anyRequest는 맨 마지막 규칙이에요. 그 뒤엔 다른 규칙을 붙일 수 없어요.",
+      "target": "code:.anyRequest().authenticated());"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}

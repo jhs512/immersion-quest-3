@@ -1,0 +1,77 @@
+{
+  "by": "hand",
+  "source_sha256": "10fc73093d07ec050296cb51f5d3b50548b663a6cced411f7e8bafccdc973e2a",
+  "entry": [
+    {
+      "action": "say",
+      "text": "모두 403인 앱을 고쳐 각자 로그인하게 하는 도전이에요.",
+      "target": "text:모두 403인 앱을 고쳐 각자 로그인하게 하세요"
+    },
+    {
+      "action": "run",
+      "lines": [
+        144,
+        144
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명도 alice도 bob도 403이에요. 401이 하나도 없죠.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "로그인 방법이 없을 때 본 모습이에요.",
+      "target": "code:// 고칠 곳 1: 로그인 방법을 정하는 줄이 빠졌어요."
+    },
+    {
+      "action": "patch_code",
+      "before": "        // 고칠 곳 1: 로그인 방법을 정하는 줄이 빠졌어요.\n        return http.build();",
+      "after": "        // 요청의 Authorization 헤더에 실린 「이름:비밀번호」(Basic 방식)로 누구인지 확인해요.\n        // 확인할 정보가 없거나 틀리면 401과 함께 WWW-Authenticate 헤더로 로그인 방법을 알려요.\n        http.httpBasic(Customizer.withDefaults());\n        return http.build();",
+      "say": "로그인 방법을 다시 넣어요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        146,
+        146
+      ]
+    },
+    {
+      "action": "say",
+      "text": "익명은 401, alice는 200이에요. 그런데 bob은 맞는 비밀번호로도 401이에요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "bob의 저장값엔 {bcrypt}가 없어요. 방식 이름이 빠졌죠.",
+      "target": "output"
+    },
+    {
+      "action": "patch_code",
+      "before": "                // 고칠 곳 2: bob은 다른 사람이 BCryptPasswordEncoder로 직접 저장했어요.\n                User.withUsername(\"bob\").password(new BCryptPasswordEncoder().encode(\"sea456\")).roles(\"USER\").build());",
+      "after": "                User.withUsername(\"bob\").password(encoder.encode(\"sea456\")).roles(\"USER\").build());",
+      "say": "bob도 위임 인코더로 저장해요."
+    },
+    {
+      "action": "run",
+      "lines": [
+        145,
+        145
+      ]
+    },
+    {
+      "action": "say",
+      "text": "두 저장값이 {bcrypt}로 시작하고, bob도 자기 메모를 받았어요.",
+      "target": "output"
+    },
+    {
+      "action": "say",
+      "text": "조심하세요. 401은 비밀번호가 틀렸다는 뜻만은 아니에요. 저장 방식도 의심하세요.",
+      "target": "output"
+    },
+    {
+      "action": "submit"
+    }
+  ]
+}
