@@ -1,6 +1,6 @@
 # #10 백로그 분할 계획: DB/Spring 마무리 · Spring Security · 웹·인프라·Node
 
-Status: resolved (2026-12-06 오너 결정 반영, GitHub 하위 이슈 #21~#34 생성)
+Status: done (2026-12-06 오너 결정 반영, GitHub 하위 이슈 #21~#34 생성. 2026-12-09 확인: #10과 하위 이슈 #21~#34 모두 닫힘)
 작성: 2026-12-06, 기준 origin/main `fe496069`, 공개 과정 `jhs512/mq3-course-redesigned-java-backend` main `1a8059dc`(2026-11-13), 최신 공개 앱 v0.1.0-build.194.
 범위: 조사와 계획. 수업·런타임 구현과 게시는 하지 않았다. 2026-12-06 오너 결정에 따라 초안 13개 + 후속 1개를 GitHub 하위 이슈 #21~#34로 만들었고(`Part of #10`), #10은 상위 추적 이슈로 둔다. 초안 원본은 `issues/NN-*.md`.
 
