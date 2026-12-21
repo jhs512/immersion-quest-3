@@ -152,6 +152,8 @@ pub struct Task {
     /// The actual question, separate from the short navigation/activity title.
     #[serde(default,skip_serializing_if="String::is_empty")]
     pub question: String,
+    #[serde(default,skip_serializing_if="String::is_empty")]
+    pub retry_hint: String,
     pub language: TaskLanguage,
     pub starter_code: String,
     pub solution: String,

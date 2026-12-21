@@ -1396,7 +1396,7 @@ if let Some(start)=autostart {
                             if feedback()=="passed" {path {d:"m8 12 3 3 5-6"}}else{path {d:"m9 9 6 6m0-6-6 6"}}
                         }
                         div {strong {if feedback()=="incorrect"{"제출 실패 · 다시 풀어보세요"}else if feedback()=="passed"{"검사를 통과했어요"}else if feedback()=="run-error"{"코드 실행에 실패했어요"}else{"검사를 마치지 못했어요"}}
-                            p {if feedback()=="incorrect" {if task.interaction.is_some(){"선택한 답과 문제의 조건을 비교한 뒤 다시 제출하세요."}else if task.git_terminal.is_some(){"아래 검사에서 아직 충족하지 못한 조건을 확인하세요."}else{"아래 검사에서 예상값과 실제 결과를 비교한 뒤 코드를 수정하세요."}}else if feedback()=="passed"{"현재 답안이 검사 조건을 만족해요."}else{"아래 오류 내용을 확인한 뒤 다시 시도하세요."}}
+                            p {if feedback()=="incorrect" {if task.interaction.is_some()&&!task.retry_hint.is_empty(){"{task.retry_hint}"}else if task.interaction.is_some(){"선택한 답과 문제의 조건을 비교한 뒤 다시 제출하세요."}else if task.git_terminal.is_some(){"아래 검사에서 아직 충족하지 못한 조건을 확인하세요."}else{"아래 검사에서 예상값과 실제 결과를 비교한 뒤 코드를 수정하세요."}}else if feedback()=="passed"{"현재 답안이 검사 조건을 만족해요."}else{"아래 오류 내용을 확인한 뒤 다시 시도하세요."}}
                         }
                     }
                 }

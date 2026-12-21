@@ -84,6 +84,28 @@
   };
   for(const [index,task] of pilot.tasks.entries()){
    if(index<(window.mq3PilotFrom||0)){molipShortcuts.move('next');await new Promise(r=>setTimeout(r,300));continue;}
+   // Long answer-only lessons: try an actual distractor and correct it in the same editor.
+   if(pilot.retryWalkthrough){
+    const label=pilot.label+' '+(index+1);
+    await wait(()=>document.querySelector('.repository-task')?.dataset.taskId===task.id&&bridge()?.value==='',label+' opens');
+    if(document.querySelector('.task-question')?.textContent.trim()!==task.question)throw Error(label+' missing question');
+    if(index%20===0||index===pilot.tasks.length-1){
+     await click('해설 재생');await wait(()=>molipAgent.running,label+' narration begins');
+     await wait(()=>!molipAgent.running&&document.querySelector('.repository-task')?.dataset.narrating==='false',label+' narration ends');
+     if(bridge()?.value!=='')throw Error(label+' narration changed answer');
+    }
+    const wrong=task.interaction.kind==='choice'?task.interaction.options.find(o=>o.id!==task.solution).id:'오답';
+    await answer({...task,solution:wrong});
+    await click('제출');
+    await wait(()=>document.querySelector('.submission-feedback')?.textContent.includes(task.retry_hint),label+' retry hint');
+    await answer(task);
+    await click('제출');
+    await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='passed',label+' corrected');
+    if(button('여기 머물기'))await click('여기 머물기');
+    checked.push(label+' question, wrong answer, retry hint and correction');
+    if(index<pilot.tasks.length-1)molipShortcuts.move('next');
+    continue;
+   }
    if(task.git_terminal?.cloud){
     // A cloud step grades the owned local EC2 API state. The learner's answer is the narration's own
     // edits and commands, made in the learner's editor and terminal; the teacher uses its own runtime.
@@ -239,6 +261,7 @@
    const narratedFlow=verifyTeacher(task);
    if(narratedFlow)checked.push(`${pilot.label} step ${index+1}: narration opened 코드 흐름 보기 on the teacher code and showed ${narratedFlow}, then closed it and restored the learner code`);
    await click('제출');await wait(()=>status('다시 풀어보세요'),'teacher did not solve learner task');
+   if(task.retry_hint)await wait(()=>document.querySelector('.submission-feedback')?.textContent.includes(task.retry_hint),'task-specific retry hint');
    const modification=pilot.modifications?.[index];
    if(modification){
     if(modification.source){molipCodeEditors.setValue(modification.source);await wait(()=>document.querySelector('[data-code-editor]').dataset.editorValue===modification.source,'learner edit');}

@@ -62,14 +62,24 @@ def publish_file(repository, filename, raw, revision=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--publish', action='store_true')
+    parser.add_argument('--backend-advanced', action='store_true', help='Only the independent advanced backend course')
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / 'tools/build-redesigned-course-bundle.py'), '--check'], cwd=ROOT, check=True)
-    manifests = [json.loads(p.read_text(encoding='utf-8')) for p in sorted((ROOT / 'courses/redesigned-courses').glob('*.json'))]
-    if len(manifests) != 3:
-        raise ValueError('Exactly three course manifests are required')
-    catalog = json.loads((ROOT / 'tools/redesigned_courses/catalog.json').read_text(encoding='utf-8'))
-    paths = {lesson['id']: ROOT / 'courses/redesigned' / (lesson['key'] + '.json')
-        for course in catalog['courses'] for lesson in course['lessons']}
+    directory = ROOT / 'courses/redesigned-courses'
+    if args.backend_advanced:
+        subprocess.run([sys.executable, str(ROOT / 'tools/backend_advanced/build.py'), '--check'], check=True)
+        subprocess.run([sys.executable, str(ROOT / 'tools/backend_advanced/order_payout_map.py'), '--check'], check=True)
+        manifests = [json.loads((directory / 'backend-advanced.json').read_text(encoding='utf-8'))]
+        paths = {ref['id']: ROOT / 'courses/redesigned' / (ref['repository'].removeprefix(
+            'jhs512/mq3-lesson-redesigned-') + '.json') for ref in manifests[0]['lessons']}
+    else:
+        manifests = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(directory.glob('*.json'))
+                     if p.name != 'backend-advanced.json']
+        if len(manifests) != 3:
+            raise ValueError('Exactly three original course manifests are required')
+        catalog = json.loads((ROOT / 'tools/redesigned_courses/catalog.json').read_text(encoding='utf-8'))
+        paths = {lesson['id']: ROOT / 'courses/redesigned' / (lesson['key'] + '.json')
+                 for course in catalog['courses'] for lesson in course['lessons']}
     files = []
     for course in manifests:
         for lesson in course['lessons']:
