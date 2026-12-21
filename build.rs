@@ -47,7 +47,10 @@ fn compile_lesson_registry(out: &std::path::Path) {
     let catalog:serde_json::Value=serde_json::from_str(&std::fs::read_to_string(root.join(source)).expect("lesson catalog")).expect("valid lesson catalog");
     let mut keys=HashSet::new();let mut versions=HashSet::new();let mut revisions=HashSet::new();
     let mut generated=String::from("pub static LESSONS: &[RegisteredLesson] = &[\n");
-    for course in catalog["courses"].as_array().expect("catalog courses") {
+    let advanced_source="tools/backend_advanced/catalog.json";
+    println!("cargo:rerun-if-changed={advanced_source}");
+    let advanced:serde_json::Value=serde_json::from_str(&std::fs::read_to_string(root.join(advanced_source)).expect("advanced course")).expect("valid advanced catalog");
+    for course in catalog["courses"].as_array().expect("catalog courses").iter().chain(std::iter::once(&advanced)) {
         for item in course["lessons"].as_array().expect("catalog lessons") {
             let key=item["key"].as_str().expect("lesson key");
             assert!(key.bytes().all(|c|c.is_ascii_lowercase()||c.is_ascii_digit()||c==b'-'),"invalid lesson key");

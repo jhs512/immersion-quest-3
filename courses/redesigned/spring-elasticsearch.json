@@ -1,0 +1,911 @@
+{
+  "schema_version": 2,
+  "id": "lsn_294283c7-a4d6-45d8-b559-2dda1b374cbf",
+  "revision": "spring-elasticsearch-1",
+  "title": "스프링 엘라스틱서치",
+  "description": "자바에서 상품을 저장하고 입력에 따라 동의어 검색과 초성 검색을 연결해요.",
+  "objectives": [
+    "이름과 초성을 서로 다른 칸에 저장해요.",
+    "일반어와 초성에 각각 알맞은 질의를 만들어요.",
+    "경계 입력과 두 검색 경로를 독립적으로 확인해요."
+  ],
+  "sources": [
+    "https://docs.spring.io/spring-data/elasticsearch/reference/elasticsearch/template.html",
+    "https://www.elastic.co/docs/reference/text-analysis/analysis-synonym-graph-tokenfilter"
+  ],
+  "review_enabled": false,
+  "sections": [],
+  "chapters": [
+    {
+      "id": "chp_c4913ad5-6dd3-4434-8e46-d53650197b9e",
+      "title": "검색할 상품을 준비해요",
+      "objectives": [
+        "이름과 초성을 서로 다른 칸에 저장해요."
+      ],
+      "units": [
+        {
+          "id": "unt_45ec85ef-cda5-4418-8110-3417652c94da",
+          "title": "상품 카드 한 장",
+          "objectives": [
+            "저장 전 값을 예측해요."
+          ],
+          "premise": "자바 코드를 처음 읽어도 괜찮아요. 보기를 고르고 제출한 뒤 설명을 열어 보세요. 상품 하나의 정보를 문서라고 해요.",
+          "steps": [
+            {
+              "id": "stp_9a1f5ba3-e1a6-4ab7-8f26-357e42d12f30",
+              "objectives": [
+                "이름 칸을 찾아요."
+              ]
+            },
+            {
+              "id": "stp_985682ce-3d86-4151-83c4-bb160aa4c877",
+              "objectives": [
+                "함수의 출력을 예상해요."
+              ]
+            },
+            {
+              "id": "stp_cd5455e4-77f7-41f0-8f6c-841e58040c72",
+              "objectives": [
+                "입력 두 개를 구분해요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_7495ecc6-e436-4e08-91ac-c803a12e2491",
+          "title": "검색 서버에 저장하기",
+          "objectives": [
+            "저장과 검색 시점을 구분해요."
+          ],
+          "premise": "Elasticsearch는 상품 문서를 모아 찾아주는 서버예요. 문서 묶음을 인덱스라고 해요. Spring은 자바 앱에서 쓸 도구를 연결해 줘요.",
+          "steps": [
+            {
+              "id": "stp_4519c6a5-52c4-4d7d-8338-05185d07df75",
+              "objectives": [
+                "저장할 칸의 성격을 골라요."
+              ]
+            },
+            {
+              "id": "stp_2068e6f9-eee8-474f-bb99-8e4f7b70485a",
+              "objectives": [
+                "메모리와 서버를 구분해요."
+              ]
+            },
+            {
+              "id": "stp_5fa6b087-75d9-42d5-9106-75373b7aa4bb",
+              "objectives": [
+                "검색 가능한 시점을 찾아요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_11d90b83-853f-4789-8617-67f702fd3bc5",
+      "title": "입력을 보고 검색 방법을 골라요",
+      "objectives": [
+        "일반어와 초성에 각각 알맞은 질의를 만들어요."
+      ],
+      "units": [
+        {
+          "id": "unt_40c2c4ff-4922-4e0a-9a26-e3405a8eeaf7",
+          "title": "랩탑으로 찾기",
+          "objectives": [
+            "검색 분석기가 작동하는 조건을 찾아요."
+          ],
+          "premise": "1번 노트북 거치대와 2번 마우스를 저장했어요. name의 검색 분석기는 입력을 단어로 나눠요. 동의어는 같은 뜻으로 찾을 말이에요.",
+          "steps": [
+            {
+              "id": "stp_5cd9b3e2-5871-4aaa-8325-8bb2249926c5",
+              "objectives": [
+                "글자가 다를 때 실패를 예상해요."
+              ]
+            },
+            {
+              "id": "stp_16973644-4184-4187-a396-4aab5a5d9547",
+              "objectives": [
+                "검색 동작을 교체해요."
+              ]
+            },
+            {
+              "id": "stp_eb8c7ae9-71d7-4aad-8447-0192edb6dab2",
+              "objectives": [
+                "검색할 필드를 고쳐요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_9dc5b96f-5e3e-4ea7-a4e1-a73d760fba47",
+          "title": "ㄴㅌㅂ으로 찾기",
+          "objectives": [
+            "초성 전용 경로를 연결해요."
+          ],
+          "premise": "1번 initials에는 ㄴㅌㅂㄱㅊㄷ가 있어요. 2번에는 ㅁㅇㅅ가 있어요.",
+          "steps": [
+            {
+              "id": "stp_ca390e9e-030b-427a-a924-0b5a859cde1e",
+              "objectives": [
+                "초성만 있는지 판단해요."
+              ]
+            },
+            {
+              "id": "stp_97b3436c-00e5-4bca-8700-513f5a142d5f",
+              "objectives": [
+                "일부만 입력해도 찾게 해요."
+              ]
+            },
+            {
+              "id": "stp_cb97f261-46c6-4fcf-ac36-dc7ea2f9caca",
+              "objectives": [
+                "초성 질의의 대상을 고쳐요."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chp_485cd6bf-3e3d-44af-af7e-a539f9d171f5",
+      "title": "검색 결과로 고친 부분을 검증해요",
+      "objectives": [
+        "경계 입력과 두 검색 경로를 독립적으로 확인해요."
+      ],
+      "units": [
+        {
+          "id": "unt_4e95ace3-9def-4dde-9e18-86317349ab36",
+          "title": "공백 처리",
+          "objectives": [
+            "빈 입력에서 보낼 요청 수를 계산해요."
+          ],
+          "premise": "서버에 묻기 전에 입력을 정리해요. trim은 앞뒤의 빈칸을 지워요.",
+          "steps": [
+            {
+              "id": "stp_2b7009ff-5e54-42de-b3d5-12be75440298",
+              "objectives": [
+                "공백을 지운 결과를 읽어요."
+              ]
+            },
+            {
+              "id": "stp_cc2611d8-a6af-4aec-9499-bc419b1e8c8e",
+              "objectives": [
+                "빈 검색을 막아요."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unt_712aa92c-ea50-419a-9018-fcfdec9c5b75",
+          "title": "실습 결과 대조",
+          "objectives": [
+            "검색 실패 지점을 좁혀요."
+          ],
+          "premise": "examples/backend-advanced의 README에 따라 search 설정으로 실행할 수 있어요. 검색 서버만 켜고 연습해요. 여기서는 예시 기록을 판독해요.",
+          "steps": [
+            {
+              "id": "stp_0d5f6797-4831-42e0-a937-92d0d1464d06",
+              "objectives": [
+                "서버와 앱의 역할을 구분해요."
+              ]
+            },
+            {
+              "id": "stp_f5fb52f9-fd9b-4b64-b668-4ba114fa6315",
+              "objectives": [
+                "동의어 실패를 진단해요."
+              ]
+            },
+            {
+              "id": "stp_cba5dcb1-8451-4696-b848-b63fac085918",
+              "objectives": [
+                "새 상품으로 두 경로를 검증해요."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "stp_9a1f5ba3-e1a6-4ab7-8f26-357e42d12f30",
+      "title": "이름 칸을 찾아요",
+      "goal": "상품 카드에 이름과 초성을 따로 적어요. 초성은 한글 글자마다 처음 나는 자음이에요. 노트북에서 ㄴㅌㅂ을 얻어요.",
+      "question": "이름 칸 name에 넣을 값은 무엇일까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "a",
+      "interaction": {
+        "kind": "choice",
+        "answer": "a",
+        "options": [
+          {
+            "id": "a",
+            "text": "노트북"
+          },
+          {
+            "id": "b",
+            "text": "ㄴㅌㅂ"
+          }
+        ]
+      },
+      "retry_hint": "손님에게 보여 줄 원래 이름을 확인해요.",
+      "narration": [
+        {
+          "action": "say",
+          "text": "자바에서 상품을 저장하고 입력에 따라 동의어 검색과 초성 검색을 연결해요."
+        },
+        {
+          "action": "say",
+          "text": "먼저 결과를 예상하고 제출해요. 틀리면 안내를 보고 조건을 다시 비교해요."
+        },
+        {
+          "action": "say",
+          "target": "text:이름 칸을 찾아요#1",
+          "text": "이름 칸을 찾아요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "손님에게 보여 줄 원래 이름을 확인해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "초성은 initials라는 별도 칸에 넣어요. name에는 읽을 수 있는 이름이 남아요."
+        }
+      ]
+    },
+    {
+      "id": "stp_985682ce-3d86-4151-83c4-bb160aa4c877",
+      "title": "함수의 출력을 예상해요",
+      "goal": "함수는 값을 받아 결과를 만드는 동작이에요. `Initials.extract(\"마우스\")`는 괄호 안 글자의 첫 자음을 모아요.",
+      "question": "결과는 무엇일까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "마우스"
+          },
+          {
+            "id": "b",
+            "text": "ㅁㅇㅅ"
+          }
+        ]
+      },
+      "retry_hint": "마에서 ㅁ만 꺼내고 우와 스도 같은 방식으로 읽어요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:함수의 출력을 예상해요#1",
+          "text": "함수의 출력을 예상해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "마에서 ㅁ만 꺼내고 우와 스도 같은 방식으로 읽어요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "우의 첫 자음 ㅇ도 남겨요. 세 자음을 모아 ㅁㅇㅅ가 돼요."
+        }
+      ]
+    },
+    {
+      "id": "stp_cd5455e4-77f7-41f0-8f6c-841e58040c72",
+      "title": "입력 두 개를 구분해요",
+      "goal": "`new Product(\"1\", \"노트북 거치대\")`는 상품 카드 한 장을 만들어요. 앞은 번호, 뒤는 이름이에요. 초성은 공백을 빼고 자동으로 만들어요.",
+      "question": "카드 번호만 바꾸려면 어디를 고칠까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "a",
+      "interaction": {
+        "kind": "choice",
+        "answer": "a",
+        "options": [
+          {
+            "id": "a",
+            "text": "앞의 1"
+          },
+          {
+            "id": "b",
+            "text": "뒤의 노트북 거치대"
+          }
+        ]
+      },
+      "retry_hint": "쉼표로 나눈 두 값의 역할을 다시 읽어요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:입력 두 개를 구분해요#1",
+          "text": "입력 두 개를 구분해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "쉼표로 나눈 두 값의 역할을 다시 읽어요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "이름을 그대로 두면 상품 번호가 바뀌어도 초성은 같아요."
+        }
+      ]
+    },
+    {
+      "id": "stp_4519c6a5-52c4-4d7d-8338-05185d07df75",
+      "title": "저장할 칸의 성격을 골라요",
+      "goal": "칸의 종류를 정하는 설정이 매핑이에요. text는 단어로 나눠요. keyword는 값 하나를 그대로 둬요.",
+      "question": "초성 전체를 붙여 둘 initials에 어떤 종류를 쓸까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "text"
+          },
+          {
+            "id": "b",
+            "text": "keyword"
+          }
+        ]
+      },
+      "retry_hint": "원하는 결과가 한 덩어리인지 여러 단어인지 살펴요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:저장할 칸의 성격을 골라요#1",
+          "text": "저장할 칸의 성격을 골라요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "원하는 결과가 한 덩어리인지 여러 단어인지 살펴요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "초성 문자열의 앞부분을 비교하려고 한 값으로 보관해요."
+        }
+      ]
+    },
+    {
+      "id": "stp_2068e6f9-eee8-474f-bb99-8e4f7b70485a",
+      "title": "메모리와 서버를 구분해요",
+      "goal": "ElasticsearchOperations는 서버에 저장과 검색을 요청하는 도구예요. 예제에서 이 도구를 operations라고 불러요. 상품 카드는 이미 만들었어요.",
+      "question": "어느 동작이 서버에 저장할까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "a",
+      "interaction": {
+        "kind": "choice",
+        "answer": "a",
+        "options": [
+          {
+            "id": "a",
+            "text": "`operations.save(product)`"
+          },
+          {
+            "id": "b",
+            "text": "`new Product(\"1\", \"마우스\")`"
+          }
+        ]
+      },
+      "retry_hint": "카드를 만드는 일과 서버에 전달하는 일을 나눠요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:메모리와 서버를 구분해요#1",
+          "text": "메모리와 서버를 구분해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "카드를 만드는 일과 서버에 전달하는 일을 나눠요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "save가 준비한 카드를 인덱스에 보내요. 만드는 것만으로는 서버가 알 수 없어요."
+        }
+      ]
+    },
+    {
+      "id": "stp_5fa6b087-75d9-42d5-9106-75373b7aa4bb",
+      "title": "검색 가능한 시점을 찾아요",
+      "goal": "저장 직후 검색에는 새 문서가 아직 안 보일 수 있어요. 실습은 `index.refresh()`로 변경분을 검색에 반영해요.",
+      "question": "한 번 저장한 상품이 바로 검색되지 않으면 실습에서 먼저 할 일은 무엇일까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "새 번호로 같은 상품을 추가해요"
+          },
+          {
+            "id": "b",
+            "text": "새로고침 뒤 다시 검색해요"
+          }
+        ]
+      },
+      "retry_hint": "문서가 없는지 아직 검색에 안 보이는지 구분해요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:검색 가능한 시점을 찾아요#1",
+          "text": "검색 가능한 시점을 찾아요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "문서가 없는지 아직 검색에 안 보이는지 구분해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "새 번호로 넣으면 중복될 수 있어요. 실습은 반영 시점을 맞춰 결과를 비교해요."
+        }
+      ]
+    },
+    {
+      "id": "stp_5cd9b3e2-5871-4aaa-8325-8bb2249926c5",
+      "title": "글자가 다를 때 실패를 예상해요",
+      "goal": "term은 입력을 분석하지 않고 저장된 단어와 비교해요. 저장된 단어는 노트북과 거치대예요.",
+      "question": "term으로 랩탑을 찾으면 1번이 나올까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "나와요"
+          },
+          {
+            "id": "b",
+            "text": "안 나와요"
+          }
+        ]
+      },
+      "retry_hint": "저장된 두 단어 중 랩탑 자체가 있는지 보세요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:글자가 다를 때 실패를 예상해요#1",
+          "text": "글자가 다를 때 실패를 예상해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "저장된 두 단어 중 랩탑 자체가 있는지 보세요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "term은 입력에 동의어 규칙을 적용하지 않아요. 검색어를 분석할 방법이 필요해요."
+        }
+      ]
+    },
+    {
+      "id": "stp_16973644-4184-4187-a396-4aab5a5d9547",
+      "title": "검색 동작을 교체해요",
+      "goal": "match는 입력을 분석해요. name에 노트북과 랩탑을 연결하는 synonym_graph 필터를 준비했어요. 필터는 입력에 규칙을 적용해요.",
+      "question": "name에서 랩탑을 찾으려면 term을 무엇으로 바꿀까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "prefix"
+          },
+          {
+            "id": "b",
+            "text": "match"
+          }
+        ]
+      },
+      "retry_hint": "저장된 단어의 앞부분보다 입력의 뜻을 봐야 해요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:검색 동작을 교체해요#1",
+          "text": "검색 동작을 교체해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "저장된 단어의 앞부분보다 입력의 뜻을 봐야 해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "match를 쓰면 검색 분석기가 랩탑과 노트북을 연결해요."
+        }
+      ]
+    },
+    {
+      "id": "stp_eb8c7ae9-71d7-4aad-8447-0192edb6dab2",
+      "title": "검색할 필드를 고쳐요",
+      "goal": "`m.field(\"initials\").query(\"랩탑\")`은 초성 칸을 봐요. field에는 검색할 칸의 이름을 넣어요. 동의어는 이름 칸에만 있어요.",
+      "question": "field의 따옴표 안에 쓸 값만 적으세요.",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "name",
+      "interaction": {
+        "kind": "fill",
+        "accepted": [
+          "name"
+        ]
+      },
+      "retry_hint": "동의어를 설정한 칸으로 이동하세요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:검색할 필드를 고쳐요#1",
+          "text": "검색할 필드를 고쳐요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "동의어를 설정한 칸으로 이동하세요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "name을 써야 검색어 랩탑이 노트북과 연결돼요."
+        }
+      ]
+    },
+    {
+      "id": "stp_ca390e9e-030b-427a-a924-0b5a859cde1e",
+      "title": "초성만 있는지 판단해요",
+      "goal": "`isInitialsOnly`는 모든 글자가 초성일 때만 참이에요. 참이면 초성 칸을 검색해요.",
+      "question": "어느 입력이 초성 칸으로 갈까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "a",
+      "interaction": {
+        "kind": "choice",
+        "answer": "a",
+        "options": [
+          {
+            "id": "a",
+            "text": "ㄴㅌㅂ"
+          },
+          {
+            "id": "b",
+            "text": "노ㅌㅂ"
+          }
+        ]
+      },
+      "retry_hint": "노에는 모음도 들어 있어요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:초성만 있는지 판단해요#1",
+          "text": "초성만 있는지 판단해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "노에는 모음도 들어 있어요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "ㄴㅌㅂ은 자음으로만 이루어져요. 섞인 입력은 일반어 경로로 가요."
+        }
+      ]
+    },
+    {
+      "id": "stp_97b3436c-00e5-4bca-8700-513f5a142d5f",
+      "title": "일부만 입력해도 찾게 해요",
+      "goal": "prefix는 처음부터 맞는지 확인해요. term은 저장한 값 전체와 비교해요. 초성 칸에는 ㄴㅌㅂㄱㅊㄷ가 있어요.",
+      "question": "ㄴㅌㅂ만 넣고도 찾으려면 어느 동작이 필요할까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "term"
+          },
+          {
+            "id": "b",
+            "text": "prefix"
+          }
+        ]
+      },
+      "retry_hint": "입력 길이와 저장한 길이가 다른지 봐요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:일부만 입력해도 찾게 해요#1",
+          "text": "일부만 입력해도 찾게 해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "입력 길이와 저장한 길이가 다른지 봐요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "앞의 세 자음이 맞아요. 전체 일치만 허용하면 뒤의 ㄱㅊㄷ 때문에 놓쳐요."
+        }
+      ]
+    },
+    {
+      "id": "stp_cb97f261-46c6-4fcf-ac36-dc7ea2f9caca",
+      "title": "초성 질의의 대상을 고쳐요",
+      "goal": "`p.field(\"name\").value(\"ㅁㅇ\")`로 앞부분을 찾으니 결과가 없어요. name에는 마우스가 들어 있어요.",
+      "question": "name 대신 넣을 칸 이름을 적으세요.",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "initials",
+      "interaction": {
+        "kind": "fill",
+        "accepted": [
+          "initials"
+        ]
+      },
+      "retry_hint": "ㅁㅇㅅ를 저장해 둔 위치를 떠올려요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:초성 질의의 대상을 고쳐요#1",
+          "text": "초성 질의의 대상을 고쳐요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "ㅁㅇㅅ를 저장해 둔 위치를 떠올려요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "initials의 처음 두 자음이 ㅁㅇ라서 2번을 찾을 수 있어요."
+        }
+      ]
+    },
+    {
+      "id": "stp_2b7009ff-5e54-42de-b3d5-12be75440298",
+      "title": "공백을 지운 결과를 읽어요",
+      "goal": "입력은 `  ㄴㅌㅂ  `이에요. trim을 먼저 해요.",
+      "question": "초성 검사에 넘어갈 글자만 적으세요.",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "ㄴㅌㅂ",
+      "interaction": {
+        "kind": "fill",
+        "accepted": [
+          "ㄴㅌㅂ"
+        ]
+      },
+      "retry_hint": "양끝 빈칸을 제외하고 남은 자음을 확인해요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:공백을 지운 결과를 읽어요#1",
+          "text": "공백을 지운 결과를 읽어요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "양끝 빈칸을 제외하고 남은 자음을 확인해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "정리하면 자음만 남아 초성 검색 경로를 타요."
+        }
+      ]
+    },
+    {
+      "id": "stp_cc2611d8-a6af-4aec-9499-bc419b1e8c8e",
+      "title": "빈 검색을 막아요",
+      "goal": "앱은 입력을 정리한 뒤 아무 글자도 없으면 즉시 거절해요. 손님이 빈칸 세 개만 넣었어요.",
+      "question": "서버에 보내는 검색 요청 수를 적으세요.",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "0",
+      "interaction": {
+        "kind": "fill",
+        "accepted": [
+          "0"
+        ]
+      },
+      "retry_hint": "빈칸을 지운 뒤 글자가 남았는지 보세요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:빈 검색을 막아요#1",
+          "text": "빈 검색을 막아요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "빈칸을 지운 뒤 글자가 남았는지 보세요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "서버를 호출하기 전에 멈추므로 결과가 없는 검색과 구분할 수 있어요."
+        }
+      ]
+    },
+    {
+      "id": "stp_0d5f6797-4831-42e0-a937-92d0d1464d06",
+      "title": "서버와 앱의 역할을 구분해요",
+      "goal": "Docker는 서버를 분리된 환경에서 실행해요. Maven은 자바 앱을 준비하고 실행해요. 앱에 localhost:19200 연결 거절이 보여요. localhost는 이 컴퓨터예요. 19200은 연결할 입구 번호예요.",
+      "question": "먼저 확인할 곳은 어디일까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "a",
+      "interaction": {
+        "kind": "choice",
+        "answer": "a",
+        "options": [
+          {
+            "id": "a",
+            "text": "검색 서버의 실행 상태와 입구 번호"
+          },
+          {
+            "id": "b",
+            "text": "상품의 초성 글자 수"
+          }
+        ]
+      },
+      "retry_hint": "검색어가 서버까지 도착했는지부터 살펴요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:서버와 앱의 역할을 구분해요#1",
+          "text": "서버와 앱의 역할을 구분해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "검색어가 서버까지 도착했는지부터 살펴요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "연결이 먼저예요. 서버가 준비된 뒤 이름과 초성을 비교해요."
+        }
+      ]
+    },
+    {
+      "id": "stp_f5fb52f9-fd9b-4b64-b668-4ba114fa6315",
+      "title": "동의어 실패를 진단해요",
+      "goal": "노트북은 1번을 찾아요. ㄴㅌㅂ도 1번을 찾아요. 랩탑만 결과가 없어요.",
+      "question": "어떤 설정부터 볼까요?",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "b",
+      "interaction": {
+        "kind": "choice",
+        "answer": "b",
+        "options": [
+          {
+            "id": "a",
+            "text": "initials의 초성 추출기"
+          },
+          {
+            "id": "b",
+            "text": "name의 검색 분석기"
+          }
+        ]
+      },
+      "retry_hint": "이미 성공한 두 검색에서 확인된 것을 지워 보세요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:동의어 실패를 진단해요#1",
+          "text": "동의어 실패를 진단해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "이미 성공한 두 검색에서 확인된 것을 지워 보세요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "초성 경로는 작동해요. 이름의 동의어 규칙과 match 사용 여부를 확인해요."
+        }
+      ]
+    },
+    {
+      "id": "stp_cba5dcb1-8451-4696-b848-b63fac085918",
+      "title": "새 상품으로 두 경로를 검증해요",
+      "goal": "3번 상품은 노트북 가방이에요. 4번은 마우스예요. 두 상품만 있어요. 랩탑과 노트북을 동의어로 연결했어요.",
+      "question": "랩탑, ㅁㅇ, ㄱㅂ 순으로 찾은 번호를 적으세요. 없으면 0을 쓰고 쉼표로 나눠요.",
+      "language": "java",
+      "code_flow": false,
+      "required": true,
+      "starter_code": "",
+      "solution": "3,4,0",
+      "interaction": {
+        "kind": "fill",
+        "accepted": [
+          "3,4,0",
+          "3, 4, 0"
+        ]
+      },
+      "retry_hint": "가방의 초성이 상품명 맨 앞에 있는지 확인해요.",
+      "narration": [
+        {
+          "action": "say",
+          "target": "text:새 상품으로 두 경로를 검증해요#1",
+          "text": "새 상품으로 두 경로를 검증해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "가방의 초성이 상품명 맨 앞에 있는지 확인해요."
+        },
+        {
+          "action": "say",
+          "target": "problem",
+          "text": "랩탑은 3번이에요. ㅁㅇ는 마우스의 시작이에요. ㄱㅂ은 3번 끝에 있어서 나오지 않아요."
+        }
+      ]
+    }
+  ]
+}

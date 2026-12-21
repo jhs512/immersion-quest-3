@@ -19,6 +19,8 @@ def main():
         (root / 'src').mkdir()
         (root / 'courses').mkdir()
         (root / 'site').mkdir()
+        (root / 'tools/backend_advanced').mkdir(parents=True)
+        (root / 'tools/backend_advanced/catalog.json').write_text('{"lessons": []}')
         (root / 'tools/redesigned_courses').mkdir(parents=True)
         (root / 'assets/icon').mkdir(parents=True)
         shutil.copyfile(ROOT / 'build.rs', root / 'build.rs')
