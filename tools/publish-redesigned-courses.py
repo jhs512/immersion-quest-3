@@ -24,7 +24,42 @@ library_sets = importlib.util.module_from_spec(support_spec)
 support_spec.loader.exec_module(library_sets)
 
 
-def publish_file(repository, filename, raw, revision=None):
+def live_preflight(course, files):
+    """Require the released binary's exact bundled lessons before changing any public pin."""
+    old = (ROOT / 'tools/backend_advanced/build220.json').read_bytes()
+    previous = json.loads(old)
+    if previous['repository'] != course['repository'] or previous['id'] != course['id'] or len(files) != 6:
+        raise ValueError('Unexpected live course')
+    latest = gh('repos/jhs512/immersion-quest-3/releases/latest')
+    tag = latest['tag_name']
+    assets = [a['name'] for a in latest['assets']]
+    if not all(any(a.endswith(ext) for a in assets) for ext in ('.exe','.dmg')):
+        raise ValueError('Wait for both installers')
+    pins = {course['repository']: hashlib.sha256(old).hexdigest()}
+    for record, (repo, name, raw, revision) in zip(previous['lessons'], files, strict=True):
+        key = repo.removeprefix('jhs512/mq3-lesson-redesigned-')
+        if (record['repository'] != repo or record['revision'] != key+'-2' or revision != key+'-3'
+                or record['id'] != json.loads(raw)['id']):
+            raise ValueError('Unexpected revision: ' + repo)
+        bundled = gh(f'repos/jhs512/immersion-quest-3/contents/courses/redesigned/{key}.json?ref={tag}')
+        if base64.b64decode(bundled['content']) != raw:
+            raise ValueError(f'{tag} does not bundle {key}')
+        pins[repo] = record['sha256']
+        prior = gh(f'repos/{repo}/contents/{name}?ref={key}-2')
+        if hashlib.sha256(base64.b64decode(prior['content'])).hexdigest() != pins[repo]:
+            raise ValueError('Previous tag changed: '+repo)
+        if gh(f'repos/{repo}/git/ref/tags/{revision}', optional=True):
+            if base64.b64decode(gh(f'repos/{repo}/contents/{name}?ref={revision}')['content']) != raw:
+                raise ValueError('Immutable tag conflict: '+repo)
+    for repo,name,raw in [(r,n,b) for r,n,b,_ in files]+[(course['repository'],'course.json',
+            (ROOT / 'courses/redesigned-courses/backend-advanced.json').read_bytes())]:
+        current = base64.b64decode(gh(f'repos/{repo}/contents/{name}')['content'])
+        if current != raw and hashlib.sha256(current).hexdigest() != pins[repo]:
+            raise ValueError('Unknown published revision: '+repo)
+    return pins
+
+
+def publish_file(repository, filename, raw, revision=None, pins=None):
     if not repository.startswith(('jhs512/mq3-lesson-redesigned-', 'jhs512/mq3-course-redesigned-')):
         raise ValueError('Publication is restricted to the new independent repositories')
     # Older apps reject a whole course that names a library set they do not pin.
@@ -42,7 +77,10 @@ def publish_file(repository, filename, raw, revision=None):
     existing = gh(endpoint, optional=True)
     if existing is not None:
         if base64.b64decode(existing['content']) != raw:
-            raise ValueError(f'Refusing to overwrite different published content: {repository}/{filename}')
+            if not pins or pins.get(repository) != hashlib.sha256(base64.b64decode(existing['content'])).hexdigest():
+                raise ValueError(f'Refusing to overwrite different published content: {repository}/{filename}')
+            library_sets.gated_put(gh, endpoint, 'PUT', dict(message='Publish local runtime labs', branch=branch,
+                sha=existing['sha'], content=base64.b64encode(raw).decode('ascii')))
     else:
         library_sets.gated_put(gh, endpoint, 'PUT', dict(message='Publish redesigned learning content', branch=branch,
             content=base64.b64encode(raw).decode('ascii')))
@@ -93,13 +131,14 @@ def main():
     user = gh('user')
     if user['login'] != 'jhs512' or user['id'] != 4741844:
         raise ValueError('Unexpected gh account')
+    pins = live_preflight(manifests[0], files) if args.backend_advanced else None
     for item in files:
-        publish_file(*item)
+        publish_file(*item, pins=pins)
     # A course is visible only after every referenced immutable lesson was verified.
     for course in manifests:
         name = course['repository'].removeprefix('jhs512/mq3-course-redesigned-')
         raw = (ROOT / 'courses/redesigned-courses' / (name + '.json')).read_bytes()
-        publish_file(course['repository'], 'course.json', raw)
+        publish_file(course['repository'], 'course.json', raw, pins=pins)
 
 
 if __name__ == '__main__':

@@ -43,6 +43,9 @@ pub fn self_test_script(key:&str)->Option<String> {
         }.into();
     }
     config["version"]=row.pilot.to_string().into();config["revision"]=row.revision.into();config["tasks"]=tasks;
+    if cfg!(debug_assertions) && key=="kubernetes-lab" && std::env::var_os("MOLIP_LIVE_DOCKER_PROBE").is_some() {
+        config["verifyDocker"]=true.into();
+    }
     if key=="web-preview" {config["webPreviewOnly"]=true.into();}
     let script=if let Some(commands)=row.commands {
         let commands:serde_json::Value=serde_json::from_str(commands).expect("registered student commands");

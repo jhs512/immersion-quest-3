@@ -1,0 +1,93 @@
+[
+  {
+    "id": "start-server",
+    "unit": "검색 서버와 첫 상품",
+    "title": "내 전용 검색 서버를 켜고 대답을 확인해요",
+    "guide": "상품 이름을 조금 다르게 입력해도 찾고 싶죠? Elasticsearch는 상품을 저장하고 찾아 주는 검색 서버예요. 서버 설정인 compose.yaml은 미리 만들어 뒀어요.\n\nDocker Desktop을 먼저 켜세요. 아래 명령은 Windows PowerShell 기준이에요.\n\n할 일\n1. 이 실습 폴더에서 터미널을 열고 compose.yaml이 있는지 보세요.\n    dir\n2. 이 터미널이 내 컴퓨터의 Docker Desktop을 쓰게 하세요.\n    $env:DOCKER_CONTEXT = \"desktop-linux\"\n3. 한글이 깨지지 않게 하세요.\n    chcp 65001\n4. 서버를 켜고 준비를 기다리세요. 처음에는 몇 분 걸릴 수 있어요.\n    docker compose up -d --wait\n5. 서버 주소를 es라는 이름에 담으세요.\n    $es = \"http://\" + (docker compose port elasticsearch 9200)\n6. 서버에 말을 걸어 보세요.\n    curl.exe \"$es\"\n\ncurl.exe는 주소로 요청을 보내는 도구예요. cluster_name이 보이면 서버가 대답한 거예요. 터미널을 새로 열면 2번, 3번, 5번을 다시 하세요.",
+    "hint": "연결 오류가 나면 Docker Desktop이 다 켜졌는지 보세요. 서버가 Exited라면 docker compose logs --tail 30을 읽으세요. 포트가 겹치면 .env의 LAB_PORT를 다른 숫자로 바꾸고 다시 켜세요."
+  },
+  {
+    "id": "add-product",
+    "unit": "검색 서버와 첫 상품",
+    "title": "상품 하나를 1번 문서로 등록해요",
+    "guide": "Elasticsearch에서는 상품 한 건을 문서(document)라고 해요. 문서를 모아 두는 곳은 인덱스(index)고요. 문서는 JSON으로 적어요. JSON은 이름과 값을 짝지어 쓰는 글 형식이에요.\n\n할 일\n1. 메모장으로 새 파일을 여세요. 만들지 물으면 예를 누르세요.\n    notepad product-1.json\n2. 아래 내용을 넣고 Ctrl+S로 저장하세요. 저장한 뒤 메모장을 닫아도 돼요.\n    { \"name\": \"노트북 거치대\" }\n3. 파일 내용을 products의 1번으로 등록하세요.\n    curl.exe -X PUT \"$es/products/_doc/1?pretty\" -H \"Content-Type: application/json\" --data-binary \"@product-1.json\"\n4. 응답에서 result 값을 읽으세요.\n5. 등록한 상품을 다시 꺼내 보세요.\n    curl.exe \"$es/products/_doc/1?pretty\"\n\nPUT은 이 번호에 넣으라는 요청이에요. @는 뒤에 있는 파일의 내용을 보내라는 표시고요. _source 안에 내가 넣은 원본이 있어요.",
+    "hint": "주소 오류가 나면 $es가 비었을 수 있어요. 서버 켜기 스텝의 5번을 다시 하세요. 파일을 못 찾으면 dir로 이름을 보세요. product-1.json.txt라면 .txt를 지우세요. JSON 오류라면 큰따옴표와 중괄호를 확인하세요."
+  },
+  {
+    "id": "add-second",
+    "unit": "검색 서버와 첫 상품",
+    "title": "2번 상품을 직접 등록해요",
+    "guide": "검색이 상품을 가려내는지 보려면 다른 상품도 있어야겠죠? 이번에는 번호를 2로 바꿔요.\n\n할 일\n1. 새 파일을 여세요.\n    notepad product-2.json\n2. 아래 내용을 넣고 저장하세요.\n    { \"name\": \"무선 마우스\" }\n3. 2번으로 등록하세요.\n    curl.exe -X PUT \"$es/products/_doc/2?pretty\" -H \"Content-Type: application/json\" --data-binary \"@product-2.json\"\n4. 응답의 _id, _version, result를 읽으세요.\n\n_version은 이 번호의 문서가 바뀐 횟수를 세는 번호예요. 다음 스텝에서 어떻게 변하는지 볼 거예요. 지금 숫자를 기억해 두세요.",
+    "hint": "1번 상품의 이름이 바뀌었다면 주소 끝을 2로 안 바꾼 거예요. product-1.json으로 1번을 다시 등록하고, 이 파일은 2번에 등록하세요."
+  },
+  {
+    "id": "update-product",
+    "unit": "검색 서버와 첫 상품",
+    "title": "같은 번호로 다시 보내 상품 이름을 고쳐요",
+    "guide": "2번 이름을 “마우스”로 줄여야 해요. 같은 번호에 다시 PUT을 보내면 상품이 하나 더 생길까요?\n\n할 일\n1. 2번 상품 파일을 여세요.\n    notepad product-2.json\n2. 내용을 아래처럼 바꾸고 저장하세요.\n    { \"name\": \"마우스\" }\n3. 같은 2번으로 다시 보내세요.\n    curl.exe -X PUT \"$es/products/_doc/2?pretty\" -H \"Content-Type: application/json\" --data-binary \"@product-2.json\"\n4. result와 _version을 앞 스텝과 비교하세요.\n\nresult가 updated로 바뀌었죠? 번호가 같으면 새로 만들지 않고 바꿔요. 이때 보낸 내용이 문서 전체를 대신해요. 빠뜨린 필드는 사라지니 조심하세요.",
+    "hint": "이름이 그대로면 저장하기 전에 명령을 실행한 거예요. 메모장 제목에 *가 있으면 아직 저장 전이에요. Ctrl+S를 누르고 3번을 다시 실행하세요."
+  },
+  {
+    "id": "match-search",
+    "unit": "낱말로 찾기",
+    "title": "이름의 일부만으로 상품을 찾아요",
+    "guide": "번호를 몰라도 “노트북”만으로 찾고 싶어요. match는 검색어를 낱말로 나눠서 비교하는 조건이에요.\n\n할 일\n1. 검색 파일을 여세요.\n    notepad search-match.json\n2. 아래 내용을 넣고 저장하세요.\n    { \"query\": { \"match\": { \"name\": \"노트북\" } } }\n3. 검색을 보내세요.\n    curl.exe -X POST \"$es/products/_search?pretty\" -H \"Content-Type: application/json\" --data-binary \"@search-match.json\"\n4. hits 안의 total과 name을 읽으세요.\n\n이름 전체는 “노트북 거치대”인데 찾았죠? 저장할 때 이름을 노트북과 거치대로 나눠 뒀거든요. 이렇게 나누는 도구를 분석기(analyzer)라고 해요. hits는 찾은 결과 묶음이에요.",
+    "hint": "0건이면 막 등록한 직후일 수 있어요. 1초 뒤 3번을 다시 실행하세요. parsing 오류라면 중괄호가 여는 개수만큼 닫혔는지 세어 보세요."
+  },
+  {
+    "id": "term-search",
+    "unit": "낱말로 찾기",
+    "title": "분석하지 않는 검색과 결과를 비교해요",
+    "guide": "이번에는 이름 전체를 정확히 넣어 볼게요. term은 검색어를 나누지 않고 통째로 비교해요. 이름이 똑같으니 찾을 것 같죠? 먼저 예상해 보세요.\n\n할 일\n1. 새 검색 파일을 여세요.\n    notepad search-term.json\n2. 아래 내용을 넣고 저장하세요.\n    { \"query\": { \"term\": { \"name\": \"노트북 거치대\" } } }\n3. 검색을 보내고 total의 value를 읽으세요.\n    curl.exe -X POST \"$es/products/_search?pretty\" -H \"Content-Type: application/json\" --data-binary \"@search-term.json\"\n4. 서버가 이름을 어떻게 나눴는지 볼 파일을 여세요.\n    notepad analyze-name.json\n5. 아래 내용을 넣고 저장하세요.\n    { \"field\": \"name\", \"text\": \"노트북 거치대\" }\n6. 나눈 낱말을 확인하세요.\n    curl.exe -X POST \"$es/products/_analyze?pretty\" -H \"Content-Type: application/json\" --data-binary \"@analyze-name.json\"\n\ntoken이 두 개죠? 저장된 낱말은 노트북과 거치대예요. “노트북 거치대”라는 한 덩어리는 없어요. 그래서 통째로 비교하면 못 찾아요. 이런 글자 필드에는 보통 match를 써요.",
+    "hint": "1건이 나왔다면 term 대신 match를 썼거나 검색어를 한 낱말로 적은 거예요. 파일을 고치고 저장한 뒤 다시 확인하세요."
+  },
+  {
+    "id": "create-shop",
+    "unit": "한글 초성으로 찾기",
+    "title": "이름과 초성의 저장 방식을 나눠 인덱스를 만들어요",
+    "guide": "쇼핑몰에서 “ㄴㅌㅂ”만 쳐도 상품이 나오죠? 그러려면 초성을 따로 저장해야 해요. 초성은 낱말로 나눌 필요가 없어요. 통째로 앞부분만 비교할 거니까요.\n\ntext는 낱말로 나눠 저장해요. keyword는 통째로 저장해요. 필드마다 종류를 정한 것을 매핑(mapping)이라고 해요.\n\n할 일\n1. 인덱스 설정 파일을 여세요.\n    notepad shop.json\n2. 아래 내용을 넣고 저장하세요.\n    {\n      \"mappings\": {\n        \"properties\": {\n          \"name\": { \"type\": \"text\" },\n          \"initials\": { \"type\": \"keyword\" }\n        }\n      }\n    }\n3. shop 인덱스를 만드세요.\n    curl.exe -X PUT \"$es/shop?pretty\" -H \"Content-Type: application/json\" --data-binary \"@shop.json\"\n4. 실제로 정해진 종류를 확인하세요.\n    curl.exe \"$es/shop/_mapping?pretty\"\n\nproducts는 상품을 넣을 때 서버가 종류를 알아서 정했어요. 이번에는 상품을 넣기 전에 우리가 정했죠.",
+    "hint": "already exists가 나오면 이미 만든 거예요. 종류가 틀렸다면 curl.exe -X DELETE \"$es/shop\"으로 이 인덱스만 지우고 다시 만드세요. 만든 필드의 종류는 바로 바꿀 수 없거든요."
+  },
+  {
+    "id": "add-initials",
+    "unit": "한글 초성으로 찾기",
+    "title": "상품에 초성을 짝지어 저장해요",
+    "guide": "서버가 초성을 알아서 만들지는 않아요. 이번에는 손으로 넣어 볼게요. 공백은 빼고 첫 자음만 이어 적어요. 한글 자판에서 자음만 누르면 돼요.\n\n할 일\n1. 1번 상품 파일을 여세요.\n    notepad shop-1.json\n2. 아래 내용을 넣고 저장하세요.\n    { \"name\": \"노트북 거치대\", \"initials\": \"ㄴㅌㅂㄱㅊㄷ\" }\n3. shop의 1번으로 등록하세요.\n    curl.exe -X PUT \"$es/shop/_doc/1?pretty\" -H \"Content-Type: application/json\" --data-binary \"@shop-1.json\"\n4. 2번 상품 파일을 여세요.\n    notepad shop-2.json\n5. 아래 내용을 넣고 저장하세요.\n    { \"name\": \"마우스\", \"initials\": \"ㅁㅇㅅ\" }\n6. shop의 2번으로 등록하세요.\n    curl.exe -X PUT \"$es/shop/_doc/2?pretty\" -H \"Content-Type: application/json\" --data-binary \"@shop-2.json\"\n7. 저장된 상품을 모두 보세요.\n    curl.exe \"$es/shop/_search?pretty\"\n\n상품이 천 개면 손으로 못 하겠죠? 다음 스프링 수업에서는 코드가 초성을 만들어요.",
+    "hint": "초성이 다르다고 나오면 확인 결과의 값과 파일을 나란히 비교하세요. 초성 사이에 공백이 없어야 해요. 고친 다음에는 PUT 명령도 다시 실행해야 서버에 반영돼요."
+  },
+  {
+    "id": "initials-search",
+    "unit": "한글 초성으로 찾기",
+    "title": "초성의 앞부분으로 상품을 찾아요",
+    "guide": "prefix는 값이 이 글자로 시작하는지 비교하는 조건이에요.\n\n할 일\n1. 검색 파일을 여세요.\n    notepad search-initials.json\n2. 아래 내용을 넣고 저장하세요.\n    { \"query\": { \"prefix\": { \"initials\": \"ㄴㅌㅂ\" } } }\n3. 검색하고 나온 상품을 읽으세요.\n    curl.exe -X POST \"$es/shop/_search?pretty\" -H \"Content-Type: application/json\" --data-binary \"@search-initials.json\"\n4. 파일의 ㄴㅌㅂ을 “ㄱㅊㄷ”으로 바꾸고 저장하세요. 거치대의 초성이에요.\n5. 3번 명령을 다시 실행하고 건수를 비교하세요.\n6. 검색어를 “ㄴㅌㅂ”으로 되돌리고 저장하세요.\n\n조심하세요. ㄱㅊㄷ도 1번 상품 안에 들어 있어요. 그런데 0건이죠? 전체 초성이 ㄴ으로 시작하거든요. prefix는 중간을 찾지 않아요.",
+    "hint": "ㄴㅌㅂ도 0건이면 shop에 보냈는지 주소를 보세요. 파일의 필드 이름은 name이 아니라 initials예요. 확인하기 전에 6번처럼 ㄴㅌㅂ으로 되돌리세요."
+  },
+  {
+    "id": "synonym-index",
+    "unit": "같은 뜻의 다른 말",
+    "title": "랩탑과 노트북을 같은 말로 풀어 주는 인덱스를 만들어요",
+    "guide": "손님이 “랩탑”이라고 치면 어떻게 될까요? 먼저 못 찾는 것부터 봐요. 그다음 동의어(synonym)를 넣은 새 인덱스를 만들어요.\n\n할 일\n1. 검색 파일을 여세요.\n    notepad search-synonym.json\n2. 아래 내용을 넣고 저장하세요.\n    { \"query\": { \"match\": { \"name\": \"랩탑\" } } }\n3. 지금의 shop에서 검색하고 건수를 읽으세요.\n    curl.exe -X POST \"$es/shop/_search?pretty\" -H \"Content-Type: application/json\" --data-binary \"@search-synonym.json\"\n4. 새 인덱스 설정 파일을 여세요.\n    notepad shop-v2.json\n5. 아래 내용을 넣고 저장하세요.\n    {\n      \"settings\": {\n        \"analysis\": {\n          \"filter\": {\n            \"shop_synonyms\": {\n              \"type\": \"synonym_graph\",\n              \"synonyms\": [\"노트북, 랩탑\"]\n            }\n          },\n          \"analyzer\": {\n            \"shop_search\": {\n              \"type\": \"custom\",\n              \"tokenizer\": \"standard\",\n              \"filter\": [\"lowercase\", \"shop_synonyms\"]\n            }\n          }\n        }\n      },\n      \"mappings\": {\n        \"properties\": {\n          \"name\": { \"type\": \"text\", \"analyzer\": \"standard\", \"search_analyzer\": \"shop_search\" },\n          \"initials\": { \"type\": \"keyword\" }\n        }\n      }\n    }\n6. shop-v2 인덱스를 만드세요.\n    curl.exe -X PUT \"$es/shop-v2?pretty\" -H \"Content-Type: application/json\" --data-binary \"@shop-v2.json\"\n7. 분석을 시험할 파일을 여세요.\n    notepad analyze-synonym.json\n8. 아래 내용을 넣고 저장하세요.\n    { \"analyzer\": \"shop_search\", \"text\": \"랩탑\" }\n9. 랩탑이 어떤 낱말로 풀리는지 보세요.\n    curl.exe -X POST \"$es/shop-v2/_analyze?pretty\" -H \"Content-Type: application/json\" --data-binary \"@analyze-synonym.json\"\n\nsynonyms의 쉼표는 두 말을 같게 보라는 뜻이에요. analyzer는 상품을 저장할 때, search_analyzer는 검색어를 풀 때 써요. 그래서 저장된 상품 이름은 그대로예요.",
+    "hint": "인덱스 만들기가 실패하면 응답의 reason을 읽으세요. 이름 shop_search가 두 곳에서 같은지도 보세요. 다시 만들려면 curl.exe -X DELETE \"$es/shop-v2\"로 이 인덱스만 지우세요."
+  },
+  {
+    "id": "copy-products",
+    "unit": "같은 뜻의 다른 말",
+    "title": "기존 상품을 새 인덱스로 복사해요",
+    "guide": "shop-v2는 규칙만 있고 상품이 없어요. 하나씩 다시 넣지 않아도 돼요. _reindex가 문서를 복사해 줘요.\n\n할 일\n1. 새 인덱스가 비었는지 먼저 세어 보세요.\n    curl.exe \"$es/shop-v2/_count?pretty\"\n2. 복사 요청 파일을 여세요.\n    notepad copy.json\n3. 아래 내용을 넣고 저장하세요. source는 원본, dest는 도착지예요.\n    { \"source\": { \"index\": \"shop\" }, \"dest\": { \"index\": \"shop-v2\" } }\n4. 복사하세요.\n    curl.exe -X POST \"$es/_reindex?refresh=true&pretty\" -H \"Content-Type: application/json\" --data-binary \"@copy.json\"\n5. 새 인덱스의 건수를 다시 세어 비교하세요.\n    curl.exe \"$es/shop-v2/_count?pretty\"\n\n검색 규칙을 바꿀 때 자주 쓰는 순서예요. 새 인덱스를 만들고, 복사하고, 결과를 확인해요. 원본이 남아 있어서 잘못돼도 돌아갈 수 있어요.",
+    "hint": "created가 0이면 이미 복사했을 수 있어요. updated 숫자도 보세요. 원본이 비었다면 초성 저장 스텝에서 shop의 상품부터 등록하세요."
+  },
+  {
+    "id": "synonym-search",
+    "unit": "같은 뜻의 다른 말",
+    "title": "랩탑으로 기존 상품과 새 상품을 모두 찾아요",
+    "guide": "검색 파일은 앞에서 만든 걸 그대로 써요. 나중에 들어온 상품도 동의어로 찾아질까요? 새 상품을 하나 넣고 확인해요.\n\n할 일\n1. 동의어가 없는 shop에서 랩탑을 검색하고 건수를 읽으세요.\n    curl.exe -X POST \"$es/shop/_search?pretty\" -H \"Content-Type: application/json\" --data-binary \"@search-synonym.json\"\n2. 동의어가 있는 shop-v2에서 검색하고 건수를 비교하세요.\n    curl.exe -X POST \"$es/shop-v2/_search?pretty\" -H \"Content-Type: application/json\" --data-binary \"@search-synonym.json\"\n3. 새 상품 파일을 여세요.\n    notepad shop-3.json\n4. 아래 내용을 넣고 저장하세요.\n    { \"name\": \"게이밍 노트북\", \"initials\": \"ㄱㅇㅁㄴㅌㅂ\" }\n5. shop-v2의 3번으로 등록하세요.\n    curl.exe -X PUT \"$es/shop-v2/_doc/3?pretty\" -H \"Content-Type: application/json\" --data-binary \"@shop-3.json\"\n6. 2번 명령을 다시 실행하고 늘어난 상품을 찾으세요.\n\n찾은 상품의 이름에는 랩탑이 없어요. 검색어가 노트북으로도 풀려서 찾은 거예요. 새 상품에도 동의어를 따로 적지 않았죠. 규칙은 상품이 아니라 검색 쪽에 있거든요.",
+    "hint": "shop-v2가 0건이면 상품이 복사됐는지 _count로 확인하세요. 3번이 바로 안 보이면 1초 뒤 다시 검색하세요. 새 상품은 shop이 아니라 shop-v2에 넣어야 해요."
+  },
+  {
+    "id": "cleanup",
+    "unit": "정리",
+    "title": "내가 만든 검색 서버를 지워요",
+    "guide": "검색 서버는 메모리를 꽤 써요. 끝났으면 지워요. 이 실습에서 등록한 상품도 함께 사라져요.\n\n할 일\n1. 이 폴더의 서버와 저장 공간을 지우세요.\n    docker compose down -v\n2. 남은 컨테이너가 없는지 확인하세요.\n    docker compose ps -a\n\n내가 만든 JSON 파일은 폴더에 남아 있어요. 다른 프로젝트의 컨테이너도 그대로고요.",
+    "hint": "설정 파일을 못 찾으면 compose.yaml이 있는 폴더로 돌아가세요. 터미널을 새로 열었다면 $env:DOCKER_CONTEXT = \"desktop-linux\"부터 입력하세요."
+  }
+]

@@ -23,7 +23,8 @@ fn every_registered_lesson_opens_through_the_real_isolated_transport() {
         }
     }
     // Includes the published final challenges; the deferred GitHub challenge stays absent.
-    assert_eq!(steps,1501);
+    let live_steps:usize=lesson_registry::LESSONS.iter().filter(|r|molip_quest::live_lab::registered(r.key)).map(|r|serde_json::from_str::<serde_json::Value>(r.lesson).unwrap()["tasks"].as_array().unwrap().len()).sum();
+    assert_eq!(steps,1290+live_steps);
     assert!(lesson_registry::self_test_script("unknown-course").is_none());
     assert!(pilot_source::set_version('!').is_err());
     pilot_source::set_version('a').unwrap();

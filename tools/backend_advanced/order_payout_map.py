@@ -28,24 +28,21 @@ def render():
     tasks = lesson["tasks"]
     titles = {task["id"]: task["title"] for task in tasks}
     numbers = {task["id"]: i for i, task in enumerate(tasks, 1)}
-    keys = {value: name.split("/")[2] for name, value in ids.items()
-            if name.startswith("stp/order-payout/")}
     units = [u for chapter in lesson["chapters"] for u in chapter["units"]]
-    assert len(units) == 52 and len(SOURCES) == 50
+    assert len(SOURCES) == 50
     assert [s["id"] for u in units for s in u["steps"]] == list(numbers)
     rows = [
         "# 원문 50강과 MQ 문제 연결표", "",
         "[원문](https://www.slog.gg/p/14873)의 강 번호를 기준으로 읽어요. "
-        "MQ 문제 1~5는 기록 읽기와 실행 준비예요. "
+        "각 단계에서 Java 파일을 직접 편집하고 검증해요. "
         "예제 링크는 직접 열어 볼 파일이에요. 중간 구조는 BoundaryPracticeTest에서도 비교할 수 있어요.", "",
         "|원문|단원|MQ 문제와 확인할 내용|예제에서 볼 곳|", "|---|---|---|---|",
     ]
-    for n, (unit, source) in enumerate(zip(units[2:], SOURCES), 1):
+    for n, source in enumerate(SOURCES, 1):
         prefix = f"{n:02}"
-        assert unit["title"].startswith(prefix + " · ")
+        unit, = [u for u in units if u["title"].startswith(prefix + " · ")]
         steps = unit["steps"]
-        assert len(steps) >= 2
-        assert all(keys[s["id"]].startswith(prefix) for s in steps)
+        assert steps
         labels = "<br>".join(f'{numbers[s["id"]]}. {titles[s["id"]]}' for s in steps)
         ext = "yml" if source == "application" else "java"
         path, = (APP / "src").rglob(f"{source}.{ext}")

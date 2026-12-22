@@ -1,13 +1,11 @@
 {
   "schema_version": 2,
   "id": "lsn_59cb66f5-b113-452b-b6db-a1d87b1b9fa5",
-  "revision": "spring-kafka-2",
+  "revision": "spring-kafka-3",
   "title": "스프링 카프카 기초",
-  "description": "주문을 보내고 읽는 자바 코드에서 한 줄씩 바꿔요. 수신 기록이 비는 이유를 찾아요.",
+  "description": "스프링 프로젝트에서 전송 코드와 수신 설정을 고치고 실제 주문이 도착하는지 검사해요.",
   "objectives": [
-    "직접 호출과 기록 전달의 결과를 구별해요.",
-    "토픽과 소비자 그룹을 따로 고쳐요.",
-    "실행 환경과 주문별 수신 결과를 점검해요."
+    "스프링 프로젝트에서 전송 코드와 수신 설정을 고치고 실제 주문이 도착하는지 검사해요."
   ],
   "sources": [
     "https://docs.spring.io/spring-kafka/reference/kafka/sending-messages.html",
@@ -17,176 +15,118 @@
   "sections": [],
   "chapters": [
     {
-      "id": "chp_32b74faa-8d9a-42f5-8b10-52be55e340d7",
-      "title": "바로 부를 수 없다면",
+      "id": "chp_4cfb92d6-8b74-4080-af05-9575a742071b",
+      "title": "스프링 카프카 기초",
       "objectives": [
-        "직접 호출과 기록 전달의 결과를 구별해요."
+        "스프링 프로젝트에서 전송 코드와 수신 설정을 고치고 실제 주문이 도착하는지 검사해요."
       ],
       "units": [
         {
-          "id": "unt_dd97d42a-3946-42eb-85dc-abf373205363",
-          "title": "꺼진 배송 앱",
+          "id": "unt_e9f9524c-9677-4e4f-b42e-161190130678",
+          "title": "앱과 서버 준비",
           "objectives": [
-            "주문과 배송이 멈추는 지점을 찾아요."
+            "준비된 스프링 프로젝트를 내 컴퓨터에서 컴파일해요"
           ],
-          "premise": "주문 A 하나를 받아 배송 앱에 넘겨요. 먼저 결과를 기록해 제출해요. 직접 실행하려면 실습 폴더의 README를 열어 보세요.",
+          "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_c91ee108-7c3a-4ee0-b2b4-ceac066573c5",
+              "id": "stp_eebed2d9-8a27-46de-b769-69d0b06b4537",
               "objectives": [
-                "직접 호출의 조건을 찾아요."
+                "준비된 스프링 프로젝트를 내 컴퓨터에서 컴파일해요"
               ]
             },
             {
-              "id": "stp_d87e81e7-19bb-40f7-8d7e-668d740c34dd",
+              "id": "stp_0c653a16-e73d-4058-9145-9b085b7873ba",
               "objectives": [
-                "보관 결과를 읽어요."
+                "앱이 연결할 전용 Kafka 서버를 켜요"
+              ]
+            },
+            {
+              "id": "stp_0d3dba99-7c37-4b4e-b9a2-b7d4e6634a97",
+              "objectives": [
+                "설정 파일에 내 Kafka 주소를 넣어요"
               ]
             }
           ]
         },
         {
-          "id": "unt_57a52347-0eba-45f3-af11-c12f907c3c09",
-          "title": "자바 한 줄 읽기",
+          "id": "unt_a344b706-4653-4b19-b07c-a2f1b83240b9",
+          "title": "주문 보내기",
           "objectives": [
-            "전송할 값과 목적지를 구별해요."
+            "KafkaTemplate으로 주문을 보내요"
           ],
-          "premise": "자바는 앱의 동작을 적는 언어예요. 따옴표 사이에 글자를 넣어요. 괄호 안에는 동작에 필요한 값을 써요.",
+          "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_3534df39-78fd-4b7e-b091-d63575f38030",
+              "id": "stp_fbf97558-7375-48b5-ae70-cba3b45b2a54",
               "objectives": [
-                "보낼 값을 바꿔요."
+                "KafkaTemplate으로 주문을 보내요"
               ]
             },
             {
-              "id": "stp_7986bd62-f0a6-42e4-b7d8-3c49340a66ad",
+              "id": "stp_2c0ed80b-9c75-4a91-80b7-77751c7e4252",
               "objectives": [
-                "토픽과 주문을 구분해요."
-              ]
-            },
-            {
-              "id": "stp_8a435d3d-d400-49e8-aea8-63658363469b",
-              "objectives": [
-                "보내기 요청과 응답을 나눠요."
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "chp_be0a4875-7b0f-40b5-87bf-f96c2b54a68a",
-      "title": "받는 조건을 맞춰요",
-      "objectives": [
-        "토픽과 소비자 그룹을 따로 고쳐요."
-      ],
-      "units": [
-        {
-          "id": "unt_d3d40a42-1922-4e70-8e85-60ea67a8488a",
-          "title": "어디서 읽을까요",
-          "objectives": [
-            "보낸 곳과 구독한 곳을 대조해요."
-          ],
-          "premise": "기록이 오면 실행되는 코드를 리스너라고 해요. @KafkaListener는 그 코드 위에 붙이는 표시예요.",
-          "steps": [
-            {
-              "id": "stp_b332efda-04e7-4d61-b044-9b5d726bb260",
-              "objectives": [
-                "구독할 곳을 읽어요."
-              ]
-            },
-            {
-              "id": "stp_5848ccee-2b47-483a-a429-06a88c2fcd08",
-              "objectives": [
-                "토픽 이름을 고쳐요."
+                "토픽을 한 줄로 바꿔 주문 순서를 이어요"
               ]
             }
           ]
         },
         {
-          "id": "unt_459bdc11-cf12-467f-8b95-3ec532f2be35",
-          "title": "누가 읽을까요",
+          "id": "unt_527183da-a91b-4cff-8e33-14ff93956e0c",
+          "title": "주문 받기",
           "objectives": [
-            "한 팀 안의 분담과 독립 수신을 비교해요."
+            "@KafkaListener로 배송 그룹이 주문을 받게 해요"
           ],
-          "premise": "토픽 안에서 순서대로 읽는 줄을 파티션이라고 해요. 여기서는 한 줄만 써요. 같은 그룹 안에서는 한 줄을 한 명이 맡아요.",
+          "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_fcb9bda6-5f31-446c-a738-c9a68e5f0e5b",
+              "id": "stp_c56ad85a-aced-4d0f-ab47-1569b499604b",
               "objectives": [
-                "같은 팀의 수신 수를 예상해요."
+                "@KafkaListener로 배송 그룹이 주문을 받게 해요"
               ]
             },
             {
-              "id": "stp_c8049703-c78b-4b07-b54a-0da94712f4fc",
+              "id": "stp_b4f1d8ca-8de1-4a73-9bb0-de16a7eca5c6",
               "objectives": [
-                "통계도 주문을 받게 해요."
-              ]
-            },
-            {
-              "id": "stp_17b61f56-b773-4c54-a083-f4a206df3d14",
-              "objectives": [
-                "새 그룹의 시작 위치를 찾아요."
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "chp_bdc0f32a-dda9-4b03-9c39-40bd8c5b9c6e",
-      "title": "실습 기록으로 원인을 찾아요",
-      "objectives": [
-        "실행 환경과 주문별 수신 결과를 점검해요."
-      ],
-      "units": [
-        {
-          "id": "unt_ac0637c9-579e-4665-a6a0-777baadf3d17",
-          "title": "준비 상태 읽기",
-          "objectives": [
-            "도구와 서버가 준비됐는지 확인해요."
-          ],
-          "premise": "직접 실습은 examples/backend-advanced 폴더에서 해요. 터미널은 명령을 입력하는 창이에요. Windows에서는 폴더에서 우클릭하고 터미널에서 열기를 골라요. 여기서는 예시 기록을 읽고 답해요.",
-          "steps": [
-            {
-              "id": "stp_be217f2e-beb9-49d4-ae69-fbd8f3fdba64",
-              "objectives": [
-                "자바 실행 환경을 확인해요."
-              ]
-            },
-            {
-              "id": "stp_e1a03a37-fc9f-4800-b715-b744cb933393",
-              "objectives": [
-                "서버 실행 상태를 읽어요."
+                "구독보다 먼저 온 주문도 읽게 해요"
               ]
             }
           ]
         },
         {
-          "id": "unt_b047223b-373f-4e1e-a9bb-ec2cd5077aff",
-          "title": "주문 두 건 추적하기",
+          "id": "unt_f7feb5a2-1a55-48fd-8e35-55a00919b815",
+          "title": "두 팀이 각각 받기",
           "objectives": [
-            "송신 기록과 두 팀의 결과를 대조해요."
+            "통계 그룹도 같은 주문을 따로 받게 해요"
           ],
-          "premise": "실습에서 order 설정을 쓰면 전용 토픽 이름을 만들어요. OrderDemo에서 A 다음 B를 보내요. 아래는 정상 실행을 가정한 연습 기록이에요.",
+          "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_41677098-1a76-4049-8fb1-de15fa6f0530",
+              "id": "stp_f93a4d6e-a105-4c9f-bd9a-638f98ca101d",
               "objectives": [
-                "읽은 주문 수를 세어요."
+                "통계 그룹도 같은 주문을 따로 받게 해요"
               ]
             },
             {
-              "id": "stp_1f9387df-0cf5-4eff-b57f-fab8984fa63c",
+              "id": "stp_228e5993-1a7e-4d91-8b1b-3b2f5f45dcf4",
               "objectives": [
-                "한 줄을 바꾼 결과를 예측해요."
+                "주문 C를 더하고 전체 흐름을 확인해요"
               ]
-            },
+            }
+          ]
+        },
+        {
+          "id": "unt_ad79baeb-771c-4803-a15b-f245aba4be56",
+          "title": "정리",
+          "objectives": [
+            "실습용 Kafka 서버를 지워요"
+          ],
+          "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
+          "steps": [
             {
-              "id": "stp_6638e753-7403-4f6d-994e-e52227ef3ff5",
+              "id": "stp_cfb99d3d-8f5c-4aa9-b6c3-4275c77ec21b",
               "objectives": [
-                "새 주문이 안 보이는 원인을 찾아요."
+                "실습용 Kafka 서버를 지워요"
               ]
             }
           ]
@@ -196,549 +136,154 @@
   ],
   "tasks": [
     {
-      "id": "stp_c91ee108-7c3a-4ee0-b2b4-ceac066573c5",
-      "title": "직접 호출의 조건을 찾아요",
-      "goal": "호출은 다른 프로그램에 일을 부탁하는 거예요. 배송 앱이 꺼졌어요. 주문 앱이 지금 배송 앱을 불러요.",
-      "question": "배송 응답 여부를 자바로 기록해요. 응답이 오면 boolean replied = true;예요. 없으면 false로 고쳐 한 줄을 써요.",
-      "language": "java",
+      "id": "stp_eebed2d9-8a27-46de-b769-69d0b06b4537",
+      "title": "준비된 스프링 프로젝트를 내 컴퓨터에서 컴파일해요",
+      "goal": "주문을 보내고 받는 스프링 앱을 완성할 거예요. 폴더에 준비 코드가 있어요. 보내는 줄과 받는 줄은 비어 있고요. 먼저 지금 상태가 컴파일되는지 봐요.\n\nJDK 21 이상과 Maven이 필요해요. Maven은 자바 프로젝트를 빌드하는 도구예요. 명령은 Windows PowerShell 기준이에요.\n\n할 일\n1. 이 실습 폴더에서 터미널을 열고 pom.xml이 있는지 보세요.\n    dir\n2. Maven이 쓰는 Java 버전을 읽으세요. 21 이상이면 돼요.\n    mvn -v\n3. 코드를 컴파일하세요. 처음에는 라이브러리를 내려받느라 오래 걸려요.\n    mvn compile\n4. 마지막 부분에서 BUILD SUCCESS를 찾으세요.\n\n컴파일은 자바 코드를 실행할 수 있는 class 파일로 바꾸는 일이에요. 결과는 target 폴더에 생겨요. 아직 앱을 켠 건 아니에요.\n\n확인을 누르면 MQ가 내 Java 코드를 이 컴퓨터에서 실제로 실행해요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "build-first",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "boolean replied = false;",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "boolean replied = false;",
-          "boolean replied=false;"
-        ]
-      },
-      "retry_hint": "지금 답을 보내야 하는 앱의 전원을 확인해요.",
-      "narration": [
-        {
-          "action": "say",
-          "text": "주문을 보내고 읽는 자바 코드에서 한 줄씩 바꿔요. 수신 기록이 비는 이유를 찾아요."
-        },
-        {
-          "action": "say",
-          "text": "예시의 기호와 띄어쓰기를 따라 한 줄로 작성해요. 틀리면 안내를 보고 다시 제출해요."
-        },
-        {
-          "action": "say",
-          "target": "text:직접 호출의 조건을 찾아요#1",
-          "text": "직접 호출의 조건을 찾아요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "지금 답을 보내야 하는 앱의 전원을 확인해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "꺼진 앱은 요청을 처리할 수 없어요. 그동안 주문을 맡길 곳이 필요해요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "mvn을 못 찾으면 Maven을 설치하고 터미널을 새로 여세요. Java 버전이 낮으면 JAVA_HOME을 JDK 21 폴더로 바꾸세요. 내려받기 오류라면 인터넷을 확인하고 3번을 다시 실행하세요.",
+      "narration": []
     },
     {
-      "id": "stp_d87e81e7-19bb-40f7-8d7e-668d740c34dd",
-      "title": "보관 결과를 읽어요",
-      "goal": "Kafka는 주문을 받아 보관해요. 배송 앱이 꺼진 동안 Kafka에서 저장 성공 응답을 받았어요.",
-      "question": "보관과 배송 응답을 로그에 남겨요. stored=참거짓,replied=참거짓에 true나 false를 넣어요.",
-      "language": "java",
+      "id": "stp_0c653a16-e73d-4058-9145-9b085b7873ba",
+      "title": "앱이 연결할 전용 Kafka 서버를 켜요",
+      "goal": "앱은 주문을 직접 보관하지 않아요. Kafka 서버에 맡기죠. 이 폴더의 compose.yaml로 전용 서버를 켜요.\n\n할 일\n1. Docker Desktop을 켜세요.\n2. 이 터미널이 내 컴퓨터의 Docker Desktop을 쓰게 하세요. 새 터미널에서는 다시 입력해요.\n    $env:DOCKER_CONTEXT = \"desktop-linux\"\n3. 서버를 켜고 준비를 기다리세요.\n    docker compose up -d --wait\n4. healthy와 포트 번호를 확인하세요.\n    docker compose ps\n\n127.0.0.1 뒤의 숫자가 이 컴퓨터에서 접속할 포트예요. 화살표 뒤의 19092는 컨테이너 안쪽 번호고요. 앱에는 앞의 숫자를 써야 해요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "start-server",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "stored=true,replied=false",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "stored=true,replied=false",
-          "stored=true, replied=false"
-        ]
-      },
-      "retry_hint": "Kafka가 보낸 성공 응답과 배송 앱의 답은 달라요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:보관 결과를 읽어요#1",
-          "text": "보관 결과를 읽어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "Kafka가 보낸 성공 응답과 배송 앱의 답은 달라요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "나중에 배송 앱이 기록을 읽어야 배송을 시작할 수 있어요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "Docker 연결 오류가 나면 Docker Desktop이 다 켜졌는지 보세요. 포트가 겹치면 .env의 LAB_PORT를 바꾸고 3번을 다시 실행하세요. 꺼진 서버의 원인은 docker compose logs --tail 30에 있어요.",
+      "narration": []
     },
     {
-      "id": "stp_3534df39-78fd-4b7e-b091-d63575f38030",
-      "title": "보낼 값을 바꿔요",
-      "goal": "이름을 붙여 호출하는 동작을 메서드라고 해요. `producer.send(\"A\")`는 A를 보내요. A를 B로 바꿔요.",
-      "question": "B를 보내는 호출 한 줄을 써요. 끝에 세미콜론을 붙여요.",
-      "language": "java",
+      "id": "stp_0d3dba99-7c37-4b4e-b9a2-b7d4e6634a97",
+      "title": "설정 파일에 내 Kafka 주소를 넣어요",
+      "goal": "준비 코드의 주소는 일부러 틀리게 적어 뒀어요. 스프링은 application.yml에서 설정을 읽어요. 여기에 내 포트를 넣으면 돼요.\n\n할 일\n1. 내 포트 번호를 확인하세요.\n    type .env\n2. 설정 파일을 여세요.\n    notepad src\\main\\resources\\application.yml\n3. 아래 줄을 찾으세요.\n    bootstrap-servers: 127.0.0.1:1\n4. 맨 뒤의 1을 LAB_PORT의 숫자로 바꾸고 저장하세요. 앞의 공백은 그대로 두세요.\n5. 앱을 실행하세요. 받을 주문이 없어서 15초쯤 기다렸다 끝나요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n6. “이번 실습 토픽” 줄과 [아직] 줄을 찾으세요.\n\nbootstrap-servers는 앱이 처음 연결할 Kafka 주소예요. 연결되면 앱이 토픽을 만들고, 끝날 때 지워요. 주문을 보내는 코드는 아직 없어서 결과가 비어 있어요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "connect-config",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "producer.send(\"B\");",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "producer.send(\"B\");"
-        ]
-      },
-      "retry_hint": "글자 B는 따옴표로 감싸요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:보낼 값을 바꿔요#1",
-          "text": "보낼 값을 바꿔요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "글자 B는 따옴표로 감싸요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "send는 보내는 동작이에요. 따옴표 안의 B가 내용이에요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "연결 경고가 되풀이되면 포트를 틀리게 적은 거예요. Ctrl+C로 끝내고 .env와 비교하세요. 설정을 못 읽으면 들여쓰기가 바뀌었는지 보세요. yml은 공백으로 안쪽을 구별하거든요.",
+      "narration": []
     },
     {
-      "id": "stp_7986bd62-f0a6-42e4-b7d8-3c49340a66ad",
-      "title": "토픽과 주문을 구분해요",
-      "goal": "Spring은 필요한 도구를 앱에 연결해 줘요. KafkaTemplate은 Kafka에 보내는 도구예요. `template.send(\"orders\", \"A\")`에서 앞은 토픽이에요. 토픽은 주제별 기록을 담는 곳이에요.",
-      "question": "같은 주문 토픽에 C를 보내는 한 줄을 작성해요.",
-      "language": "java",
+      "id": "stp_fbf97558-7375-48b5-ae70-cba3b45b2a54",
+      "title": "KafkaTemplate으로 주문을 보내요",
+      "goal": "KafkaTemplate은 스프링이 준비해 주는 발송 도구예요. 어디에 무엇을 보낼지만 알려 주면 돼요.\n\n할 일\n1. 주문을 보내는 파일을 여세요.\n    notepad src\\main\\java\\com\\example\\practice\\order\\OrderProducer.java\n2. send 메서드 안에서 [아직]이 있는 log.info 한 줄을 지우세요.\n3. 그 자리에 아래 두 줄을 넣고 저장하세요.\n    RecordMetadata meta = kafkaTemplate.send(names.getOrderTopic(), order).get().getRecordMetadata();\n    log.info(\"[보냄] 주문={} 토픽={} 오프셋={}\", order, meta.topic(), meta.offset());\n4. 앱을 실행하세요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n5. [보냄] 줄에서 주문과 오프셋을 읽으세요.\n\nsend의 첫 값은 보낼 토픽, 둘째 값은 주문이에요. 조심하세요. send만 쓰면 보관이 끝나기 전에 다음 줄로 넘어가요. get()은 Kafka가 보관했다고 답할 때까지 기다려요.\n\n보관에 성공했을 뿐이에요. 아직 받는 코드는 없으니 [결과]는 비어 있어요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "send-order",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "template.send(\"orders\", \"C\");",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "template.send(\"orders\", \"C\");",
-          "template.send(\"orders\",\"C\");"
-        ]
-      },
-      "retry_hint": "첫 칸은 목적지, 둘째 칸은 값이에요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:토픽과 주문을 구분해요#1",
-          "text": "토픽과 주문을 구분해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "첫 칸은 목적지, 둘째 칸은 값이에요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "뒤의 내용만 바뀌었어요. 목적지는 orders로 유지돼요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "컴파일 오류는 파일 이름 옆의 줄 번호부터 보세요. 괄호와 세미콜론을 빠뜨리기 쉬워요. 연결 오류라면 docker compose ps에서 healthy인지 확인하세요.",
+      "narration": []
     },
     {
-      "id": "stp_8a435d3d-d400-49e8-aea8-63658363469b",
-      "title": "보내기 요청과 응답을 나눠요",
-      "goal": "send는 나중에 결과를 받을 수 있는 값을 돌려줘요. 예제는 `send(...).get()`으로 응답을 기다려요. 점 세 개는 앞에서 본 입력을 줄인 거예요.",
-      "question": "방금 작성한 C 전송 코드에 응답을 기다리는 호출을 붙여요. 여기서는 예외를 밖으로 전달해요.",
-      "language": "java",
+      "id": "stp_2c0ed80b-9c75-4a91-80b7-77751c7e4252",
+      "title": "토픽을 한 줄로 바꿔 주문 순서를 이어요",
+      "goal": "A와 B의 오프셋이 0, 1로 이어졌나요? 이어질 때도 있고 둘 다 0일 때도 있어요. 준비 코드의 토픽이 세 줄이라 그래요. 오프셋은 파티션마다 따로 세거든요.\n\n할 일\n1. 토픽 설정을 여세요.\n    notepad src\\main\\java\\com\\example\\practice\\order\\OrderTopicConfig.java\n2. 아래 줄을 찾으세요.\n    .partitions(3)\n3. 이렇게 바꾸고 저장하세요.\n    .partitions(1)\n4. 앱을 다시 실행하세요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n5. [보냄] 두 줄의 오프셋을 비교하세요.\n\nNewTopic을 @Bean으로 등록하면 스프링이 시작할 때 토픽을 만들어요. 한 줄이면 순서를 이해하기 쉬워요. 대신 한 그룹에서 동시에 읽는 사람도 한 명뿐이에요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "one-partition",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "template.send(\"orders\", \"C\").get();",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "template.send(\"orders\", \"C\").get();",
-          "template.send(\"orders\",\"C\").get();"
-        ]
-      },
-      "retry_hint": "send가 돌려준 값 뒤에 점을 찍고 get을 호출해요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:보내기 요청과 응답을 나눠요#1",
-          "text": "보내기 요청과 응답을 나눠요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "send가 돌려준 값 뒤에 점을 찍고 get을 호출해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "예제에서는 get이 성공해야 전송 결과를 읽어요. 실패하면 오류가 나요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "바꿨는데도 그대로면 저장했는지 보세요. 숫자만 바꾸고 앞의 점과 괄호는 남겨야 해요. 앱이 매번 새 토픽을 만드니 따로 지울 필요는 없어요.",
+      "narration": []
     },
     {
-      "id": "stp_b332efda-04e7-4d61-b044-9b5d726bb260",
-      "title": "구독할 곳을 읽어요",
-      "goal": "`@KafkaListener(topics = \"orders\")`에서 topics는 읽을 곳이에요. A는 orders에, B는 returns에 보냈어요.",
-      "question": "수신 로그를 topic=토픽,value=주문으로 써요.",
-      "language": "java",
+      "id": "stp_c56ad85a-aced-4d0f-ab47-1569b499604b",
+      "title": "@KafkaListener로 배송 그룹이 주문을 받게 해요",
+      "goal": "이제 받는 쪽이에요. onDelivery 메서드는 이미 있지만 아무도 부르지 않아요. 메서드 위에 @KafkaListener를 붙이면 스프링이 주문이 올 때마다 불러 줘요.\n\n할 일\n1. 받는 파일을 여세요.\n    notepad src\\main\\java\\com\\example\\practice\\order\\OrderListeners.java\n2. public void onDelivery 바로 윗줄에 아래 한 줄을 넣고 저장하세요.\n    @KafkaListener(topics = \"#{@practiceNames.orderTopic}\", groupId = \"#{@practiceNames.deliveryGroup}\")\n3. 앱을 실행하세요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n4. [배송 그룹] 줄이 있는지 보세요.\n\ntopics는 읽을 곳, groupId는 읽는 팀이에요. #{...}는 실행마다 새로 만든 이름을 넣어 줘요.\n\n조심하세요. 코드가 맞아도 [결과]가 비거나 일부만 나올 수 있어요. 앱이 구독 자리를 잡기 전에 주문을 보냈거든요. 다음 스텝에서 이걸 고쳐요. 여기서는 확인을 눌러 받는 코드가 맞는지 보세요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "receive-order",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "topic=orders,value=A",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "topic=orders,value=A",
-          "topic=orders, value=A"
-        ]
-      },
-      "retry_hint": "리스너가 구독한 토픽과 같은 기록만 남겨요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:구독할 곳을 읽어요#1",
-          "text": "구독할 곳을 읽어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "리스너가 구독한 토픽과 같은 기록만 남겨요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "orders에 들어간 A만 이 구독에 해당해요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "이름을 못 찾는 오류가 나면 #, @, 큰따옴표를 안내한 줄과 비교하세요. 메서드 안이 아니라 메서드 바로 위에 붙여야 해요. onStats에는 아직 붙이지 마세요.",
+      "narration": []
     },
     {
-      "id": "stp_5848ccee-2b47-483a-a429-06a88c2fcd08",
-      "title": "토픽 이름을 고쳐요",
-      "goal": "발행 기록에는 orders라고 나와요. 리스너 설정은 `topics = \"order\"`예요. 수신 기록은 비어 있어요.",
-      "question": "구독 이름을 바로잡은 @KafkaListener 한 줄을 써요.",
-      "language": "java",
+      "id": "stp_b4f1d8ca-8de1-4a73-9bb0-de16a7eca5c6",
+      "title": "구독보다 먼저 온 주문도 읽게 해요",
+      "goal": "앞에서 주문을 놓칠 수 있었죠. 처음 온 그룹은 저장한 위치가 없어요. 이때 어디부터 읽을지 정하는 설정이 auto-offset-reset이에요. 따로 정하지 않으면 지금부터 오는 것만 읽어요.\n\n할 일\n1. 설정 파일을 여세요.\n    notepad src\\main\\resources\\application.yml\n2. bootstrap-servers 바로 아랫줄에 두 줄을 넣고 저장하세요. consumer 앞의 공백은 네 칸이에요.\n        consumer:\n          auto-offset-reset: earliest\n3. consumer가 bootstrap-servers와 같은 칸에서 시작하는지 보세요.\n4. 앱을 실행하세요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n5. [배송 그룹]의 오프셋과 [결과] 줄을 읽으세요.\n\nearliest는 남아 있는 가장 앞부터라는 뜻이에요. 이미 저장한 위치가 있는 그룹은 이 설정과 상관없이 이어 읽어요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "read-from-start",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "@KafkaListener(topics = \"orders\")",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "@KafkaListener(topics = \"orders\")",
-          "@KafkaListener(topics=\"orders\")"
-        ]
-      },
-      "retry_hint": "발행 기록 끝의 s까지 맞춰요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:토픽 이름을 고쳐요#1",
-          "text": "토픽 이름을 고쳐요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "발행 기록 끝의 s까지 맞춰요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "orders와 order는 다른 곳이에요. 고친 뒤 리스너를 켜고 새 주문을 보내 확인해요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "여전히 놓치면 들여쓰기를 보세요. consumer 앞은 네 칸, auto-offset-reset 앞은 여섯 칸이에요. 탭 대신 스페이스를 쓰세요. 철자는 earliest예요.",
+      "narration": []
     },
     {
-      "id": "stp_fcb9bda6-5f31-446c-a738-c9a68e5f0e5b",
-      "title": "같은 팀의 수신 수를 예상해요",
-      "goal": "groupId는 팀 이름이에요. 두 리스너의 groupId가 모두 shipping이에요. 배정이 끝난 뒤 새 주문 하나를 보내요.",
-      "question": "A를 첫 리스너가 받았어요. 두 리스너의 수신 건수를 first=숫자,second=숫자로 기록해요.",
-      "language": "java",
+      "id": "stp_f93a4d6e-a105-4c9f-bd9a-638f98ca101d",
+      "title": "통계 그룹도 같은 주문을 따로 받게 해요",
+      "goal": "통계 팀도 모든 주문이 필요해요. 여기서 배송 그룹 이름을 그대로 쓰기 쉬운데요. 어떤 일이 생기는지 일부러 해 볼게요.\n\n할 일\n1. 받는 파일을 여세요.\n    notepad src\\main\\java\\com\\example\\practice\\order\\OrderListeners.java\n2. public void onStats 바로 윗줄에 onDelivery의 @KafkaListener 줄을 그대로 복사해 넣고 저장하세요.\n3. 앱을 실행하고 [결과] 두 줄을 비교하세요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n4. onStats 위의 줄만 아래처럼 고치고 저장하세요.\n    @KafkaListener(topics = \"#{@practiceNames.orderTopic}\", groupId = \"#{@practiceNames.statsGroup}\")\n5. 3번 명령을 다시 실행하고 [결과]를 비교하세요.\n\n같은 그룹이면 한 팀으로 보고 일을 나눠 줘요. 줄이 하나라 둘 중 한 명만 받아요. 그룹이 다르면 다른 팀이에요. 그래서 각자 전부 받아요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "two-groups",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "first=1,second=0",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "first=1,second=0",
-          "first=1, second=0"
-        ]
-      },
-      "retry_hint": "한 팀에 배정된 한 줄은 한 명이 맡아요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:같은 팀의 수신 수를 예상해요#1",
-          "text": "같은 팀의 수신 수를 예상해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "한 팀에 배정된 한 줄은 한 명이 맡아요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "같은 이름이면 한 팀이에요. 두 곳이 나눠 맡을 줄이 하나뿐이에요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "한쪽만 비어 있으면 두 groupId를 나란히 보세요. deliveryGroup과 statsGroup이 하나씩 있어야 해요. 4번은 줄을 더하는 게 아니라 고치는 거예요. 두 줄이 겹쳤다면 하나를 지우세요.",
+      "narration": []
     },
     {
-      "id": "stp_c8049703-c78b-4b07-b54a-0da94712f4fc",
-      "title": "통계도 주문을 받게 해요",
-      "goal": "배송과 통계가 각각 같은 주문을 받아야 해요. 두 리스너가 이미 같은 토픽을 봐요.",
-      "question": "통계 리스너를 작성해요. topics 뒤에 쉼표와 groupId를 추가해요. 주문 토픽은 orders, 통계 팀은 stats예요.",
-      "language": "java",
+      "id": "stp_228e5993-1a7e-4d91-8b1b-3b2f5f45dcf4",
+      "title": "주문 C를 더하고 전체 흐름을 확인해요",
+      "goal": "이제 앱 전체를 내 손으로 바꿔 봐요. OrderDemo는 주문을 보내고 두 그룹이 받을 때까지 기다리는 코드예요.\n\n할 일\n1. 실행 코드를 여세요.\n    notepad src\\main\\java\\com\\example\\practice\\order\\OrderDemo.java\n2. producer.send(\"B\"); 바로 아래에 한 줄을 넣으세요.\n    producer.send(\"C\");\n3. 몇 줄 아래의 for 문에서 “< 2” 두 곳을 “< 3”으로 바꾸고 저장하세요. 바꾼 줄은 이렇게 돼요.\n    for (int i = 0; i < 30 && (listeners.delivered.size() < 3 || listeners.counted.size() < 3); i++) {\n4. 앱을 실행하세요.\n    mvn spring-boot:run \"-Dspring-boot.run.profiles=order\"\n5. C의 오프셋과 [결과] 두 줄을 읽으세요.\n\n조심하세요. 숫자를 2로 두면 두 건만 받고 끝낼 수 있어요. 보낸 다음 바로 받는다는 보장은 없거든요. 받는 쪽은 자기 속도로 읽어요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "third-order",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "@KafkaListener(topics = \"orders\", groupId = \"stats\")",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "@KafkaListener(topics = \"orders\", groupId = \"stats\")",
-          "@KafkaListener(topics=\"orders\",groupId=\"stats\")"
-        ]
-      },
-      "retry_hint": "배송 팀 이름을 그대로 쓰면 두 곳에서 각각 받을 수 없어요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:통계도 주문을 받게 해요#1",
-          "text": "통계도 주문을 받게 해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "배송 팀 이름을 그대로 쓰면 두 곳에서 각각 받을 수 없어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "통계에 다른 그룹 이름을 주면 두 팀이 따로 읽어요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "C가 빠지면 for 문의 숫자 두 곳을 모두 바꿨는지 보세요. 맨 앞의 i < 30은 그대로 둬요. 주문은 A, B, C 순서로 한 번씩만 보내야 해요.",
+      "narration": []
     },
     {
-      "id": "stp_17b61f56-b773-4c54-a083-f4a206df3d14",
-      "title": "새 그룹의 시작 위치를 찾아요",
-      "goal": "기록 위치 번호를 오프셋이라고 해요. A는 0, B는 1이에요. 저장한 위치가 없으면 earliest는 남은 첫 기록부터 읽어요.",
-      "question": "처음부터 읽도록 spring.kafka.consumer.auto-offset-reset=latest를 고쳐 써요.",
-      "language": "java",
+      "id": "stp_cfb99d3d-8f5c-4aa9-b6c3-4275c77ec21b",
+      "title": "실습용 Kafka 서버를 지워요",
+      "goal": "앱은 끝날 때마다 자기 토픽을 지웠어요. 이제 서버도 정리해요.\n\n할 일\n1. 앱이 아직 돌고 있으면 Ctrl+C로 끝내세요.\n2. 이 폴더의 서버와 저장 공간을 지우세요.\n    docker compose down -v\n3. 남은 컨테이너가 없는지 확인하세요.\n    docker compose ps -a\n\n완성한 자바 코드는 폴더에 남아 있어요. 이 compose.yaml로 만든 서버만 사라져요.",
+      "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+      "language": "python",
+      "live_lab": "cleanup",
+      "checker": "raise RuntimeError(\"실제 환경을 검사하려면 MQ 앱을 업데이트하세요.\")",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "spring.kafka.consumer.auto-offset-reset=earliest",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "spring.kafka.consumer.auto-offset-reset=earliest"
-        ]
-      },
-      "retry_hint": "latest는 여기서 기존 A와 B를 지나쳐요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:새 그룹의 시작 위치를 찾아요#1",
-          "text": "새 그룹의 시작 위치를 찾아요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "latest는 여기서 기존 A와 B를 지나쳐요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "0번이 아직 남아서 A부터 받아요. 저장한 위치가 있으면 그 값이 우선이에요."
-        }
-      ]
-    },
-    {
-      "id": "stp_be217f2e-beb9-49d4-ae69-fbd8f3fdba64",
-      "title": "자바 실행 환경을 확인해요",
-      "goal": "JDK는 자바 개발 도구예요. Maven은 예제를 빌드하는 도구예요. 이 예제는 자바 21을 써요. Maven 정보에 Java version 17이 나왔어요.",
-      "question": "JDK를 바꾼 뒤 Maven의 자바 버전을 다시 확인해요. 명령 mvn에 버전 옵션 -v를 붙여요.",
-      "language": "java",
-      "code_flow": false,
-      "required": true,
-      "starter_code": "",
-      "solution": "mvn -v",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "mvn -v",
-          "mvn --version"
-        ]
-      },
-      "retry_hint": "java 단독 실행으로는 Maven의 실행 환경을 확정할 수 없어요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:자바 실행 환경을 확인해요#1",
-          "text": "자바 실행 환경을 확인해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "java 단독 실행으로는 Maven의 실행 환경을 확정할 수 없어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "Maven이 사용하는 자바를 21로 맞춘 뒤 버전을 다시 확인해요."
-        }
-      ]
-    },
-    {
-      "id": "stp_e1a03a37-fc9f-4800-b715-b744cb933393",
-      "title": "서버 실행 상태를 읽어요",
-      "goal": "Docker는 프로그램을 컨테이너라는 별도 환경에서 실행해요. 실습 폴더에서 Kafka만 켰어요. 상태표에 kafka Exited가 보여요.",
-      "question": "docker compose 뒤에 logs와 --tail 30을 붙이고 서비스 이름 kafka를 마지막에 써요.",
-      "language": "java",
-      "code_flow": false,
-      "required": true,
-      "starter_code": "",
-      "solution": "docker compose logs --tail 30 kafka",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "docker compose logs --tail 30 kafka"
-        ]
-      },
-      "retry_hint": "상태표만 봐서는 종료 직전의 오류가 보이지 않아요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:서버 실행 상태를 읽어요#1",
-          "text": "서버 실행 상태를 읽어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "상태표만 봐서는 종료 직전의 오류가 보이지 않아요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "서버가 켜져야 전송을 확인할 수 있어요. 실습 안내의 로그 확인 단계로 돌아가요."
-        }
-      ]
-    },
-    {
-      "id": "stp_41677098-1a76-4049-8fb1-de15fa6f0530",
-      "title": "읽은 주문 수를 세어요",
-      "goal": "보냄 A, B가 보여요. 배송 그룹에 A, B가 있어요. 통계 그룹에도 A, B가 있어요.",
-      "question": "팀별 수신과 합계를 shipping=숫자,stats=숫자,total=숫자로 남겨요.",
-      "language": "java",
-      "code_flow": false,
-      "required": true,
-      "starter_code": "",
-      "solution": "shipping=2,stats=2,total=4",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "shipping=2,stats=2,total=4",
-          "shipping=2, stats=2, total=4"
-        ]
-      },
-      "retry_hint": "두 팀의 수신 횟수를 합해요. 주문 종류 수와 달라요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:읽은 주문 수를 세어요#1",
-          "text": "읽은 주문 수를 세어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "두 팀의 수신 횟수를 합해요. 주문 종류 수와 달라요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "두 팀이 각각 두 건씩 읽었어요. 같은 주문을 네 번 보낸 것은 아니에요."
-        }
-      ]
-    },
-    {
-      "id": "stp_1f9387df-0cf5-4eff-b57f-fab8984fa63c",
-      "title": "한 줄을 바꾼 결과를 예측해요",
-      "goal": "두 번째 호출 `producer.send(\"B\")`의 B를 C로 바꿔 새로 실행해요. 새 토픽의 한 줄에 A 다음 C가 기록돼요.",
-      "question": "배송 팀의 기대 목록을 자바로 작성해요. List.of(\"X\", \"Y\")에 실제 순서를 반영해요.",
-      "language": "java",
-      "code_flow": false,
-      "required": true,
-      "starter_code": "",
-      "solution": "List.of(\"A\", \"C\")",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "List.of(\"A\", \"C\")",
-          "List.of(\"A\",\"C\")"
-        ]
-      },
-      "retry_hint": "두 번째로 보내는 값이 바뀌었어요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:한 줄을 바꾼 결과를 예측해요#1",
-          "text": "한 줄을 바꾼 결과를 예측해요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "두 번째로 보내는 값이 바뀌었어요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "같은 줄에서 보낸 순서대로 A와 C를 읽어요."
-        }
-      ]
-    },
-    {
-      "id": "stp_6638e753-7403-4f6d-994e-e52227ef3ff5",
-      "title": "새 주문이 안 보이는 원인을 찾아요",
-      "goal": "보낸 곳은 paid예요. 배송은 paid를 읽고 통계는 pay를 읽어요. 두 그룹 이름은 이미 달라요. 배송만 새 주문을 받았어요.",
-      "question": "통계 팀 stats가 배송과 같은 주문을 받도록 topics, groupId 순으로 리스너 표시 한 줄을 다시 작성해요.",
-      "language": "java",
-      "code_flow": false,
-      "required": true,
-      "starter_code": "",
-      "solution": "@KafkaListener(topics = \"paid\", groupId = \"stats\")",
-      "interaction": {
-        "kind": "fill",
-        "accepted": [
-          "@KafkaListener(topics = \"paid\", groupId = \"stats\")",
-          "@KafkaListener(topics=\"paid\",groupId=\"stats\")"
-        ]
-      },
-      "retry_hint": "두 팀 이름은 유지하고 발행 토픽과 철자를 맞춰요.",
-      "narration": [
-        {
-          "action": "say",
-          "target": "text:새 주문이 안 보이는 원인을 찾아요#1",
-          "text": "새 주문이 안 보이는 원인을 찾아요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "두 팀 이름은 유지하고 발행 토픽과 철자를 맞춰요."
-        },
-        {
-          "action": "say",
-          "target": "problem",
-          "text": "그룹은 이미 나뉘어 있어요. 통계도 paid를 구독한 뒤 새 주문으로 확인해요."
-        }
-      ]
+      "solution": "",
+      "retry_hint": "볼륨이 남았다고 나오면 -v를 빠뜨린 거예요. 확인 결과에 나온 docker volume rm 명령을 실행하세요. 새 터미널이라면 $env:DOCKER_CONTEXT = \"desktop-linux\"부터 입력하세요.",
+      "narration": []
     }
   ]
 }

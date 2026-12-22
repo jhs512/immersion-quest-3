@@ -1,7 +1,7 @@
 //! The standard courses ship with the app. GitHub still owns account and
 //! progress events. Packaged content bootstraps offline; validated remote updates
 //! remain authoritative after installation, including across app upgrades.
-use crate::{content_updates::{Snapshot,SnapshotStore},repository_course::LessonRef};
+use crate::{content_updates::{Snapshot,SnapshotStore},repository_course::{LessonRef,CourseManifest}};
 use sha2::{Digest,Sha256};
 
 pub const REPOSITORIES:[&str;4]=[
@@ -40,6 +40,12 @@ pub fn prepare(store:&SnapshotStore,repository:&str)->Result<Option<Snapshot>,St
 /// These snapshots predate the current bundled lessons. New published content is
 /// fetched normally; a README-only commit or JSON reformat must not roll back it.
 pub fn prepare_update(store:&SnapshotStore,repository:&str,raw:&str,fetch:impl FnMut(&LessonRef)->Result<String,String>)->Result<Snapshot,String>{
+    if repository == "jhs512/mq3-course-redesigned-backend-advanced" && quiz_snapshot(&CourseManifest::parse(raw)?) {
+        if let Some(current)=store.active(repository)? {
+            if current.is_remote() && !quiz_snapshot(current.course()) {return Ok(current)}
+        }
+        if let Some(packaged)=prepare(store,repository)? {return Ok(packaged)}
+    }
     let baseline=match repository {
         "jhs512/mq3-course-redesigned-java-backend"=>Some("0159e22b91b86cc3c8f8fc2002ca0da07d3790d26a69ab82bb204d1d46cd6bd5"),
         "jhs512/mq3-course-redesigned-engineer-practical"=>Some("4388b1e84b0502aca3da76c53f5226f653a17cbe00671596e6555f708a6dd9ca"),
@@ -52,4 +58,14 @@ pub fn prepare_update(store:&SnapshotStore,repository:&str,raw:&str,fetch:impl F
         if let Some(packaged)=prepare(store,repository)? {return Ok(packaged)}
     }
     store.prepare(repository,raw,fetch)
+}
+
+// Only the exact pre-lab pins can be superseded locally. Never mask future remote changes.
+pub fn quiz_snapshot(course:&CourseManifest)->bool {
+    if course.repository != "jhs512/mq3-course-redesigned-backend-advanced" {return false}
+    [include_str!("../tools/backend_advanced/build219.json"),include_str!("../tools/backend_advanced/build220.json")]
+        .iter().any(|raw|CourseManifest::parse(raw).is_ok_and(|prior|
+            prior.id==course.id && prior.lessons.len()==course.lessons.len()
+            && prior.lessons.iter().zip(&course.lessons).all(|(a,b)|a.id==b.id && a.revision==b.revision
+                && a.repository==b.repository && a.sha256==b.sha256)))
 }

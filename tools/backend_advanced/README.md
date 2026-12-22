@@ -1,31 +1,19 @@
-# 백엔드 심화 로컬 코스
+# 백엔드 심화 로컬 실습
 
-[승인 기획서](../../docs/curriculum/backend-advanced-review.md)와 [실습 자료](../../examples/backend-advanced/README.md)를 함께 관리한다. MQ는 설치 없이 답을 제출하는 연습을 채점한다. 외부 명령을 실행했는지는 채점하지 않는다.
+기존 코스와 수업 ID를 유지한다. 개정 3의 모든 스텝은 새 ID를 받는다. ids.json에서 퇴역한 문제 키를 없애지 않는다. 이전 수업 완료는 기록에 남고 실습 통과에는 사용되지 않는다.
 
-[여섯 번째 수업 기획](../../docs/curriculum/backend-ddd-review.md)과 [강별 연결표](../../examples/order-payout/lessons.md)도 함께 확인한다. 여섯 번째 수업을 변경하면 build.py 실행 뒤 order_payout_map.py로 연결표를 갱신한다.
+## 수업 구성
 
-## 원본에서 앱까지
+- live/stream에 Kafka와 Elasticsearch 네 수업, live/cluster에 kind 수업, live/commerce에 주문·정산 수업이 있다. JSON에는 단계별 목표와 학습자가 직접 실행할 절차를 적는다. check.py는 백엔드별 준비와 실제 판정을 담당한다.
+- 학습자는 먼저 Python 3.10 이상을 설치한다. 앱에서 신뢰 범위를 읽고 실행을 허용한 다음 실습 폴더를 준비한다. 터미널과 폴더를 열어 작업하고 실제 상태 검사로 확인한다. 준비 자체로는 통과하지 않는다. 작업 경로는 계정과 수업별로 나뉜다. 다시 준비해도 기존 작업은 덮어쓰지 않는다.
+- 작성한 Java는 로컬 사용자 권한으로 실행된다. 악성 코드의 격리 환경을 제공하지 않는다. 프로그램, 편집기, 빌드 도구, 실습 폴더의 파일을 신뢰할 수 있는지 확인한다. 모르는 프로젝트를 가져오거나 개인 키를 넣지 않는다. 검사 대상은 Docker Desktop의 실습 자원과 프로젝트 내부 테스트다. 클러스터는 임시 이름과 별도 접속 파일을 쓴다. 결제는 모의 승인만 사용한다.
+- 종강 전에 정리 스텝까지 진행한다. 중간에 그만두면 해당 실습의 마지막 안내를 먼저 읽고 정리한다. 실습 파일은 편집 내용 보존을 위해 자동으로 지우지 않는다.
 
-각 txt의 첫 줄은 제목, 설명, 출처다. #은 챕터, >는 단원이다. 문제 한 줄은 짧은 키, 목표, 상황, 질문, 모범 답안, 거절할 실습 예시, 재시도 안내, 풀이 순서로 적는다. 한 줄 입력은 양끝 공백을 제외하고 비교한다. 허용할 다른 표기는 §로 구분한다. JSON과 일부 코드의 공백 차이는 생성기가 추가로 허용한다. 슬래시는 명령이나 경로에 그대로 쓴다. 첫 문제 앞에는 수업 소개를 붙인다. 본질이 바뀐 문제에는 새 키를 준다. 제목을 바꿀 때에는 ids.json의 해당 챕터·단원 키도 함께 옮겨 기존 UUID를 유지한다.
+## 호환성과 배포
 
-build.py가 로컬 코스, 수업, 개인별 진도에 쓸 고유 코드, 검증용 코스와 채점 사례를 만든다. catalog.json은 build.rs가 읽는 추가 등록 목록이다. 버전 2는 기존 학습 목표와 문제 식별자를 유지한다. 게시 시 별도 --backend-advanced 옵션을 사용한다. 저장소 이름은 앱의 참조 형식에 쓰는 식별자다. 외부 저장소를 만들지 않는다.
+지원 하한은 빌드 203이다. 형식 2의 Python 검사에 업데이트 필요 오류를 넣어 이전 앱에서 일반 제출로 성공할 수 없게 한다. 새 앱은 등록된 개정과 원본 바이트가 모두 일치해야 로컬 실습으로 읽는다. 실제 판정은 앱 바이너리에 포함된 코드와 스텝 매핑만 사용한다. 원격 본문 또는 입력 문자열을 명령으로 실행하지 않는다. 수업 정의와 검사기 변경은 앱 릴리스가 필요하다.
 
-## 검증
-
-저장소 루트에서 실행한다.
-
-```powershell
-python tools/backend_advanced/build.py
-python tools/backend_advanced/build.py --check
-python tools/backend_advanced/order_payout_map.py --check
-cargo test --test backend_advanced --test lesson_registry --test bundled_courses --test course_guide
-cargo build --example validate_redesigned_lesson
-$rows = (Get-Content tools/backend_advanced/catalog.json -Raw | ConvertFrom-Json).lessons
-foreach ($row in $rows) {
-    $key = $row.key
-    target/debug/examples/validate_redesigned_lesson.exe "tests/lesson-cases/$key.json" "target/$key-evidence.json"
-    if ($LASTEXITCODE -ne 0) { throw $key }
-}
-```
-
-실제 화면은 디버그 빌드의 격리된 플레이어에서 확인한다. MOLIP_PILOT을 1로, MOLIP_PILOT_SELF_TEST를 해당 수업 키로 정한 새 프로세스에서 실행한다. 실행마다 target/pilot-native-result.json이 갱신된다. 실습 자료는 Maven 테스트와 실제 Kafka·Elasticsearch 응답으로 따로 확인한다.
+1. python tools/backend_advanced/build.py 및 python tools/backend_advanced/order_payout_map.py를 실행한다. 각각 --check를 붙여 재현성을 검사한다.
+2. cargo test --test backend_advanced --test lesson_registry --test bundled_courses 및 전체 이력이 있으면 cargo test --test backend_upgrade -- --ignored를 실행한다.
+3. 로컬 Docker Desktop과 개발 도구를 준비하고 각 live 하위 폴더의 prove.py로 실동작을 검증한다. 검증 스크립트는 실제 로컬 자원을 사용한다. MOLIP_PILOT=1, MOLIP_PILOT_SELF_TEST=수업키로 디버그 앱 화면도 확인한다. MOLIP_LIVE_DOCKER_PROBE=1이면 쿠버네티스 첫 단계에서 Docker 서버 응답까지 확인한다.
+4. python tools/publish-redesigned-courses.py --backend-advanced로 준비한다. 정식 앱 설치 파일과 동일한 수업이 공개된 후에만 --publish를 추가한다. 220의 원본 해시가 다르면 중단한다. 기존 태그를 변경하지 않고 수업 태그 확인이 모두 끝난 후 코스를 갱신한다.

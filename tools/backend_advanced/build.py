@@ -35,69 +35,61 @@ def emit(path, value):
     return hashlib.sha256(raw).hexdigest()
 
 
-def answers(raw, wrong):
-    # MQ compares trimmed strings. Allow common formatting without changing string literals.
-    if not re.search(r'[^가-힣a-zA-Z0-9_]', raw.split("§")[0]):
-        raise ValueError(f"Expected a practice response: {raw}")
-    variants = {}
-    for value in raw.split("§"):
-        variants[value] = None
-        if value.startswith(("{", "[")):
-            try:
-                obj = json.loads(value)
-            except ValueError:
-                pass  # Java array fragments and example output may also start with '['.
-            else:
-                for sep in [(",", ":"), (", ", ": "), (",", ": "), (", ", ":")]:
-                    variants[json.dumps(obj, ensure_ascii=False, separators=sep)] = None
-        if '"' not in value and "," in value:
-            variants[re.sub(r", *", ", ", value)] = None
-        if "(" in value or " = " in value:
-            parts = re.split(r'("[^"]*")', value)
-            parts[::2] = [s.replace(", ", ",").replace(" = ", "=") for s in parts[::2]]
-            variants["".join(parts)] = None
-    if not wrong.strip() or wrong.strip() in variants or any(not v.strip() for v in variants):
-        raise ValueError((raw, wrong))
-    return list(variants)
+STEPS = []
+LIVE = ROOT / "live"
 
 
 def build_lesson(key):
-    lines = (HERE / f"{key}.txt").read_text(encoding="utf8").splitlines()
-    title, description, *sources = lines[0].split("|")
-    chapters, tasks, mistakes = [], [], []
-    for line in lines[1:]:
-        if not line:
-            continue
-        if line.startswith("#"):
-            label, objective = line[1:].split("|")
-            chapter = dict(id=code("chp", key + label), title=label, objectives=[objective], units=[])
-            chapters.append(chapter)
-        elif line.startswith(">"):
-            label, objective, premise = line[1:].split("|")
-            unit = dict(id=code("unt", key + label), title=label, objectives=[objective],
-                        premise=premise, steps=[])
-            chapter["units"].append(unit)
-        else:
-            # Stable short key, learning goal, prompt, question, answer, rejected input, hint, explanation.
-            name, goal, body, question, answer, wrong, hint, why = line.split("|")
-            step = code("stp", key + "/" + name)
-            unit["steps"].append(dict(id=step, objectives=[goal]))
-            accepted = answers(answer, wrong)
-            solution = accepted[0]
-            mistakes.append(wrong)
-            interaction = dict(kind="fill", accepted=accepted)
-            tasks.append(dict(id=step, title=goal.rstrip("."), goal=body.replace("~", "\n\n"),
-                              question=question, language="java", code_flow=False, required=True,
-                              starter_code="", solution=solution, interaction=interaction, retry_hint=hint,
-                              narration=[dict(action="say", target="text:" + goal.rstrip(".") + "#1", text=goal),
-                                         dict(action="say", target="problem", text=hint),
-                                         dict(action="say", target="problem", text=why)]))
-    tasks[0]["narration"][:0] = [dict(action="say", text=description),
-                                 dict(action="say", text="예시의 기호와 띄어쓰기를 따라 한 줄로 작성해요. 틀리면 안내를 보고 다시 제출해요.")]
-    assert len({t["id"] for t in tasks}) == len(tasks)
-    return dict(schema_version=2, id=code("lsn", key), revision=key + "-2", title=title,
-                description=description, objectives=[c["objectives"][0] for c in chapters],
-                sources=sources, review_enabled=False, sections=[], chapters=chapters, tasks=tasks), mistakes
+    title, description, *sources = json.loads((HERE / "lessons.json").read_text(encoding="utf8"))[key]
+    source, = LIVE.glob("*/" + key + ".json")
+    family = source.parent.name
+    rows = json.loads(source.read_text(encoding="utf8"))
+    tasks, units = [], []
+    for row in rows:
+        name, label, goal, body, hint = (row[field] for field in ("id", "unit", "title", "guide", "hint"))
+        assert re.fullmatch(r"[a-zA-Z0-9_-]+", name) and body and hint
+        step = code("stp", key + "/live/" + name)
+        STEPS.append((step, family, key, name))
+        if not units or units[-1]["title"] != label:
+            units.append(dict(id=code("unt", key + "/live/" + name), title=label,
+                              objectives=[goal], premise="작업 폴더에서 실습하고 실제 상태를 검사해요.", steps=[]))
+        units[-1]["steps"].append(dict(id=step, objectives=[goal]))
+        tasks.append(dict(id=step, title=goal, goal=body, question="실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
+                          language="python", live_lab=name, checker='raise RuntimeError("실제 환경을 검사하려면 MQ 앱을 업데이트하세요.")', code_flow=False, required=True, starter_code="", solution="",
+                          retry_hint=hint, narration=[]))
+    assert len({t["id"] for t in tasks}) == len(rows) > 1
+    chapters = [dict(id=code("chp", key + "/live"), title=title, objectives=[description], units=units)]
+    return dict(schema_version=2, id=code("lsn", key), revision=key + "-3", title=title,
+                description=description, objectives=[description], sources=sources, review_enabled=False,
+                sections=[], chapters=chapters, tasks=tasks)
+
+
+def bundle():
+    # Include only trusted sources. Never package caches, student work or proof scripts.
+    paths = [LIVE / "run.py"]
+    for family in sorted({row[1] for row in STEPS}):
+        paths.append(LIVE / family / "check.py")
+    for area in ("starter", "tests"):
+        paths.extend(path for path in (LIVE / "commerce/order-payout" / area / "src").rglob("*")
+                     if path.is_file() and path.suffix in (".java", ".yml", ".properties", ".sql"))
+    for key in ("backend-advanced", "order-payout"):
+        base = ROOT / "examples" / key
+        for path in base.rglob("*"):
+            parts = path.relative_to(base).parts
+            if path.is_file() and (parts[0] in ("src", "gradle") or path.name in (
+                    "compose.yaml", "pom.xml", "build.gradle.kts", "settings.gradle.kts", "gradlew", "gradlew.bat")):
+                paths.append(path)
+    lines = ["// Generated by tools/backend_advanced/build.py", "const FILES:&[(&str,&[u8])]=&["]
+    for name in sorted(path.relative_to(ROOT).as_posix() for path in paths):
+        lines.append(f'    ("{name}", include_bytes!("../{name}")),')
+    lines += ["];", "const STEPS:&[(&str,&str,&str,&str)]=&["]
+    lines += ["    (" + ", ".join(map(json.dumps, row)) + ")," for row in STEPS]
+    output = ROOT / "src/live_assets.rs"
+    text = "\n".join(lines + ["];",""])
+    if "--check" in sys.argv:
+        assert output.read_text(encoding="utf8") == text, "stale live assets"
+    else:
+        output.write_text(text, encoding="utf8")
 
 
 def main():
@@ -105,7 +97,7 @@ def main():
     course = dict(schema_version=2, id=code("crs", KEY), title="백엔드 심화",
                   description="주문 한 건을 보내고 상품을 찾아봐요. 앱을 복구하고 판매 대금이 정산되기까지 따라가요.",
                   objectives=["주문이 전달되는 경로를 따라가요.", "동의어와 초성으로 상품을 찾아요.", "앱을 배포하고 복구를 확인해요.", "주문과 정산의 각 단계를 검증해요."],
-                  scope_note="코드와 명령, 실행 기록을 한 줄씩 작성해요. MQ에서 명령을 실행하지는 않아요. 직접 실행은 소스 폴더 examples/backend-advanced와 examples/order-payout의 안내를 따라가세요. MQ는 제출한 답을 채점해요.",
+                  scope_note="최신 MQ와 Python 3.10 이상이 필요해요. 로컬 터미널과 파일을 사용해요. 검사할 때 직접 작성한 코드가 내 컴퓨터에서 실행돼요. 각 수업의 마지막 정리까지 진행하세요.",
                   repository="jhs512/mq3-course-redesigned-" + KEY,
                   categories=[dict(id=k, title=v) for k, v in categories.items()], lessons=[])
     catalog = dict(key=KEY, lessons=[])
@@ -115,28 +107,20 @@ def main():
         ("kubernetes-lab", "팟", "deploy"),
         ("order-payout", "셈", "commerce"),
     ]:
-        lesson, mistakes = build_lesson(key)
+        lesson = build_lesson(key)
         digest = emit(ROOT / "courses/redesigned" / f"{key}.json", lesson)
         ref = dict(id=lesson["id"], title=lesson["title"], revision=lesson["revision"],
                    sha256=digest, review_enabled=False)
         course["lessons"].append(dict(**ref, repository="jhs512/mq3-lesson-redesigned-" + key,
                                       category=group, track="advanced", required=True, prerequisites=[]))
         catalog["lessons"].append(dict(key=key, revision=lesson["revision"],
-                                       validation=dict(pilot=pilot, driver="code", retryWalkthrough=True, label=lesson["title"])))
+                                       validation=dict(pilot=pilot, driver="code", liveLab=True, label=lesson["title"])))
         emit(ROOT / "tests/fixtures/player-pilot" / pilot / "course.json",
              dict(schema_version=2, id=code("crs", pilot), title="플레이어 검증 코스",
                   description="개발 검증에만 사용해요.", repository="mq3-validation/course",
                   lessons=[dict(**ref, repository="mq3-validation/lesson")]))
-        reject = []
-        for number, task in enumerate(lesson["tasks"], 1):
-            correct = task["solution"]
-            wrong = mistakes[number - 1]
-            reject.append(dict(step=number, replacements=[[correct, wrong]], reason=task["retry_hint"]))
-        emit(ROOT / "tests/lesson-cases" / f"{key}.json",
-             dict(course=f"tests/fixtures/player-pilot/{pilot}/course.json",
-                  lesson=f"courses/redesigned/{key}.json",
-                  expected_outputs=[[] for _ in lesson["tasks"]], reject=reject))
         print(key, len(lesson["tasks"]))
+    bundle()
     emit(IDS_PATH, IDS)
     emit(HERE / "catalog.json", catalog)
     emit(ROOT / "courses/redesigned-courses/backend-advanced.json", course)

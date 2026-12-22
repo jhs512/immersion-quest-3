@@ -362,3 +362,5 @@ pub mod pilot_session;
 mod sql_practice_tests;
 
 mod sql_practice;
+
+pub mod live_lab;

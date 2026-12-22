@@ -202,7 +202,7 @@ impl Task {
             TaskLanguage::JavaProject|TaskLanguage::Junit|TaskLanguage::JavaLibraries=>CodeFlowAvailability::Unsupported("프로젝트와 라이브러리 실행의 코드 흐름 보기는 아직 지원하지 않아요."),
             TaskLanguage::Web=>CodeFlowAvailability::Unsupported("웹 실행의 코드 흐름 보기는 아직 지원하지 않아요."),
             TaskLanguage::Sql=>CodeFlowAvailability::Unsupported("SQL 실행의 코드 흐름 보기는 아직 지원하지 않아요."),
-            TaskLanguage::Git|TaskLanguage::Docker=>CodeFlowAvailability::Unsupported("터미널과 Docker 실행의 코드 흐름 보기는 아직 지원하지 않아요."),
+            TaskLanguage::Live|TaskLanguage::Git|TaskLanguage::Docker=>CodeFlowAvailability::Unsupported("터미널과 Docker 실행의 코드 흐름 보기는 아직 지원하지 않아요."),
         }
     }
 
@@ -306,13 +306,13 @@ pub struct CodeGuide { pub access:CodeAccess, pub label:&'static str, pub answer
 pub struct Variation { #[serde(default)] pub values: BTreeMap<String,String>, #[serde(default,skip_serializing_if="BTreeMap::is_empty")] pub files: BTreeMap<String,String>, #[serde(default,skip_serializing_if="BTreeMap::is_empty")] pub expected_files: BTreeMap<String,String>, pub expected: String }
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all="snake_case")]
-pub enum TaskLanguage { Java, JavaProject, Junit, Git, Javascript, Web, Python, C, Cpp, Rust, Sql, JavaLibraries, Docker }
+pub enum TaskLanguage { Java, JavaProject, Junit, Git, Javascript, Web, Python, C, Cpp, Rust, Sql, JavaLibraries, Docker, Live }
 impl TaskLanguage {
     pub fn editor(self) -> &'static str { match self {
-        Self::Java|Self::JavaProject|Self::Junit|Self::JavaLibraries => "java", Self::C=>"c", Self::Cpp=>"cpp", Self::Rust=>"rust", Self::Javascript => "javascript", Self::Web => "html", Self::Git|Self::Docker => "shell", Self::Python=>"python", Self::Sql=>"sql",
+        Self::Java|Self::JavaProject|Self::Junit|Self::JavaLibraries => "java", Self::C=>"c", Self::Cpp=>"cpp", Self::Rust=>"rust", Self::Javascript => "javascript", Self::Web => "html", Self::Git|Self::Docker|Self::Live => "shell", Self::Python=>"python", Self::Sql=>"sql",
     }}
     pub fn filename(self) -> &'static str { match self {
-        Self::Java|Self::JavaProject|Self::Junit|Self::JavaLibraries => "Main.java", Self::Javascript=>"main.js", Self::Web=>"index.html", Self::Git=>"practice.sh", Self::Python=>"main.py", Self::C=>"main.c", Self::Cpp=>"main.cpp", Self::Rust=>"main.rs", Self::Sql=>"main.sql", Self::Docker=>"compose.yaml",
+        Self::Java|Self::JavaProject|Self::Junit|Self::JavaLibraries => "Main.java", Self::Javascript=>"main.js", Self::Web=>"index.html", Self::Git=>"practice.sh", Self::Python=>"main.py", Self::C=>"main.c", Self::Cpp=>"main.cpp", Self::Rust=>"main.rs", Self::Sql=>"main.sql", Self::Live=>"로컬 실습", Self::Docker=>"compose.yaml",
     }}
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -359,7 +359,18 @@ impl Lesson {
         use sha2::{Digest,Sha256};
         let hash=format!("{:x}",Sha256::digest(text.as_bytes()));
         if hash!=reference.sha256.to_lowercase() { return Err("수업 내용이 코스에 고정한 버전과 달라요. 코스를 새로 불러오세요.".into()); }
-        let lesson:Self=serde_json::from_str(text).map_err(|e|e.to_string())?;
+        let mut lesson:Self=serde_json::from_str(text).map_err(|e|e.to_string())?;
+        let local = crate::lesson_registry::by_revision(&lesson.revision)
+            .is_some_and(|entry| entry.lesson.as_bytes()==text.as_bytes() && crate::live_lab::registered(entry.key));
+        if local {
+            for task in &mut lesson.tasks {
+                task.language=TaskLanguage::Live;
+                task.checker=None;
+                task.question="실습을 마친 뒤 실제 상태를 검사하세요.".into();
+            }
+        } else if lesson.tasks.iter().any(|task|task.language==TaskLanguage::Live || crate::live_lab::known_step(&task.id)) {
+            return Err("이 실습과 일치하는 MQ 앱으로 업데이트하세요. 외부 실행 지시는 허용하지 않아요.".into())
+        }
         lesson.validate()?;
         if lesson.id!=reference.id || lesson.revision!=reference.revision { return Err("수업 ID 또는 버전이 맞지 않아요.".into()); }
         if lesson.review_enabled!=reference.review_enabled {return Err("코스와 수업의 복습모드 설정이 달라요.".into())}
@@ -410,6 +421,7 @@ impl Lesson {
                 }
                 exercise.validate()?;
             }
+
             if t.hints.len()>5||t.hints.iter().any(|hint|hint.len()>8000){return Err("힌트 개수와 길이를 확인하세요.".into())}
             if !ids.insert(&t.id) || t.id.is_empty() || t.solution.len()>65536 || t.starter_code.len()>65536 || (!t.entry_file.is_empty() && !safe_file(&t.entry_file)) || t.files.iter().any(|(p,v)| !safe_file(p) || v.len()>200_000) || t.files.len()>80 || t.expected_files.len()>80 || t.expected_files.iter().any(|(p,v)|!safe_file(p)||v.len()>200_000) || t.tests.len()>50 || t.mutations.len()>20 || t.mutations.iter().any(|files|files.len()>80||files.iter().any(|(p,v)|!safe_file(p)||v.len()>200_000)) { return Err("문제 ID와 파일 크기·경로를 확인하세요.".into()); }
             if let Some(interaction) = &t.interaction {interaction.validate()?;}
