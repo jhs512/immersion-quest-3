@@ -17,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COURSES = ['java-backend', 'engineer-practical', 'aice-associate']
+COURSES = ['java-backend', 'engineer-practical', 'aice-associate', 'backend-advanced']
 OUT = ROOT / '.scratch/course-visualizer-audit'
 TRACED_EVERYWHERE = {'java', 'python', 'javascript'}
 TRACED_ON = {'c': {'windows', 'macos'}, 'cpp': {'windows', 'macos'}, 'rust': {'windows', 'macos'}}
