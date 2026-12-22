@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
   "id": "lsn_7b65ee4c-d74a-4ee0-919b-88b0ac3456bf",
-  "revision": "kafka-basics-3",
+  "revision": "kafka-basics-4",
   "title": "카프카 기초",
-  "description": "Docker에서 Kafka를 켜고 주문을 보내요. 소비자 그룹마다 읽은 위치를 확인해요.",
+  "description": "Docker에서 Kafka 상태를 확인하고 주문을 보내요. 소비자 그룹마다 읽은 위치를 확인해요.",
   "objectives": [
-    "Docker에서 Kafka를 켜고 주문을 보내요. 소비자 그룹마다 읽은 위치를 확인해요."
+    "Docker에서 Kafka 상태를 확인하고 주문을 보내요. 소비자 그룹마다 읽은 위치를 확인해요."
   ],
   "sources": [
     "https://kafka.apache.org/41/getting-started/introduction/"
@@ -17,21 +17,21 @@
       "id": "chp_b9d3cea0-70ff-46b3-99ff-5b5a5172b8e6",
       "title": "카프카 기초",
       "objectives": [
-        "Docker에서 Kafka를 켜고 주문을 보내요. 소비자 그룹마다 읽은 위치를 확인해요."
+        "Docker에서 Kafka 상태를 확인하고 주문을 보내요. 소비자 그룹마다 읽은 위치를 확인해요."
       ],
       "units": [
         {
           "id": "unt_3876d127-2144-4997-802d-2863ec611249",
           "title": "주문을 맡길 서버",
           "objectives": [
-            "내 전용 Kafka 서버를 켜고 준비된 상태를 확인해요"
+            "Kafka 서버의 상태와 연결 포트를 조사해요"
           ],
           "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_120197fd-2399-413e-9af9-f9e27a20af06",
+              "id": "stp_e390e3c7-59cb-46c6-8890-bc600a665210",
               "objectives": [
-                "내 전용 Kafka 서버를 켜고 준비된 상태를 확인해요"
+                "Kafka 서버의 상태와 연결 포트를 조사해요"
               ]
             },
             {
@@ -167,9 +167,9 @@
   ],
   "tasks": [
     {
-      "id": "stp_120197fd-2399-413e-9af9-f9e27a20af06",
-      "title": "내 전용 Kafka 서버를 켜고 준비된 상태를 확인해요",
-      "goal": "주문이 몰리면 배송 팀이 바로 못 받을 수 있죠? Kafka는 그 주문을 받아서 보관하는 서버예요. 폴더에 있는 compose.yaml은 서버를 켜는 설정이에요. 이미 만들어 뒀어요.\n\nDocker Desktop을 먼저 켜세요. 아래 명령은 Windows PowerShell 기준이에요.\n\n할 일\n1. 이 실습 폴더에서 터미널을 여세요. 파일 목록에 compose.yaml이 보여야 해요.\n    dir\n2. 이 터미널이 내 컴퓨터의 Docker Desktop을 쓰게 하세요. 터미널을 새로 열면 다시 입력해요.\n    $env:DOCKER_CONTEXT = \"desktop-linux\"\n3. 서버를 켜고 준비될 때까지 기다리세요. 처음에는 내려받느라 몇 분 걸릴 수 있어요.\n    docker compose up -d --wait\n4. 상태에서 healthy를 찾으세요.\n    docker compose ps\n\nup은 서버를 만들어 켜요. -d는 뒤에서 돌리고, --wait는 준비를 기다려요. Up은 켜졌다는 뜻이에요. healthy는 Kafka가 실제 질문에 답했다는 뜻이고요.",
+      "id": "stp_e390e3c7-59cb-46c6-8890-bc600a665210",
+      "title": "Kafka 서버의 상태와 연결 포트를 조사해요",
+      "goal": "주문 메시지를 보관하는 서버가 전용 컨테이너 안에서 움직여요. 컨테이너는 앱을 따로 실행하는 공간이에요. 켜진 것만으로 요청을 받을 수 있을까요?\n\n할 일\n1. MQ 터미널에 입력하세요. STATUS에서 healthy를 찾고 PORTS에서 127.0.0.1 옆 숫자를 읽어요. 이 숫자가 내 컴퓨터에서 서버로 들어가는 문이에요.\n    docker compose ps\n2. 지금 연결된 서버의 상태를 JSON 파일로 저장하세요. > 기호는 화면에 나올 내용을 파일에 담아요.\n    docker compose ps --format json --no-trunc kafka > server.json\n3. 파일에서 Health와 Publishers를 찾아 화면과 비교한 뒤 실제 상태 검사를 눌러요.\n    type server.json",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "start-server",
@@ -178,7 +178,7 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "연결 오류가 나면 Docker Desktop이 다 켜졌는지 보세요. 포트가 이미 쓰인다고 나오면 .env의 LAB_PORT를 다른 숫자로 바꾸고 다시 켜세요. 그래도 안 되면 docker compose logs --tail 30으로 마지막 기록을 읽으세요.",
+      "retry_hint": "running은 실행 중이라는 뜻이에요. healthy까지 보여야 요청을 받을 수 있어요. 서버를 다시 만들었다면 조회 파일도 새로 저장하세요.",
       "narration": []
     },
     {
@@ -334,7 +334,7 @@
     {
       "id": "stp_cb7857aa-d15d-4df1-a015-21f03cb15402",
       "title": "내가 만든 서버와 저장 공간을 모두 지워요",
-      "goal": "실습이 끝났어요. 켜 둔 서버는 메모리를 계속 쓰니까 지워요. 이 실습의 주문도 함께 사라져요.\n\n할 일\n1. 컨테이너에서 나오세요. 프롬프트가 PowerShell로 돌아와야 해요.\n    exit\n2. 이 폴더의 서버와 저장 공간을 지우세요.\n    docker compose down -v\n3. 남은 컨테이너가 없는지 확인하세요.\n    docker compose ps -a\n\ndown은 이 compose.yaml로 만든 컨테이너와 네트워크만 지워요. -v는 데이터가 든 볼륨까지 지우라는 뜻이에요. 다른 프로젝트의 컨테이너는 그대로예요.",
+      "goal": "실습이 끝났어요. 켜 둔 서버는 메모리를 계속 쓰니까 지워요. 이 실습의 주문도 함께 사라져요.\n\n할 일\n1. 컨테이너 안에 있다면 아래 명령으로 나오세요. 이미 실습 폴더에 있다면 2번부터 시작하세요.\n    exit\n2. 이 폴더의 서버와 저장 공간을 지우세요.\n    docker compose down -v\n3. 남은 컨테이너가 없는지 확인하세요.\n    docker compose ps -a\n\ndown은 이 compose.yaml로 만든 컨테이너와 네트워크만 지워요. -v는 데이터가 든 볼륨까지 지우라는 뜻이에요. 다른 프로젝트의 컨테이너는 그대로예요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "cleanup",

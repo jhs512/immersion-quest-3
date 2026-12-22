@@ -35,31 +35,48 @@ pub fn GhSetup(message:String,checking:bool,onretry:EventHandler<()>,#[props(def
 
 #[cfg(not(target_os="android"))]
 #[component]
-fn EmbeddedSetupTerminal(onready:EventHandler<bool>)->Element {
+pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)] lab:Option<std::path::PathBuf>)->Element {
     use base64::Engine;
     use molip_quest::setup_terminal::SetupTerminal;
-    use std::sync::{Arc,Mutex};
+
     #[derive(serde::Deserialize)]
     struct Input {kind:String,#[serde(default)] data:String,#[serde(default)] rows:u16,#[serde(default)] cols:u16}
-    let terminal=use_hook(||Arc::new(Mutex::new(None::<SetupTerminal>)));
+    let local=use_hook(LiveShell::default);
+    let shared=if lab.is_some(){use_context::<LiveShell>()}else{local};
+    let terminal=shared.0.clone();
+    let keep=lab.is_some();
     let mut error=use_signal(String::new);
     let cleanup=terminal.clone();
     use_drop(move ||{
-        let shell=cleanup.lock().unwrap_or_else(|e|e.into_inner()).take();
+        if !keep {let shell=cleanup.lock().unwrap_or_else(|e|e.into_inner()).take();
         // ConPTY may drain pending output while closing. Never hold the UI thread there.
-        if let Some(shell)=shell {std::thread::spawn(move ||drop(shell));}
+        if let Some(shell)=shell {std::thread::spawn(move ||drop(shell));}}
         document::eval("window.mq3SetupTerminal?.dispose()");
     });
     use_future(move ||{
         let terminal=terminal.clone();
+        let shared=shared.clone();let lab=lab.clone();
         async move {
-            let opened=tokio::task::spawn_blocking(SetupTerminal::open).await;
-            let (shell,mut output)=match opened {
+            let live=lab.is_some();
+            let kind=lab.as_ref().is_some_and(|p|p.ends_with("kubernetes-lab"));
+            let mut receiver=shared.1.lock().await;
+            if terminal.lock().unwrap().is_none(){
+            let opened=tokio::task::spawn_blocking(move||match lab{Some(path)=>SetupTerminal::open_live(&path),None=>SetupTerminal::open()}).await;
+            let (mut shell,output)=match opened {
                 Ok(Ok(pair))=>pair,
                 Ok(Err(e))=>{error.set(format!("터미널을 열지 못했어요. {e}"));return;},
                 Err(e)=>{error.set(format!("터미널을 열지 못했어요. {e}"));return;},
             };
+            if live && kind {
+                let setup=if cfg!(windows){r#"$lab=Get-Content cluster-name.txt; $port=Get-Content port.txt; function mqk {kubectl --kubeconfig $env:KUBECONFIG --context "kind-$lab" @args}"#}
+                else{r#"lab=$(cat cluster-name.txt); port=$(cat port.txt); mqk(){ kubectl --kubeconfig "$KUBECONFIG" --context "kind-$lab" "$@"; }"#};
+                let _=shell.input(&format!("{setup}\r"));
+            }
             *terminal.lock().unwrap_or_else(|e|e.into_inner())=Some(shell);
+            *receiver=Some(output);
+            }
+            let Some(output)=receiver.as_mut() else{return};
+
             let mut bridge=document::eval("(async()=>{await new Promise(done=>window.mq3SetupTerminal.mount(event=>dioxus.send(event),done));})()");
             let input_terminal=terminal.clone();
             spawn(async move {
@@ -73,23 +90,53 @@ fn EmbeddedSetupTerminal(onready:EventHandler<bool>)->Element {
                     }
                 }
             });
+            // Replaying ConPTY's cursor/device queries would send a second reply
+            // into the running program and consume the next keystroke.
+            let history:Vec<u8>=shared.2.lock().unwrap().iter().flatten().copied().collect();
+            if !history.is_empty(){
+                let queries=regex::bytes::Regex::new(r"\x1b\[[0-9;?>]*[cn]|\x1b\][^\x07\x1b]*;\?(?:\x07|\x1b\\)").unwrap();
+                let encoded=base64::engine::general_purpose::STANDARD.encode(queries.replace_all(&history,b"".as_slice()));
+                document::eval(&format!("window.mq3SetupTerminal?.write('{encoded}')"));
+            }
             onready.call(true);
             while let Some(bytes)=output.recv().await {
+                if live {let mut history=shared.2.lock().unwrap();history.push_back(bytes.clone());if history.len()>96{history.pop_front();}}
                 let encoded=base64::engine::general_purpose::STANDARD.encode(bytes);
                 document::eval(&format!("window.mq3SetupTerminal?.write('{encoded}')"));
             }
             onready.call(false);
             terminal.lock().unwrap_or_else(|e|e.into_inner()).take();
-            error.set("터미널이 종료됐어요. 연결 확인을 눌러주세요.".into());
+            error.set("터미널이 종료됐어요. 다시 열어 주세요.".into());
         }
     });
-    rsx!{div {id:"gh-setup-terminal",aria_label:"설정 터미널"}
+    rsx!{div {id:"gh-setup-terminal",aria_label:"터미널",style:"height:100%;min-height:220px"}
         if !error().is_empty() {p {class:"gh-terminal-error",role:"status","{error}"}}
     }
 }
 
 #[cfg(target_os="android")]
 #[component]
-fn EmbeddedSetupTerminal(onready:EventHandler<bool>)->Element {
+pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)] lab:Option<std::path::PathBuf>)->Element {
     rsx!{p {"터미널은 데스크톱 앱에서 사용할 수 있어요."}}
 }
+
+#[cfg(not(target_os="android"))]
+#[derive(Default,Clone)]
+pub(crate) struct LiveShell(
+    std::sync::Arc<std::sync::Mutex<Option<molip_quest::setup_terminal::SetupTerminal>>>,
+    std::sync::Arc<tokio::sync::Mutex<Option<tokio::sync::mpsc::Receiver<Vec<u8>>>>>,
+    std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>>,
+);
+#[cfg(not(target_os="android"))]
+impl LiveShell{
+    pub fn stop(&self){
+        if let Some(shell)=self.0.lock().unwrap().take(){std::thread::spawn(move||drop(shell));}
+        self.2.lock().unwrap().clear();
+    }
+}
+
+#[cfg(target_os="android")]
+#[derive(Default,Clone)]
+pub(crate) struct LiveShell;
+#[cfg(target_os="android")]
+impl LiveShell {pub fn stop(&self){}}

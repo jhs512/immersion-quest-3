@@ -57,7 +57,7 @@ class Lab:
         return found[nth]
 
     def after(self, command):
-        """메모장 여는 명령 바로 다음에 나오는 파일 내용이에요."""
+        """편집 경로 바로 다음에 나오는 파일 내용이에요."""
         guide = self.guides[self.step]
         assert guide.count(command + "\n") == 1, f"{self.key}/{self.step} 안내에 ‘{command}’가 하나 있어야 해요"
         rest = guide.split(command + "\n", 1)[1].split("\n")
@@ -92,7 +92,7 @@ class Lab:
         return text
 
     def write(self, name):
-        content = self.after(f"notepad {name}")
+        content = self.after(f"파일 편집 → {name}")
         json.loads(content)
         judge._write(self.work / name, content)
 
@@ -124,7 +124,10 @@ class Lab:
 
 
 def start(lab):
-    lab.run("docker compose up")
+    subprocess.run(["docker","--context",judge.CONTEXT,"compose","up","-d","--wait"],cwd=lab.work,check=True)
+    lab.fails("서버만 켜짐", "start-server")
+    snapshot = subprocess.check_output(["docker","--context",judge.CONTEXT,"compose","ps","--format","json","--no-trunc",judge.KEYS[lab.key]],cwd=lab.work)
+    (lab.work/"server.json").write_bytes(snapshot)
     lab.port = int((lab.work / ".env").read_text(encoding="utf-8").strip().split("=")[1])
     # 토큰이 다르면 켜져 있는 서버라도 거절해야 해요.
     other = "0" * 10 if lab.token != "0" * 10 else "1" * 10

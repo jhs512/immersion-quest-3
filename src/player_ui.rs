@@ -664,6 +664,10 @@ fn CourseProgressLoader(session:Session,course:CourseManifest,onloaded:EventHand
 
 #[component]
 fn LessonPlayer(session:Session,selected:OpenLesson,window_controls:Element,updates:Element,auto:Signal<Option<AutoRun>>,admin:Option<Result<bool,String>>,onautolessonend:EventHandler<u64>,onback:EventHandler<()>)->Element {
+    let shell=use_context_provider(crate::gh_setup_ui::LiveShell::default);
+    use_drop(move||shell.stop());
+    let consent=use_signal(||false);
+    use_context_provider(||LiveConsent(consent));
     let docker_session=use_context_provider(molip_quest::docker_lab::LessonSession::new);
     use_drop(move||docker_session.close());
     let gitlab_session=use_context_provider(molip_quest::git_practice::GitlabLessonSession::new);
@@ -975,7 +979,30 @@ fn RepositoryTask(session:Session,selected:OpenLesson,task:Task,events:Signal<Ve
     let initial=use_hook(||molip_quest::drafts::load(&key).ok().flatten().or_else(||molip_quest::drafts::load(&review_key).ok().flatten()).or_else(||molip_quest::drafts::load(&previous_key).ok().flatten()).map(|d|d.code).unwrap_or_else(||task.starter_code.clone()));
     let live=task.language==repository_course::TaskLanguage::Live;
     let lab_user=session.user.id;
-    let mut trusted=use_signal(||false);
+    let lab_shell=use_context::<crate::gh_setup_ui::LiveShell>();
+    let retry_shell=lab_shell.clone();
+    let LiveConsent(mut trusted)=use_context();
+    let mut shell_ready=use_signal(||false);
+    let mut ready=use_signal(||false);
+    let mut preparing=use_signal(||false);
+    let mut notice=use_signal(String::new);
+    let mut cycle=use_signal(||0);
+    let source=task.clone();
+    use_effect(move||{
+        let _=cycle();
+        ready.set(false);shell_ready.set(false);
+        if !live || !trusted(){return}
+        let t=source.clone();
+        preparing.set(true);
+        notice.set("준비 중… 실습 폴더와 도구를 확인해요. 처음에 이미지를 받으면 몇 분 걸려요.".into());
+        spawn(async move{
+            match molip_quest::live_lab::inspect(&t,lab_user,true).await{
+                Ok(report)=>{notice.set(report.cases[0].stdout.clone());ready.set(true);}
+                Err(e)=>notice.set(e)
+            }
+            preparing.set(false);
+        });
+    });
     let has_example=task.has_runnable_example();
     let code_flow=task.code_flow_availability();
     let code_flow_ready=code_flow==repository_course::CodeFlowAvailability::Ready;
@@ -1160,7 +1187,7 @@ fn RepositoryTask(session:Session,selected:OpenLesson,task:Task,events:Signal<Ve
                 button {class:"problem-report",title:"문제 신고 · Ctrl+Alt+Shift+P",onclick:move |_|{if let Err(error)=crate::emergency_report::request("content"){history_message.set(error);}},"문제 신고"}}
                 if !task.question.is_empty(){p {class:"task-question",strong {"{task.question}"}}}
                 if live && !selected.lesson.revision.starts_with("order-payout-") {
-                    div {class:"live-instructions",style:"white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;line-height:1.7","{task.goal}"}
+                    div {class:"live-instructions",style:"white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;line-height:1.7",{platform_guide(&task.goal)}}
                 }else{crate::ui::Markdown{text:task.goal.clone()}}
                 for material in &task.supporting_materials {
                     SupportingMaterialPanel {key:"{task.id}/{material.id}", material:material.clone()}
@@ -1306,7 +1333,7 @@ if let Some(start)=autostart {
                         span {class:"code-flow-unavailable",role:"note","{reason}"}
                     }
                     }
-                    button {class:"primary","data-shortcut-action":"submit","data-enter-submit":"true",disabled:(live&&!trusted())||busy()||narrating()||(task.git_terminal.is_some()&&git_practice().is_none()),onclick:{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();move |_|{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();async move {
+                    button {class:"primary","data-shortcut-action":"submit","data-enter-submit":"true",disabled:(live&&(!trusted()||!ready()||!shell_ready()||preparing()))||busy()||narrating()||(task.git_terminal.is_some()&&git_practice().is_none()),onclick:{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();move |_|{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();async move {
                         submitting.set(true);busy.set(true);feedback.set("checking");execution_state.set("idle");output.set(String::new());message.set("검사하고 있어요.".into());
                         match molip_quest::telemetry::observe("task.submit",vec![opentelemetry::KeyValue::new("course.id",selected.course.id.clone()),opentelemetry::KeyValue::new("lesson.id",selected.lesson.id.clone()),opentelemetry::KeyValue::new("task.id",task.id.clone())],async {if live {molip_quest::live_lab::inspect(&task,lab_user,false).await}else if task.git_terminal.as_ref().is_some_and(|e|e.java_build.is_some()) {
                                 let practice=git_practice();let answer=code();let interaction=task.interaction.clone();
@@ -1324,7 +1351,7 @@ if let Some(start)=autostart {
                                     if let Some(checks)=checks {practice.check(&checks)}else{practice.check_exercise()}
                                 }).await
                             }else{molip_quest::lesson_runner::check_in_lesson(&task,&code(),&docker_session).await}}).await {
-                                Err(e)=>{feedback.set("error");if live {output.set(e.clone());message.set(e);}else if task.language==repository_course::TaskLanguage::Web {output.set(e);message.set("검사를 마치지 못했어요. 아래 검사 결과를 확인하세요.".into());}else{message.set(e);}},Ok(report)=>{
+                                Err(e)=>{feedback.set("error");if live {feedback.set("environment");ready.set(false);notice.set(e.clone());output.set(e.clone());message.set(e);}else if task.language==repository_course::TaskLanguage::Web {output.set(e);message.set("검사를 마치지 못했어요. 아래 검사 결과를 확인하세요.".into());}else{message.set(e);}},Ok(report)=>{
                                     feedback.set(if report.passed{"passed"}else{"incorrect"});
                                     message.set(if report.passed{"통과했어요."}else{"다시 풀어보세요. 아래 검사에서 예상과 실제 결과를 비교하세요."}.into());
                                     if live {let c=&report.cases[0];output.set(format!("{} {}",c.stdout,c.stderr));}else{output.set(report.cases.iter().enumerate().map(|(i,c)|format!("검사 {} · {}\n입력: {}\n예상: {}\n결과: {}\n{}",i+1,if c.passed{"통과"}else{"다시 풀기"},c.input,c.expected,c.stdout,c.stderr)).collect::<Vec<_>>().join("\n\n"));}
@@ -1367,34 +1394,27 @@ if let Some(start)=autostart {
             div {class:if molip_quest::docker_lab::has_sql_tables(&task){"editor-pane sql-workbench"}else if (task.git_terminal.is_some()||has_example)&&task.interaction.is_some(){"editor-pane interaction-example-editor"}else{"editor-pane"},style:if task.git_terminal.as_ref().is_some_and(|exercise|exercise.java_build.is_some())&&task.interaction.is_some(){"display:grid;grid-template-rows:minmax(216px,1fr) 10px minmax(64px,min(var(--example-answer-height,92px),calc(100% - 226px)));gap:0"}else if (task.git_terminal.is_some()||has_example)&&task.interaction.is_some(){"display:grid;grid-template-rows:minmax(48px,1fr) 10px var(--example-answer-height,fit-content(60%));gap:0"}else{""},
                 if live {
                     div {class:"live-lab",style:"overflow:auto;padding:18px;line-height:1.65;overflow-wrap:anywhere;height:100%;box-sizing:border-box",
-                        h3 {"내 컴퓨터에서 실습하기"}
-                        p {"먼저 python.org에서 Python 3.10 이상을 설치해요. Windows에서는 Add Python to PATH를 켜고 MQ를 다시 열어요. 실습 폴더를 준비한 뒤 터미널을 열어요. 파일은 폴더에서 편집하고 저장하세요."}
-                        code {style:"user-select:text",{molip_quest::live_lab::directory(&task,lab_user).map(|p|p.display().to_string()).unwrap_or_default()}}
-                        p {"이 폴더는 닫아도 남아요. 검사 때 앱에 내장한 도구가 로컬 상태를 읽고 작성한 Java 코드를 내 권한으로 빌드하고 실행할 수 있어요. Docker와 빌드 도구가 인터넷에서 이미지를 받거나 의존성을 내려받을 수 있어요. 신뢰할 수 없는 파일이나 개인 키는 넣지 마세요."}
-                        label {input {r#type:"checkbox",checked:trusted(),onchange:move |e|trusted.set(e.checked())} "내가 작성한 파일과 로컬 실습 도구 실행을 허용해요."}
-                        div {style:"display:flex;gap:8px;flex-wrap:wrap;margin:14px 0",
-                            button {disabled:!trusted()||busy(),onclick:{let t=task.clone();move |_|{let t=t.clone();async move{
-                                busy.set(true);output.set("준비 중…".into());
-                                match molip_quest::live_lab::inspect(&t,lab_user,true).await{
-                                    Ok(report)=>{let c=&report.cases[0];output.set(format!("{} {}",c.stdout,c.stderr));}
-                                    Err(e)=>output.set(e)
+                        label {input {r#type:"checkbox",checked:trusted(),disabled:preparing()||busy(),onchange:move |e|{if !e.checked(){lab_shell.stop();}trusted.set(e.checked())}} "이 수업에서 내 컴퓨터로 실습할게요."}
+                        if !trusted() {
+                            p {"동의하면 MQ가 폴더를 만들고 수업에 필요한 Docker Desktop과 전용 서버 또는 kind 클러스터를 켜요. 필요하면 검증된 Python, Maven, kind를 MQ 전용 폴더에 받고 이미지와 의존성을 내려받아요. 터미널과 내가 작성한 코드는 내 계정 권한으로 실행돼요. 개인 키를 넣거나 모르는 명령을 실행하지 마세요."}
+                            p {"파일과 서버는 화면을 닫아도 남아요. 마지막 단계에서 정리해요."}
+                        }else{
+                            div {role:"status",style:"font-size:13px;white-space:pre-wrap;user-select:text","{notice}"}
+                            if !preparing(){
+                                button {disabled:busy(),onclick:move |_|{retry_shell.stop();feedback.set("idle");output.set(String::new());message.set(String::new());cycle+=1;}, "환경 다시 준비"}
+                                if ready(){
+                                    span {if cfg!(windows){" PowerShell · Ctrl+C로 중단"}else{" Bash · Ctrl+C로 중단"}}
+                                    if let Ok(path)=molip_quest::live_lab::directory(&task,lab_user){
+                                        div {class:"gh-terminal-frame",style:"height:clamp(260px,42vh,650px);background:#101722;display:block;margin-top:8px",
+                                            crate::gh_setup_ui::EmbeddedSetupTerminal {lab:path.clone(),onready:move |value|shell_ready.set(value)}
+                                        }
+                                        LabFiles {root:path}
+                                    }
                                 }
-                                busy.set(false);
-                            }}},"실습 폴더 준비"}
-                            for (terminal,label) in [(true,"터미널 열기"),(false,"폴더 열기")] {
-                                button {disabled:!trusted()||busy(),onclick:{let t=task.clone();move |_|if let Err(e)=molip_quest::live_lab::open(&t,lab_user,terminal){output.set(e)}}, "{label}"}
-                            }
-                        }
-                        if cfg!(target_os="macos") {
-                            details {summary {"Mac 터미널에서 실행하기"}
-                                p {"Windows용 예시의 dir은 ls, type은 cat, notepad는 nano, curl.exe는 curl로 바꿔요. 경로는 /로 나눠요. chcp는 생략해요. nano에서 Ctrl+O와 Enter로 저장하고 Ctrl+X로 닫아요."}
-                                pre {style:"white-space:pre-wrap","export DOCKER_CONTEXT=desktop-linux\nunset DOCKER_HOST"}
-                                p {"검색 주소를 정할 때는 아래 명령을 써요."}
-                                code {r#"es="http://$(docker compose port elasticsearch 9200)""#}
                             }
                         }
                         strong {"막히면 확인해요"}
-                        p {"{task.retry_hint}"}
+                        p {{platform_guide(&task.retry_hint)}}
                     }
                 }else if let Some(exercise)=task.git_terminal.clone() {
                     div {class:"example-code-pane",style:if narrating(){"display:none"}else if task.interaction.is_some(){"display:block;min-height:0;overflow:hidden"}else{"display:block;height:100%"},
@@ -1792,4 +1812,57 @@ fn DraftBackups(user:u64,course:String)->Element {
         }}
         p {role:"status","{message}"}
     }}
+}
+
+#[derive(Clone,Copy)]
+struct LiveConsent(Signal<bool>);
+fn platform_guide(text:&str)->String { guide_for(text,cfg!(windows)) }
+fn guide_for(text:&str,windows:bool)->String {
+    if windows{return text.to_string()}
+    text.replace("PowerShell","Bash").replace("   type ","   cat ").replace("curl.exe ","curl ").replace("    dir\n","    ls\n").replace("src\\","src/").replace(".\\gradlew.bat","sh gradlew").replace("$es = \"http://\" + (docker compose port elasticsearch 9200)","es=\"http://$(docker compose port elasticsearch 9200)\"")
+}
+
+#[component]
+fn LabFiles(root:std::path::PathBuf)->Element{
+    let mut name=use_signal(String::new);
+    let mut original=use_signal(||None::<String>);
+    let mut body=use_signal(String::new);
+    let mut status=use_signal(String::new);
+    let folder=root.clone();
+    rsx!{details {
+        summary {"파일 편집 · 폴더 기준 경로로 열거나 만들기"}
+        input {placeholder:"예: pod.yaml",style:"width:70%",value:"{name}",oninput:move |e|{name.set(e.value());original.set(None);status.set(String::new())}}
+        button {onclick:move |_|match molip_quest::live_lab::edit_file(&folder,&name(),None){
+            Ok(data)=>{body.set(data.clone());original.set(Some(data));status.set("파일을 열었어요. 빈 파일은 저장할 때 만들어요.".into())}
+            Err(e)=>status.set(e)
+        },"열기"}
+        if original().is_some(){
+            textarea {style:"width:100%;height:320px;font:14px monospace;tab-size:4",spellcheck:"false",value:"{body}",oninput:move|e|{body.set(e.value());status.set("저장 전".into())}}
+            button {onclick:move |_|if let Some(before)=original(){match molip_quest::live_lab::edit_file(&root,&name(),Some((&before,&body()))){
+                Ok(data)=>{original.set(Some(data));status.set("저장했어요.".into())}
+                Err(e)=>status.set(e)
+            }},"저장"}
+        }
+        span {role:"status","{status}"}
+    }}
+}
+
+#[test]
+fn live_platform_guides(){
+    let mut count=0;
+    for lesson in molip_quest::lesson_registry::LESSONS.iter().filter(|l|molip_quest::live_lab::registered(l.key)){
+        let value:serde_json::Value=serde_json::from_str(lesson.lesson).unwrap();
+        for task in value["tasks"].as_array().unwrap(){
+            count+=1;
+            for field in ["goal","retry_hint"]{
+                let raw=task[field].as_str().unwrap();
+                let mac=guide_for(raw,false);
+                for word in ["Windows","PowerShell","$env:","notepad ","gradlew.bat","curl.exe","src\\","    dir\n","    type "]{
+                    assert!(!mac.contains(word),"{} {} {}",lesson.key,field,word);
+                }
+                assert!(!guide_for(raw,true).contains("notepad "));
+            }
+        }
+    }
+    assert_eq!(count,115);
 }

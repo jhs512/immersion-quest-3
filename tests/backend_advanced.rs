@@ -29,7 +29,7 @@ async fn live_course_never_grades_answers_or_reuses_quiz_completions() {
     let mut seen = HashSet::new();
     for (index, (reference, title)) in course.lessons.iter().zip(titles).enumerate() {
         assert_eq!(old["lessons"][index]["id"], reference.id);
-        assert!(reference.revision.ends_with("-3"));
+        assert!(reference.revision.ends_with("-4"));
         let raw = bundled_courses::lesson_source(reference).unwrap();
         let lesson = Lesson::parse(raw, reference).unwrap();
         assert_eq!(lesson.title, title);
@@ -80,7 +80,7 @@ fn installed_quiz_pins_never_roll_the_app_back() {
             .course()
             .lessons
             .iter()
-            .all(|r| r.revision.ends_with("-3")));
+            .all(|r| r.revision.ends_with("-4")));
         store.apply(&next).unwrap();
         let active = store.active(&legacy.repository).unwrap().unwrap();
         assert_eq!(next.fingerprint(), active.fingerprint());

@@ -17,7 +17,6 @@ import ipaddress
 import json
 import os
 import re
-import shlex
 import socket
 import subprocess
 import sys
@@ -109,30 +108,6 @@ def _names(key: str, work: Path, token: str) -> str:
     return f"mq-{token}"
 
 
-def _terminal_setup(work: Path) -> str:
-    windows_path = "'" + str(work).replace("'", "''") + "'"
-    return f"""\
-새 터미널을 열 때마다 내 운영체제의 줄을 모두 붙여 넣어요.
-이 설정은 그 터미널 창에만 남아요.
-
-[Windows PowerShell]
-cd {windows_path}
-$env:DOCKER_CONTEXT = 'desktop-linux'
-Remove-Item Env:DOCKER_HOST -ErrorAction Ignore
-$lab = Get-Content cluster-name.txt
-$port = Get-Content port.txt
-function mqk {{ kubectl --kubeconfig kubeconfig.yaml --context "kind-$lab" @args }}
-
-[macOS 터미널]
-cd {shlex.quote(str(work))}
-export DOCKER_CONTEXT=desktop-linux
-unset DOCKER_HOST
-lab=$(cat cluster-name.txt)
-port=$(cat port.txt)
-mqk() {{ kubectl --kubeconfig kubeconfig.yaml --context "kind-$lab" "$@"; }}
-"""
-
-
 def prepare(key: str, work: Path, token: str) -> None:
     """설계도 초안과 이름표 파일만 만든다. 클러스터나 자원은 만들지 않는다."""
     work = Path(work)
@@ -140,7 +115,6 @@ def prepare(key: str, work: Path, token: str) -> None:
     files = {
         "cluster-name.txt": name + "\n",
         "port.txt": f"{20000 + int(token, 16) % 10000}\n",
-        "terminal-setup.txt": _terminal_setup(work),
         "pod.yaml": POD_YAML,
         "deployment.yaml": DEPLOYMENT_YAML,
         "service.yaml": SERVICE_YAML,
@@ -254,7 +228,7 @@ class _Lab:
     def container(self) -> dict:
         if not self.containers():
             raise RuntimeError(f"{self.name} 클러스터가 없어요. "
-                               "「전용 클러스터 만들기」 스텝의 명령부터 실행하세요.")
+                               "「전용 클러스터의 노드 확인하기」 스텝의 명령부터 실행하세요.")
         found = json.loads(_docker(self.work, "inspect", "--type", "container", self.node))[0]
         if found["Config"]["Labels"].get("io.x-k8s.kind.cluster") != self.name:
             raise RuntimeError("이 실습에서 만든 노드가 아니에요.")
@@ -346,6 +320,8 @@ def _read_state(work: Path) -> dict:
 
 def _write_state(work: Path, state: dict) -> None:
     temporary = work / (STATE_FILE + ".tmp")
+    if temporary.is_symlink():
+        raise RuntimeError("연결된 상태 파일은 사용할 수 없어요.")
     temporary.write_text(json.dumps(state, ensure_ascii=False, indent=1), "utf-8")
     temporary.replace(work / STATE_FILE)
 
@@ -698,7 +674,7 @@ def _check_app_cleanup(lab: _Lab, state: dict) -> str:
 
 def _check_cluster_delete(lab: _Lab) -> str:
     state = _read_state(lab.work)
-    before = _need(state, "cluster", "전용 클러스터 만들기")
+    before = _need(state, "cluster", "전용 클러스터의 노드 확인하기")
     if lab.containers():
         raise RuntimeError(f"{lab.name} 노드가 아직 있어요. kind delete cluster 명령을 실행하세요.")
     path = lab.work / "kubeconfig.yaml"
@@ -733,6 +709,16 @@ CLUSTER_CHECKS = {
 STEP_IDS = [*LOCAL_CHECKS, *CLUSTER_CHECKS, "cluster-delete"]
 
 
+def _snapshot(work, filename):
+    path = work / filename
+    try:
+        if path.is_symlink() or path.stat().st_size > 4000000:
+            raise ValueError
+        return json.loads(path.read_bytes())
+    except (ValueError, OSError):
+        raise RuntimeError(f"{filename} 조사 기록이 없거나 손상됐어요. 안내의 조회 명령을 다시 실행하세요.") from None
+
+
 def check(key: str, step: str, work: Path, token: str) -> str:
     """실제 상태가 맞으면 관찰 증거를 돌려주고, 아니면 RuntimeError로 안내한다."""
     work = Path(work)
@@ -741,17 +727,33 @@ def check(key: str, step: str, work: Path, token: str) -> str:
         raise RuntimeError(f"알 수 없는 스텝이에요: {step}")
     try:
         if step in LOCAL_CHECKS:
-            return LOCAL_CHECKS[step](work)
+            evidence = LOCAL_CHECKS[step](work)
+            if step == "docker-ready":
+                report = _snapshot(work, "engine.json")
+                valid = report["Version"] == _docker_ready(work) and report["Os"] == "linux"
+            elif step == "install-kind":
+                report = _snapshot(work, "control.json")[0]
+                valid = report["Id"] == _Lab(work, name).container()["Id"] and report["State"]["Running"]
+            else:
+                report = _snapshot(work, "client.json")
+                valid = report["clientVersion"]["gitVersion"] == json.loads(_run(work, "kubectl", "version", "--client", "-o", "json"))["clientVersion"]["gitVersion"]
+            if not valid:
+                raise RuntimeError("조사한 대상과 실습 환경이 달라요. MQ 터미널에서 다시 조회하세요.")
+            return evidence
         lab = _Lab(work, name)
         if step == "cluster-delete":
             return _check_cluster_delete(lab)
         container = lab.container()
         if step == "cluster-create":
-            return _check_cluster(lab, {})
+            evidence = _check_cluster(lab, {})
+            items = _snapshot(work, "nodes.json")["items"]
+            if len(items) != 1 or not _ready(items[0]) or _uid(items[0]) != _uid(lab.get("node", lab.node)):
+                raise RuntimeError("내 노드가 Ready일 때 다시 조회하세요.")
+            return evidence
         state = _read_state(work)
-        if _need(state, "cluster", "전용 클러스터 만들기") != container["Id"]:
+        if _need(state, "cluster", "전용 클러스터의 노드 확인하기") != container["Id"]:
             raise RuntimeError("클러스터를 새로 만들었어요. "
-                               "「전용 클러스터 만들기」부터 차례로 다시 확인받으세요.")
+                               "「전용 클러스터의 노드 확인하기」부터 차례로 다시 확인받으세요.")
         evidence = CLUSTER_CHECKS[step](lab, state)
         _write_state(work, state)
         return evidence
