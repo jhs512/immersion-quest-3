@@ -143,7 +143,7 @@ def prove(me: Learner) -> None:
     finally:
         lesson._search_dirs = original
     for step in ("docker-ready", "install-kind", "install-kubectl"):
-        me.passes(step)
+        me.rejects(step, "조사 전")
 
     print("\n[클러스터]")
     for step in lesson.STEP_IDS[3:]:
@@ -151,6 +151,13 @@ def prove(me: Learner) -> None:
     print("  kind 클러스터를 만드는 중이에요.", flush=True)
     me.run("kind", "create", "cluster", "--name", me.name,
            "--kubeconfig", "kubeconfig.yaml", "--wait", "180s", timeout=900)
+    for step, filename, args in [
+        ("docker-ready","engine.json",["docker","--context","desktop-linux","version","--format","{{json .Server}}"]),
+        ("install-kind","control.json",["docker","--context","desktop-linux","inspect",me.name+"-control-plane"]),
+        ("install-kubectl","client.json",["kubectl","version","--client","-o","json"])]:
+        (me.work/filename).write_text(me.run(*args),encoding="utf8")
+        me.passes(step)
+    (me.work/"nodes.json").write_text(me.mqk("get","nodes","-o","json"),encoding="utf8")
     config = me.work / "kubeconfig.yaml"
     saved = config.read_bytes()
     marker = me.work / "plugin-ran.txt"

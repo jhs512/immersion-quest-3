@@ -10,7 +10,7 @@ pub fn prepare_desktop_path() {
     {
         let mut paths = gh_directories();
         if let Some(home) = std::env::var_os("HOME") {
-            paths.push(PathBuf::from(home).join(".local/bin"));
+            paths.push(PathBuf::from(&home).join(".docker/bin"));paths.push(PathBuf::from(home).join(".local/bin"));paths.push("/Applications/Docker.app/Contents/Resources/bin".into());
         }
         paths.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
         if let Ok(path) = std::env::join_paths(paths) { std::env::set_var("PATH", path); }
@@ -130,10 +130,15 @@ pub fn vim_executable()->Result<PathBuf,String>{
     #[cfg(windows)] {let bash=git_bash_executable()?;bash.ancestors().take(4).map(|p|p.join("usr/bin/vim.exe")).chain(bash.parent().map(|p|p.join("vim.exe"))).find(|p|p.is_file()).ok_or("Git for Windows의 Vim을 찾지 못했어요.".into())}
 }
 impl SetupTerminal {
-    pub fn open() -> Result<(Self, mpsc::Receiver<Vec<u8>>), String> {Self::open_with(None,None)}
-    pub fn open_practice(path:&std::path::Path,environment:&[(String,String)])->Result<(Self,mpsc::Receiver<Vec<u8>>),String> {Self::open_with(Some((path,environment)),None)}
-    pub fn open_vim(path:&std::path::Path,environment:&[(String,String)],script:&std::path::Path,file:&str)->Result<(Self,mpsc::Receiver<Vec<u8>>),String>{Self::open_with(Some((path,environment)),Some((script,file)))}
-    fn open_with(practice:Option<(&std::path::Path,&[(String,String)])>,editor:Option<(&std::path::Path,&str)>) -> Result<(Self, mpsc::Receiver<Vec<u8>>), String> {
+    pub fn open() -> Result<(Self, mpsc::Receiver<Vec<u8>>), String> {Self::open_with(None,None,false)}
+    pub fn open_practice(path:&std::path::Path,environment:&[(String,String)])->Result<(Self,mpsc::Receiver<Vec<u8>>),String> {Self::open_with(Some((path,environment)),None,false)}
+    pub fn open_vim(path:&std::path::Path,environment:&[(String,String)],script:&std::path::Path,file:&str)->Result<(Self,mpsc::Receiver<Vec<u8>>),String>{Self::open_with(Some((path,environment)),Some((script,file)),false)}
+    pub fn open_live(path:&std::path::Path)->Result<(Self,mpsc::Receiver<Vec<u8>>),String>{
+        if !path.is_dir() || path.is_symlink(){return Err("실습 경로를 확인하세요.".into())}
+        let env=vec![("DOCKER_CONTEXT".into(),"desktop-linux".into()),("KUBECONFIG".into(),path.join("kubeconfig.yaml").display().to_string()),("PATH".into(),crate::live_lab::tool_path())];
+        Self::open_with(Some((path,&env)),None,true)
+    }
+    fn open_with(practice:Option<(&std::path::Path,&[(String,String)])>,editor:Option<(&std::path::Path,&str)>,live:bool) -> Result<(Self, mpsc::Receiver<Vec<u8>>), String> {
         let pair=native_pty_system().openpty(PtySize {rows:20,cols:100,pixel_width:0,pixel_height:0}).map_err(|e|e.to_string())?;
         let vim_command=||->Result<CommandBuilder,String>{
             let executable=vim_executable()?;
@@ -141,10 +146,14 @@ impl SetupTerminal {
             let mut c=CommandBuilder::new(executable);c.arg("-N");c.arg("-u");c.arg(script);c.args(["-i","NONE","-n","--",file]);Ok(c)
         };
         #[cfg(windows)]
-        let mut command=if editor.is_some(){vim_command()?}else if practice.is_some(){let mut c=CommandBuilder::new(git_bash_executable()?);c.args(["--noprofile","--norc","-i","+m"]);c}else{let mut c=CommandBuilder::new("powershell.exe");c.args(["-NoLogo","-NoProfile","-NoExit","-Command",
+        let mut command=if editor.is_some(){vim_command()?}else if practice.is_some()&&!live{let mut c=CommandBuilder::new(git_bash_executable()?);c.args(["--noprofile","--norc","-i","+m"]);c}else{let mut c=CommandBuilder::new(if live{PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows 경로 오류")?).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")}else{PathBuf::from("powershell.exe")});c.args(["-NoLogo","-NoProfile","-NoExit","-Command",
             "$utf8=[System.Text.UTF8Encoding]::new($false);[Console]::InputEncoding=$utf8;[Console]::OutputEncoding=$utf8;$OutputEncoding=$utf8"]);c};
         #[cfg(not(windows))]
-        let mut command=if editor.is_some(){vim_command()?}else if practice.is_some(){let mut c=CommandBuilder::new("/bin/bash");c.args(["--noprofile","--norc","-i","+m"]);c}else{CommandBuilder::new(std::env::var_os("SHELL").unwrap_or_else(||"/bin/sh".into()))};
+        let mut command=if editor.is_some(){vim_command()?}else if practice.is_some(){let mut c=CommandBuilder::new("/bin/bash");if live {c.args(["--noprofile","--norc","-i"]);}else{c.args(["--noprofile","--norc","-i","+m"]);}c}else{CommandBuilder::new(std::env::var_os("SHELL").unwrap_or_else(||"/bin/sh".into()))};
+        if live {
+            for (key,_) in std::env::vars_os(){if key.to_string_lossy().starts_with("COMPOSE_"){command.env_remove(key);}}
+            command.env_remove("DOCKER_HOST");command.env("KUBERC","off");
+        }
         let paths=gh_directories().into_iter().chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect::<Vec<_>>());
         if let Ok(path)=std::env::join_paths(paths) {command.env("PATH",path);}
         command.env("TERM","xterm-256color");
@@ -155,7 +164,7 @@ impl SetupTerminal {
             for (key,value) in environment {command.env(key,value);}
         }
         #[cfg(windows)]
-        if let Some((_,environment))=practice {
+        if live {command.env_remove("DOCKER_HOST");} else if let Some((_,environment))=practice {
             // --noprofile/--norc does not add Git Bash's coreutils to a GUI app's PATH.
             let bash=git_bash_executable()?;
             let inherited=environment.iter().find(|(key,_)|key=="PATH").map(|(_,value)|std::ffi::OsString::from(value)).unwrap_or_else(||std::env::var_os("PATH").unwrap_or_default());

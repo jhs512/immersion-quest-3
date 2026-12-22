@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "lsn_16a58771-d37c-4560-af9c-2d2acdee2cf4",
-  "revision": "kubernetes-lab-3",
+  "revision": "kubernetes-lab-4",
   "title": "쿠버네티스 기초",
   "description": "로컬 실습 환경에 앱을 배포해요. 사본 수를 늘리고 하나를 지워 복구를 확인해요.",
   "objectives": [
@@ -26,26 +26,26 @@
           "id": "unt_9ae9c4b3-01d2-4f64-8a5b-0c61f30c970e",
           "title": "도구 준비하기",
           "objectives": [
-            "로컬 Docker 서버를 켜고 연결을 확인해요"
+            "Docker 서버 버전과 운영체제를 확인해요"
           ],
           "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_25f32999-4121-466a-a72e-5ee8a87773e8",
+              "id": "stp_b945970c-139a-4044-a14a-c715014d83e8",
               "objectives": [
-                "로컬 Docker 서버를 켜고 연결을 확인해요"
+                "Docker 서버 버전과 운영체제를 확인해요"
               ]
             },
             {
-              "id": "stp_b4d079fb-e4d9-4e85-afb0-01cdb4db270c",
+              "id": "stp_8c7c28e9-d167-46d3-9cef-fb290437e8db",
               "objectives": [
-                "연습용 클러스터를 만드는 kind를 설치해요"
+                "kind에서 내 노드 컨테이너를 찾아요"
               ]
             },
             {
-              "id": "stp_a9c0325e-49d2-4639-ba58-af698c5896e7",
+              "id": "stp_4c2623c4-a60a-43df-8589-c867efd546d3",
               "objectives": [
-                "클러스터에 일을 시키는 kubectl을 설치해요"
+                "kubectl의 클라이언트 버전을 확인해요"
               ]
             }
           ]
@@ -54,14 +54,14 @@
           "id": "unt_b453d9c1-b546-4ca1-974b-d99760004df5",
           "title": "내 전용 클러스터",
           "objectives": [
-            "전용 클러스터 만들기"
+            "전용 클러스터의 노드 확인하기"
           ],
           "premise": "작업 폴더에서 실습하고 실제 상태를 검사해요.",
           "steps": [
             {
-              "id": "stp_7edb01de-9514-49e2-9e12-e3df6786d213",
+              "id": "stp_b2c01106-3a78-4324-a2d3-b05a3f3c2e51",
               "objectives": [
-                "전용 클러스터 만들기"
+                "전용 클러스터의 노드 확인하기"
               ]
             },
             {
@@ -221,9 +221,9 @@
   ],
   "tasks": [
     {
-      "id": "stp_25f32999-4121-466a-a72e-5ee8a87773e8",
-      "title": "로컬 Docker 서버를 켜고 연결을 확인해요",
-      "goal": "쿠버네티스(Kubernetes)는 여러 앱을 대신 돌보는 프로그램이에요. 이번에는 내 컴퓨터 안에 작은 연습장을 만들어요. 연습장은 Docker 위에서 돌아가요.\n\n할 일\n1. Docker Desktop이 없으면 https://docs.docker.com/desktop/ 에서 설치하세요.\n2. Docker Desktop을 켜고 Engine running이 보일 때까지 기다리세요.\n3. 터미널을 여세요. Windows는 PowerShell, Mac은 터미널 앱이에요.\n4. 아래 명령을 입력하고 Enter를 누르세요.\n\n   docker --context desktop-linux version\n\n5. 출력에서 Client와 Server를 모두 찾으세요.\n6. MQ에서 확인을 누르세요.\n\n관찰과 원리\nClient는 내가 입력한 명령 도구예요. Server는 실제로 컨테이너를 돌리는 쪽이고요. 둘 다 보여야 일을 시킬 수 있어요.\n\n조심하세요\nDocker Desktop 설정의 Kubernetes는 켜지 않아도 돼요. 이 실습은 별도 연습장을 써요.",
+      "id": "stp_b945970c-139a-4044-a14a-c715014d83e8",
+      "title": "Docker 서버 버전과 운영체제를 확인해요",
+      "goal": "Version과 Os를 읽어 보세요. Docker Desktop은 리눅스 컨테이너를 실행해요.\n\n할 일\n1. MQ 터미널에서 이 명령으로 조사 기록을 파일에 저장하세요. > 뒤에 파일 이름을 써요.\n    docker version --format '{{json .Server}}' > engine.json\n2. 저장한 정보를 열고 현재 환경과 비교하세요.\n    type engine.json\n3. 실제 상태 검사를 눌러요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "docker-ready",
@@ -232,13 +232,13 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "Server 자리에 오류가 나오면 Docker Desktop이 아직 켜지는 중이에요. 1분쯤 기다린 뒤 같은 명령을 다시 실행하세요. Windows에서 desktop-linux를 못 찾으면 작업 표시줄의 고래 아이콘을 누르세요. Switch to Linux containers가 보이면 선택하세요.",
+      "retry_hint": "도구와 전용 클러스터가 준비된 뒤 명령을 실행하세요. 환경을 바꾸면 조사 파일도 다시 만드세요.",
       "narration": []
     },
     {
-      "id": "stp_b4d079fb-e4d9-4e85-afb0-01cdb4db270c",
-      "title": "연습용 클러스터를 만드는 kind를 설치해요",
-      "goal": "클러스터(cluster)는 쿠버네티스가 관리하는 컴퓨터 묶음이에요. kind는 Docker 안에 연습용 클러스터를 만들어 줘요.\n\n할 일\n1. 내 운영체제의 설치 명령을 실행하세요.\n\n   Windows\n   winget install -e --id Kubernetes.kind\n\n   Mac (Homebrew가 있을 때)\n   brew install kind\n\n2. 터미널을 닫고 새로 여세요.\n3. 아래 명령으로 설치된 버전을 확인하세요.\n\n   kind version\n\n4. MQ에서 확인을 누르세요.\n\n관찰과 원리\n버전이 나왔다면 컴퓨터가 kind 실행 파일을 찾은 거예요. 아직 클러스터는 만들지 않았어요.",
+      "id": "stp_8c7c28e9-d167-46d3-9cef-fb290437e8db",
+      "title": "kind에서 내 노드 컨테이너를 찾아요",
+      "goal": "kind는 Docker 안에 쿠버네티스 노드를 만들어요. kind version과 kind get clusters를 실행하고 echo $lab으로 내 이름을 먼저 확인하세요.\n\n할 일\n1. MQ 터미널에서 이 명령으로 조사 기록을 파일에 저장하세요. > 뒤에 파일 이름을 써요.\n    docker inspect \"$lab-control-plane\" > control.json\n2. 저장한 정보를 열고 현재 환경과 비교하세요.\n    type control.json\n3. 실제 상태 검사를 눌러요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "install-kind",
@@ -247,13 +247,13 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "이미 설치됐다는 안내가 나오면 버전 확인으로 넘어가세요. 명령을 못 찾으면 터미널을 새로 여세요. winget이나 Homebrew가 없으면 https://kind.sigs.k8s.io/docs/user/quick-start/ 의 설치 항목을 따라 하세요. 새로 설치한 뒤 MQ만 못 찾으면 MQ를 다시 여세요.",
+      "retry_hint": "도구와 전용 클러스터가 준비된 뒤 명령을 실행하세요. 환경을 바꾸면 조사 파일도 다시 만드세요.",
       "narration": []
     },
     {
-      "id": "stp_a9c0325e-49d2-4639-ba58-af698c5896e7",
-      "title": "클러스터에 일을 시키는 kubectl을 설치해요",
-      "goal": "kind는 연습장을 만들어요. 그 안에 앱을 띄우라고 시키는 도구는 kubectl이에요.\n\n할 일\n1. 이미 있는지 먼저 확인하세요.\n\n   kubectl version --client\n\n2. 명령을 못 찾으면 설치하세요. 버전이 나왔다면 4번으로 가세요.\n\n   Windows\n   winget install -e --id Kubernetes.kubectl\n\n   Mac\n   brew install kubectl\n\n3. 터미널을 새로 열고 1번 명령을 다시 실행하세요.\n4. MQ에서 확인을 누르세요.\n\n관찰과 원리\n--client는 내 도구의 버전만 보라는 뜻이에요. 서버에는 접속하지 않아요. 그래서 클러스터가 없어도 답이 나와요.",
+      "id": "stp_4c2623c4-a60a-43df-8589-c867efd546d3",
+      "title": "kubectl의 클라이언트 버전을 확인해요",
+      "goal": "kubectl은 클러스터에 요청을 보내는 도구예요. --client로 내 도구의 버전만 확인해요.\n\n할 일\n1. MQ 터미널에서 이 명령으로 조사 기록을 파일에 저장하세요. > 뒤에 파일 이름을 써요.\n    kubectl version --client -o json > client.json\n2. 저장한 정보를 열고 현재 환경과 비교하세요.\n    type client.json\n3. 실제 상태 검사를 눌러요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "install-kubectl",
@@ -262,13 +262,13 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "명령을 못 찾으면 터미널을 새로 여세요. 설치 프로그램이 없으면 https://kubernetes.io/docs/tasks/tools/ 에서 내 운영체제를 고르세요. 새로 설치한 뒤 MQ만 못 찾으면 MQ를 다시 여세요.",
+      "retry_hint": "도구와 전용 클러스터가 준비된 뒤 명령을 실행하세요. 환경을 바꾸면 조사 파일도 다시 만드세요.",
       "narration": []
     },
     {
-      "id": "stp_7edb01de-9514-49e2-9e12-e3df6786d213",
-      "title": "전용 클러스터 만들기",
-      "goal": "이제 이번 실습에만 쓸 클러스터를 만들어요. 접속 정보도 실습 폴더의 kubeconfig.yaml에 따로 담아요. 평소 쓰는 클러스터와 섞이지 않게 하려는 거예요.\n\nMQ가 준비한 파일\ncluster-name.txt에는 내 클러스터 이름이 있어요. terminal-setup.txt에는 새 터미널용 명령이 있어요.\n\n할 일\n1. MQ가 알려 준 실습 폴더에서 terminal-setup.txt를 편집기로 여세요.\n2. 내 운영체제의 줄을 모두 복사해 터미널에 붙여 넣고 Enter를 누르세요. 마지막 mqk 줄은 다음 스텝에서 설명해요.\n3. 내 클러스터 이름을 확인하세요. mq-로 시작해야 해요.\n\n   echo $lab\n\n4. 클러스터를 만드세요. 처음에는 몇 분 걸릴 수 있어요.\n\n   kind create cluster --name $lab --kubeconfig kubeconfig.yaml --wait 180s\n\n5. 만들어진 목록에서 내 이름을 찾으세요.\n\n   kind get clusters\n\n6. MQ에서 확인을 누르세요.\n\n관찰과 원리\nkind는 Docker 컨테이너 하나를 컴퓨터처럼 써요. 이 컴퓨터 한 대를 노드(node)라고 불러요. kubeconfig는 클러스터 주소와 열쇠가 담긴 파일이에요.\n\n조심하세요\n--kubeconfig를 빼면 접속 정보가 평소 쓰는 기본 파일에 들어가요. 만들 때와 지울 때 꼭 붙이세요.",
+      "id": "stp_b2c01106-3a78-4324-a2d3-b05a3f3c2e51",
+      "title": "전용 클러스터의 노드 확인하기",
+      "goal": "MQ가 만든 전용 클러스터를 조사해요. mqk는 전용 kubeconfig.yaml만 쓰는 kubectl이에요. mqk get nodes로 Ready인 노드의 이름을 먼저 확인하세요.\n\n할 일\n1. MQ 터미널에서 이 명령으로 조사 기록을 파일에 저장하세요. > 뒤에 파일 이름을 써요.\n    mqk get nodes -o json > nodes.json\n2. 저장한 정보를 열고 현재 환경과 비교하세요.\n    type nodes.json\n3. 실제 상태 검사를 눌러요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "cluster-create",
@@ -277,7 +277,7 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "이름이 비어 있으면 terminal-setup.txt의 줄을 다시 붙여 넣으세요. 만들다가 실패했다면 kind delete cluster --name $lab --kubeconfig kubeconfig.yaml을 실행하세요. 그다음 만들기 명령을 다시 실행하세요. 메모리가 부족하면 다른 컨테이너를 잠시 멈추세요. kubeconfig.yaml만 없으면 kind export kubeconfig --name $lab --kubeconfig kubeconfig.yaml을 실행하세요.",
+      "retry_hint": "도구와 전용 클러스터가 준비된 뒤 명령을 실행하세요. 환경을 바꾸면 조사 파일도 다시 만드세요.",
       "narration": []
     },
     {
@@ -292,7 +292,7 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "mqk를 못 찾으면 새 터미널이라서 그래요. terminal-setup.txt의 줄을 다시 붙여 넣으세요. STATUS가 NotReady면 잠시 뒤 다시 조회하세요. 이름표를 다른 값으로 붙였다면 5번 명령 끝에 --overwrite를 붙여 실행하세요.",
+      "retry_hint": "mqk를 못 찾으면 새 터미널이라서 그래요. 환경 다시 준비를 누르세요. STATUS가 NotReady면 잠시 뒤 다시 조회하세요. 이름표를 다른 값으로 붙였다면 5번 명령 끝에 --overwrite를 붙여 실행하세요.",
       "narration": []
     },
     {
@@ -403,7 +403,7 @@
     {
       "id": "stp_885eb604-9798-4f92-b457-40be0333affa",
       "title": "내 컴퓨터에서 앱에 HTTP로 접속해요",
-      "goal": "ClusterIP Service는 클러스터 안에서만 쓰는 주소예요. 내 컴퓨터에서 열려면 잠깐 통로가 필요해요. port-forward가 그 통로를 만들어요.\n\n할 일\n1. 새 터미널을 하나 더 여세요.\n2. 새 터미널에 terminal-setup.txt의 줄을 붙여 넣으세요.\n3. 새 터미널에서 통로를 여세요. 이 창은 닫지 마세요.\n\n   mqk port-forward --address 127.0.0.1 service/web \"${port}:80\"\n\n4. 원래 터미널로 돌아와 앱에 요청하세요.\n\n   Windows\n   curl.exe \"http://127.0.0.1:${port}\"\n\n   Mac\n   curl \"http://127.0.0.1:${port}\"\n\n5. 응답에서 Hostname 줄을 찾으세요.\n6. Pod 이름과 같은지 비교하세요.\n\n   mqk get pods\n\n7. 통로를 켠 채로 MQ에서 확인을 누르세요.\n\n관찰과 원리\nHostname은 요청에 답한 Pod의 이름이에요. 내 요청이 실제 Pod까지 갔다는 뜻이죠.\n\n조심하세요\n3번 명령이 끝나지 않고 멈춘 것처럼 보여도 정상이에요. 통로를 유지하는 중이에요.",
+      "goal": "Service는 클러스터 안의 주소예요. port-forward로 내 컴퓨터에서 잠깐 접속해요.\n\n할 일\n1. mqk get pods로 Pod 이름을 먼저 읽어요.\n2. 아래 명령을 실행하고 Forwarding이 보이면 그대로 두세요.\n    mqk port-forward --address 127.0.0.1 service/web \"${port}:80\"\n3. 실제 상태 검사를 누르면 MQ가 이 주소에 HTTP 요청을 보내요. 응답에 내 Pod 이름이 있는지 확인하고 Ctrl+C로 통로를 닫아요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "http-open",
@@ -412,7 +412,7 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "연결이 거부되면 port-forward 창이 켜져 있는지 보세요. 포트를 쓸 수 없다고 나오면 port.txt의 숫자를 28080처럼 바꾸세요. 저장한 뒤 두 터미널에 terminal-setup.txt의 줄을 다시 붙여 넣으세요. Pod가 바뀌어 통로가 끊겼다면 3번 명령만 다시 실행하세요.",
+      "retry_hint": "로컬 포트가 이미 쓰이는지 확인하세요. 통로를 닫았다면 다시 실행해요.",
       "narration": []
     },
     {
@@ -463,7 +463,7 @@
     {
       "id": "stp_fe08adca-e8d4-4944-84ef-27a407c95a21",
       "title": "이전 배포로 되돌리고 접속을 확인해요",
-      "goal": "장애 때는 먼저 되돌려 안정시켜요. 그다음 설계도 파일도 고쳐요. 순서대로 해 봐요.\n\n할 일\n1. 배포 기록을 확인하세요.\n\n   mqk rollout history deployment/web\n\n2. 바로 앞 배포로 되돌리세요.\n\n   mqk rollout undo deployment/web\n\n3. 복구가 끝날 때까지 기다리세요.\n\n   mqk rollout status deployment/web --timeout=120s\n\n4. deployment.yaml의 image를 아래 값으로 되돌리고 저장하세요.\n\n   traefik/whoami:v1.10.1\n\n5. 고친 파일을 적용하세요.\n\n   mqk apply -f deployment.yaml\n\n6. Pod 세 개가 모두 준비됐는지 보세요.\n\n   mqk get pods\n\n7. port-forward 창을 보세요. 끊겼다면 그 창에서 다시 실행하세요.\n\n   mqk port-forward --address 127.0.0.1 service/web \"${port}:80\"\n\n8. 원래 터미널에서 요청해 Hostname을 확인하세요.\n\n   Windows\n   curl.exe \"http://127.0.0.1:${port}\"\n\n   Mac\n   curl \"http://127.0.0.1:${port}\"\n\n9. 통로를 켠 채로 MQ에서 확인을 누르세요.\n\n관찰과 원리\n고장 난 Pod만 사라지고 다시 셋이 됐어요. 마지막 요청으로 실제 접속까지 확인했고요.\n\n조심하세요\nundo는 클러스터만 되돌려요. 내 파일은 그대로예요. 파일을 안 고치면 다음 apply에서 같은 장애가 다시 나요.",
+      "goal": "장애 때는 먼저 되돌려 안정시켜요. 그다음 설계도 파일도 고쳐요. 순서대로 해 봐요.\n\n할 일\n1. 배포 기록을 확인하세요.\n\n   mqk rollout history deployment/web\n\n2. 바로 앞 배포로 되돌리세요.\n\n   mqk rollout undo deployment/web\n\n3. 복구가 끝날 때까지 기다리세요.\n\n   mqk rollout status deployment/web --timeout=120s\n\n4. deployment.yaml의 image를 아래 값으로 되돌리고 저장하세요.\n\n   traefik/whoami:v1.10.1\n\n5. 고친 파일을 적용하세요.\n\n   mqk apply -f deployment.yaml\n\n6. Pod 세 개가 모두 준비됐는지 보세요.\n\n   mqk get pods\n\n7. 통로를 다시 열고 실제 상태 검사를 눌러요. MQ가 HTTP 응답의 Pod 이름을 확인해요.\n    mqk port-forward --address 127.0.0.1 service/web \"${port}:80\"\n\n관찰과 원리\n고장 난 Pod만 사라지고 다시 셋이 됐어요. 마지막 요청으로 실제 접속까지 확인했고요.\n\n조심하세요\nundo는 클러스터만 되돌려요. 내 파일은 그대로예요. 파일을 안 고치면 다음 apply에서 같은 장애가 다시 나요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "rollback",
@@ -478,7 +478,7 @@
     {
       "id": "stp_e3ef2d0c-e6c5-42d9-a13a-9f6d80275256",
       "title": "통로를 닫고 앱 자원을 정리해요",
-      "goal": "이제 만든 것을 정리해요. Pod만 지우면 관리자가 다시 만들죠? 그래서 Deployment를 지워야 해요.\n\n할 일\n1. port-forward 창에서 Ctrl+C를 누르세요. 통로가 닫혀요.\n2. 원래 터미널에서 두 설계도로 만든 자원을 지우세요.\n\n   mqk delete -f service.yaml -f deployment.yaml\n\n3. 남은 자원을 확인하세요.\n\n   mqk get \"deployments,services,pods\"\n\n4. web이 남아 있으면 잠시 뒤 3번을 다시 실행하세요.\n5. MQ에서 확인을 누르세요.\n\n관찰과 원리\nDeployment를 지우면 그 아래 Pod도 함께 정리돼요. 목록에 남은 kubernetes Service는 클러스터가 스스로 쓰는 거예요. 지우지 마세요.",
+      "goal": "이제 만든 것을 정리해요. Pod만 지우면 관리자가 다시 만들죠? 그래서 Deployment를 지워야 해요.\n\n할 일\n1. port-forward 창에서 Ctrl+C를 누르세요. 통로가 닫혀요.\n2. MQ 터미널에서 두 설계도로 만든 자원을 지우세요.\n\n   mqk delete -f service.yaml -f deployment.yaml\n\n3. 남은 자원을 확인하세요.\n\n   mqk get \"deployments,services,pods\"\n\n4. web이 남아 있으면 잠시 뒤 3번을 다시 실행하세요.\n5. MQ에서 확인을 누르세요.\n\n관찰과 원리\nDeployment를 지우면 그 아래 Pod도 함께 정리돼요. 목록에 남은 kubernetes Service는 클러스터가 스스로 쓰는 거예요. 지우지 마세요.",
       "question": "실제 상태 검사 버튼이 없다면 MQ 앱을 업데이트하세요. 이 편집기에서는 실습을 통과할 수 없어요.",
       "language": "python",
       "live_lab": "app-cleanup",
@@ -502,7 +502,7 @@
       "required": true,
       "starter_code": "",
       "solution": "",
-      "retry_hint": "이름이 비어 있으면 terminal-setup.txt의 줄을 다시 붙여 넣으세요. 접속 정보가 남았다고 나오면 --kubeconfig kubeconfig.yaml을 붙였는지 보세요. 빠뜨렸다면 3번 명령을 그대로 다시 실행하세요. 이미 지운 뒤 실행해도 괜찮아요.",
+      "retry_hint": "이름이 비어 있으면 환경 다시 준비를 누르세요. 접속 정보가 남았다고 나오면 --kubeconfig kubeconfig.yaml을 붙였는지 보세요. 빠뜨렸다면 3번 명령을 그대로 다시 실행하세요. 이미 지운 뒤 실행해도 괜찮아요.",
       "narration": []
     }
   ]

@@ -458,6 +458,8 @@ def _start_server(key, work, token):
     old = _marker(work).get("volumes")
     volumes = {v for v in old if isinstance(v, str)} if isinstance(old, list) else set()
     volumes |= {m["Name"] for m in info.get("Mounts", []) if m.get("Type") == "volume" and m.get("Name")}
+    if (work / MARKER).is_symlink():
+        raise RuntimeError("연결된 상태 파일은 사용할 수 없어요.")
     _write(work / MARKER, json.dumps({"token": token, "volumes": sorted(volumes)}))
     return f"내 서버가 healthy예요. 컨테이너 {cid[:12]}, 이 컴퓨터의 포트는 {port}예요."
 
@@ -1277,7 +1279,19 @@ def check(key, step, work, token):
     work = _validate(key, work, token)
     try:
         if step == "start-server":
-            return _start_server(key, work, token)
+            evidence = _start_server(key, work, token)
+            snapshot = work / "server.json"
+            try:
+                if snapshot.is_symlink() or snapshot.stat().st_size > 1000000:
+                    raise ValueError
+                data = json.loads(snapshot.read_bytes())
+                _, cid, port, _ = _server(key, work, token)
+                if (data["ID"] != cid or data["Health"] != "healthy" or
+                        not any(entry["PublishedPort"] == port for entry in data["Publishers"])):
+                    raise ValueError
+            except (OSError, ValueError, KeyError, TypeError):
+                raise RuntimeError("현재 서버의 ID와 건강 상태, 포트를 server.json에서 확인할 수 없어요. 2번 조회 명령을 다시 실행하세요.") from None
+            return evidence
         if step == "cleanup":
             return _cleanup(key, work, token)
         if step == "build-first" and key in LEARNER:

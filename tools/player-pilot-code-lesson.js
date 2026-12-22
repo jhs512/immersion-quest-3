@@ -88,19 +88,54 @@
     const label=pilot.label+' '+(index+1);
     await wait(()=>document.querySelector('.repository-task')?.dataset.taskId===task.id&&document.querySelector('.live-lab'),label+' live');
     const submit=button('실제 상태 검사');
-    if(!submit||document.querySelector('.coding-pane .answer-state-bridge, .coding-pane textarea.code-editor, .coding-pane input[type=radio]')||!button('터미널 열기')||!button('폴더 열기'))throw Error(label+' unexpected answer surface');
+    if(!submit||document.querySelector('.coding-pane .answer-state-bridge, .coding-pane textarea.code-editor, .coding-pane input[type=radio]'))throw Error(label+' unexpected answer surface');
     if(index===0){
      if(!submit.disabled)throw Error('Missing local execution consent');
-     document.querySelector('.live-lab input[type=checkbox]').click();
-     await click('실제 상태 검사');
-     await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='incorrect',label+' unprepared');
-     await click('실습 폴더 준비');
-     await wait(()=>document.querySelector('.output')?.textContent.includes('준비됨'),label+' prepared');
      if(pilot.verifyDocker){
+      document.querySelector('.live-lab input[type=checkbox]').click();
+      await wait(()=>!submit.disabled&&window.mq3SetupTerminal?.text().includes('PS '),label+' terminal',240000);
+      await click('실제 상태 검사');
+      await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='incorrect',label+' no snapshot');
+      const shell=window.mq3SetupTerminal;
+      shell.command('docker compose stop kafka; echo (1000 + 333)');
+      await wait(()=>shell.text().includes('1333'),label+' stop');
+      await click('실제 상태 검사');
+      await wait(()=>submit.disabled&&document.querySelector('.live-lab').textContent.includes('환경 준비 필요'),label+' unavailable');
+      await click('환경 다시 준비');
+      await wait(()=>!submit.disabled&&shell.text().includes('PS '),label+' restore',240000);
+      const files=document.querySelector('.live-lab details');
+      files.open=true;
+      const fill=(field,text)=>{field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}))};
+      fill(files.querySelector('input'),'probe.json');
+      await new Promise(r=>setTimeout(r,200));
+      files.querySelector('button').click();
+      await wait(()=>files.querySelector('textarea'),label+' open file');
+      fill(files.querySelector('textarea'),'{"mq":23}');
+      await new Promise(r=>setTimeout(r,200));
+      files.querySelectorAll('button')[1].click();
+      await wait(()=>files.textContent.includes('저장했어요'),label+' save file');
+      files.open=false;
+      shell.command('$mqProbe = (Get-Content probe.json | ConvertFrom-Json).mq');
+      shell.command('Start-Sleep -Seconds 90');
+      await new Promise(r=>setTimeout(r,900));
+      await shell.typeKeys('\x03');
+      await new Promise(r=>setTimeout(r,300));
+      shell.command("docker compose ps --format json --no-trunc kafka > server.json; echo ('read-' + ($mqProbe + 3701))");
+      await wait(()=>shell.text().includes('read-3724')&&shell.text().trim().endsWith('>'),label+' PTY');
       await click('실제 상태 검사');
       await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='passed',label+' Docker probe');
       if(button('여기 머물기'))await click('여기 머물기');
+      checked.push('파일 저장 · PTY 파일 읽기 · Ctrl+C 중단');
+      checked.push('자동 준비 · 미수행 거절 · 서버 중단 감지 · 복구 · PTY 환경 유지 · 실제 통과');
      }
+    }
+    if(index===1&&pilot.verifyDocker){
+      const shell=window.mq3SetupTerminal;
+      await wait(()=>!submit.disabled&&shell.text().includes('read-3724'),label+' shell retained',120000);
+      shell.command("docker compose down -v; if ($LASTEXITCODE -eq 0 -and !(docker compose ps -aq)) { echo ('removed-' + ($mqProbe + 3456)) }");
+      await wait(()=>shell.text().includes('removed-3479'),label+' teardown');
+      document.querySelector('.live-lab input[type=checkbox]').click();
+      checked.push('단계 이동 후 셸 변수 유지 · 정리');
     }
     checked.push(label+' local workspace, no answer field');
     if(index<pilot.tasks.length-1)molipShortcuts.move('next');

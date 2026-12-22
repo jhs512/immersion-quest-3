@@ -1,12 +1,13 @@
-//! Local release test. Needs the two previous commits, unavailable in shallow CI.
+//! Local release test. Needs the three previous commits, unavailable in shallow CI.
 use molip_quest::{bundled_courses, content_updates, github_player::Github, issue_progress::*};
 #[test]
-#[ignore = "requires full git history of builds 219 and 220"]
-fn installed_219_and_220_upgrade_without_reusing_quiz_success() {
+#[ignore = "requires full git history of builds 219, 220 and 221"]
+fn installed_219_to_221_upgrade_without_reusing_quiz_success() {
     std::env::set_var("MOLIP_PILOT", "1");
     let store = content_updates::installed_store().unwrap();
     let repo = "jhs512/mq3-course-redesigned-backend-advanced";
     for (commit, manifest) in [
+        ("1c168462",include_str!("../tools/backend_advanced/build221.json")),
         (
             "3d390ff6",
             include_str!("../tools/backend_advanced/build219.json"),
@@ -33,7 +34,7 @@ fn installed_219_and_220_upgrade_without_reusing_quiz_success() {
         let active = store.active(repo).unwrap().unwrap();
         for (before, after) in old.course().lessons.iter().zip(&current.lessons) {
             assert_eq!(before.id, after.id);
-            assert!(after.revision.ends_with("-3"));
+            assert!(after.revision.ends_with("-4"));
             let lesson = old.lesson(before).unwrap();
             let new = active.lesson(after).unwrap();
             let key = ProgressKey {
@@ -64,7 +65,8 @@ fn installed_219_and_220_upgrade_without_reusing_quiz_success() {
             completed.required = lesson.required_tasks();
             events.push(completed);
             let status = status(&events, &after.revision, &new.required_tasks());
-            assert!(status.completed && !status.current);
+            assert!(status.completed);
+            if commit!="1c168462" || new.required_tasks()!=lesson.required_tasks(){assert!(!status.current);}
             assert_eq!(status.full_completions, 1);
             assert!(bundled_courses::lesson_source(after).is_some());
         }

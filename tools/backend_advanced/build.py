@@ -48,7 +48,7 @@ def build_lesson(key):
     for row in rows:
         name, label, goal, body, hint = (row[field] for field in ("id", "unit", "title", "guide", "hint"))
         assert re.fullmatch(r"[a-zA-Z0-9_-]+", name) and body and hint
-        step = code("stp", key + "/live/" + name)
+        step = code("stp", key + "/live/" + name + ("/survey" if name in {"start-server","docker-ready","install-kind","install-kubectl","cluster-create"} else ""))
         STEPS.append((step, family, key, name))
         if not units or units[-1]["title"] != label:
             units.append(dict(id=code("unt", key + "/live/" + name), title=label,
@@ -59,14 +59,14 @@ def build_lesson(key):
                           retry_hint=hint, narration=[]))
     assert len({t["id"] for t in tasks}) == len(rows) > 1
     chapters = [dict(id=code("chp", key + "/live"), title=title, objectives=[description], units=units)]
-    return dict(schema_version=2, id=code("lsn", key), revision=key + "-3", title=title,
+    return dict(schema_version=2, id=code("lsn", key), revision=key + "-4", title=title,
                 description=description, objectives=[description], sources=sources, review_enabled=False,
                 sections=[], chapters=chapters, tasks=tasks)
 
 
 def bundle():
     # Include only trusted sources. Never package caches, student work or proof scripts.
-    paths = [LIVE / "run.py"]
+    paths = [LIVE / "run.py", LIVE / "environment.py"]
     for family in sorted({row[1] for row in STEPS}):
         paths.append(LIVE / family / "check.py")
     for area in ("starter", "tests"):
@@ -97,7 +97,7 @@ def main():
     course = dict(schema_version=2, id=code("crs", KEY), title="백엔드 심화",
                   description="주문 한 건을 보내고 상품을 찾아봐요. 앱을 복구하고 판매 대금이 정산되기까지 따라가요.",
                   objectives=["주문이 전달되는 경로를 따라가요.", "동의어와 초성으로 상품을 찾아요.", "앱을 배포하고 복구를 확인해요.", "주문과 정산의 각 단계를 검증해요."],
-                  scope_note="최신 MQ와 Python 3.10 이상이 필요해요. 로컬 터미널과 파일을 사용해요. 검사할 때 직접 작성한 코드가 내 컴퓨터에서 실행돼요. 각 수업의 마지막 정리까지 진행하세요.",
+                  scope_note="최신 MQ에서 필요한 실습 도구를 준비해요. MQ 안의 터미널과 실습 파일을 사용해요. 검사할 때 직접 작성한 코드가 내 컴퓨터에서 실행돼요. 각 수업의 마지막 정리까지 진행하세요.",
                   repository="jhs512/mq3-course-redesigned-" + KEY,
                   categories=[dict(id=k, title=v) for k, v in categories.items()], lessons=[])
     catalog = dict(key=KEY, lessons=[])
