@@ -1,3 +1,5 @@
+> 빌드 220의 이전 기획 기록입니다. 현행 실습은 [실행형 수업 문서](../../tools/backend_advanced/README.md)와 [실습 원본](../../live)을 따릅니다.
+
 # 백엔드 심화 수업별 설계와 대표 문제 · 승인본
 
 2026-12-21 사용자 승인. MQ main fa2d2c79, 공통 교육 철학 docs/content-rules.md fa41bfcb 기준.

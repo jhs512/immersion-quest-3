@@ -1,0 +1,352 @@
+[
+  {
+    "id": "op01-join-all",
+    "unit": "01 · 회원 여섯 명",
+    "title": "회원 여러 명을 거래 하나로 묶어 가입시켜요",
+    "guide": "자, 이 수업은 주문 한 건이 정산되기까지를 실제 Spring Boot 앱으로 따라가요. 작업 폴더에는 완성된 예제 앱이 복사돼 있어요. 다만 src/main/java/com/back/practice 폴더와 몇몇 파일은 빈칸으로 바꿔 뒀어요. 이 빈칸을 여러분이 채워요.\n\n조심하세요: 이 실습은 여러분이 쓴 코드를 내 컴퓨터에서 실행해요. 결제는 가짜 승인만 써요. 진짜 카드 정보나 결제 키는 넣지 마세요.\n\n**할 일**\n1. 작업 폴더에서 터미널을 여세요.\n2. `java -version`을 실행해 25가 보이는지 확인하세요.\n3. `.\\gradlew.bat test --tests com.back.mq.S01Test`를 실행하세요. macOS/Linux는 `sh gradlew test --tests com.back.mq.S01Test`예요. 처음에는 도구를 받느라 오래 걸려요. FAILED가 보이면 정상이에요.\n4. `src/main/java/com/back/practice/L01JoinAll.java`를 여세요.\n5. joinAll 안에 for 문을 쓰세요. usernames의 이름마다 `memberFacade.join(username, \"1234\", username)`을 부르세요.\n6. 3번 명령을 다시 실행하세요. 아직 실패해요. 실패 문구에서 t01x, t01y가 남았다는 줄을 찾으세요.\n7. joinAll 메서드 위에 `@Transactional`을 붙이세요. import는 `org.springframework.transaction.annotation.Transactional`이에요.\n8. 3번 명령을 다시 실행해 BUILD SUCCESSFUL을 확인한 뒤 MQ에 확인을 요청하세요.\n\n원리: 테스트는 t01x, t01y, t01x 순서로 가입시켜요. 세 번째에서 중복으로 실패하죠? 거래(transaction)가 없으면 앞의 두 명은 이미 저장돼 남아요. 거래 하나로 묶으면 중간 실패가 앞의 가입까지 되돌려요(rollback).",
+    "hint": "BUILD FAILED인데 테스트 결과가 없으면 컴파일 오류예요. 터미널에서 error: 가 있는 줄의 파일과 줄 번호를 보세요. 「t01x, t01y도 남지 않아야」 메시지면 @Transactional이 빠졌거나 다른 패키지의 Transactional을 import한 거예요. org.springframework.transaction.annotation을 쓰세요."
+  },
+  {
+    "id": "op02-post-count",
+    "unit": "02 · 글에 작성자 붙이기",
+    "title": "글에 붙은 작성자로 사람별 글 수를 세요",
+    "guide": "앱을 켜면 PostDataInit이 글 여섯 개를 써요. 글(Post)마다 작성자(author)가 붙어 있죠. 사람 수와 글 수를 나눠 봐요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/post/in/PostDataInit.java`를 열어 누가 몇 개를 쓰는지 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S02Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L02PostCount.java`를 여세요.\n4. countByUsername에서 `postFacade.findByOrderByIdDesc()`의 stream을 만드세요.\n5. filter로 `post.getAuthor().getUsername()`이 username과 같은 글만 남기고 count()를 돌려주세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: 작성자는 지연 로딩(LAZY)이에요. 메서드 위의 `@Transactional(readOnly = true)`를 지우면 LazyInitializationException이 나요. 한 번 지우고 실행해 본 뒤 되돌려 보세요.\n\n원리: 글이 작성자를 직접 가리키면 편하지만, 글을 읽을 때마다 회원 쪽 객체가 따라와요. 이 비용이 뒤에서 모듈을 나누는 이유가 돼요.",
+    "hint": "0이 나오면 filter 조건을 확인하세요. 문자열 비교는 == 가 아니라 equals예요. LazyInitializationException이면 @Transactional(readOnly = true)가 빠졌어요. 채점은 H2 표에서 직접 센 값과 비교해요."
+  },
+  {
+    "id": "op03-comment-authors",
+    "unit": "03 · 댓글은 글에 달아요",
+    "title": "글 하나의 댓글 작성자를 달린 순서로 모아요",
+    "guide": "댓글(PostComment)은 글에 소속돼요. 글을 지우면 댓글도 지워지죠(cascade). 그래서 댓글 목록은 글이 들고 있어요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/post/domain/Post.java`를 열어 comments 필드와 addComment 메서드를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S03Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L03CommentAuthors.java`를 여세요.\n4. `postFacade.findById(postId).orElseThrow()`로 글을 찾으세요.\n5. `getComments()`를 stream으로 바꾸고 `comment.getAuthor().getUsername()`으로 map한 뒤 toList()로 돌려주세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 개수가 같아도 순서와 작성자가 다르면 다른 데이터예요. 채점은 1~4번 글의 댓글을 H2에서 id 순서로 읽어 여러분 결과와 한 줄씩 비교해요.",
+    "hint": "빈 목록이 나오면 TODO의 return List.of()가 남아 있는지 보세요. 순서가 다르면 정렬하지 말고 getComments()의 순서를 그대로 쓰세요."
+  },
+  {
+    "id": "op04-direct-score",
+    "unit": "04 · 점수를 직접 더해 봐요",
+    "title": "글 쪽 코드가 회원 점수를 직접 더하는 버전을 만들어요",
+    "guide": "이번 스텝은 일부러 결합된 코드를 만들어요. 글을 쓰는 쪽이 회원 점수 규칙(글 3점, 댓글 1점)을 직접 알고 더해요. 6강에서 이걸 고쳐요. 비교하려고 이 파일은 끝까지 남겨요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S04Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L04DirectScore.java`를 여세요.\n3. writePost에 `author.score += 3;`을 쓰세요.\n4. writeComment에 `author.score += 1;`을 쓰세요.\n5. 1번 명령을 다시 실행하세요. 테스트는 초기 데이터처럼 글과 댓글을 쓰고 세 사람의 점수를 비교해요.\n6. 3번의 3을 5로 바꿔 실행해 보세요. 어느 기대값이 깨지나요? 확인한 뒤 3으로 되돌리세요.\n\n원리: 점수 규칙이 바뀌면 회원 모듈이 아니라 글 쪽 파일을 고쳐야 해요. 규칙의 주인과 고치는 곳이 어긋난 상태, 이게 결합이에요.",
+    "hint": "점수가 0이면 += 대신 =를 썼거나 다른 변수를 바꾼 거예요. 6번 실험 뒤 3으로 되돌리지 않으면 채점에서 실패해요."
+  },
+  {
+    "id": "op05-move-folder",
+    "unit": "05 · 폴더부터 나눠요",
+    "title": "점수 규칙 파일을 회원 업무 폴더로 옮겨요",
+    "guide": "업무를 나누는 첫걸음은 파일을 업무별 폴더로 모으는 거예요. 지금 ScoreRule은 misc(기타) 폴더에 섞여 있어요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S05Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/l05` 안에 member 폴더를 만드세요.\n3. `l05/misc/ScoreRule.java`를 `l05/member/ScoreRule.java`로 옮기세요.\n4. 옮긴 파일 첫 줄을 `package com.back.practice.l05.member;`로 고치세요.\n5. misc 폴더가 비었으면 지우세요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: 파일만 옮기고 package 줄을 그대로 두면 컴파일 오류가 나요. 자바는 폴더와 package가 같아야 하거든요.\n\n원리: 폴더를 나눠도 다른 코드가 이 클래스를 직접 부르면 결합은 그대로예요. 폴더 이동은 시작일 뿐이에요.",
+    "hint": "「misc 폴더의 옛 파일은 지워야 해요」면 복사만 하고 원본을 남긴 거예요. ClassNotFoundException이면 새 경로나 package 줄의 철자를 확인하세요. 대소문자도 같아야 해요."
+  },
+  {
+    "id": "op06-post-event",
+    "unit": "06 · 글을 썼다는 사실만 알려요",
+    "title": "글 쪽은 알림만 보내고 점수는 회원 쪽이 정해요",
+    "guide": "4강의 결합을 알림(이벤트)으로 풀어요. 글 쪽은 「누가 글을 썼다」는 사실만 보내요. 점수 규칙(5점)은 받는 쪽 점수판에만 있어요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S06Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L06Writer.java`를 여세요.\n3. write 안에 `eventPublisher.publish(new Written(authorId));`를 쓰세요.\n4. 1번 명령을 실행하세요. 아직 점수가 0이죠? 받는 쪽이 듣고 있지 않아서예요.\n5. `src/main/java/com/back/practice/L06ScoreBoard.java`의 handle 위에 `@EventListener`를 붙이세요. import는 `org.springframework.context.event.EventListener`예요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: L06Writer에 L06ScoreBoard 필드를 두고 직접 부르면 4강과 같은 결합이에요. 채점이 이걸 거절해요.\n\n원리: 이제 pointsPerPost만 바꿔도 글 쪽 코드는 그대로예요. L04DirectScore와 비교해 보세요.",
+    "hint": "점수 차이가 0이면 publish나 @EventListener 중 하나가 빠졌어요. 앱이 안 뜨면 L06ScoreBoard 위의 @Component가 지워졌는지 보세요."
+  },
+  {
+    "id": "op07-member-views",
+    "unit": "07 · 업무의 경계를 그려요",
+    "title": "같은 회원이 다섯 업무 표에 따로 있는 걸 확인해요",
+    "guide": "이 앱은 회원(member), 글(post), 지갑(cash), 판매(market), 정산(payout) 업무가 각자 회원 표를 가져요. 같은 사람을 업무마다 다르게 바라보는 거예요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S07Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L07MemberViews.java`를 여세요.\n3. scoresOf 안에서 `new LinkedHashMap<String, Integer>()`를 만드세요.\n4. TABLES를 for 문으로 돌며 `jdbc.queryForObject(\"select activity_score from \" + table + \" where id = ?\", Integer.class, memberId)`를 실행하세요.\n5. 표 이름과 점수를 map에 넣고 돌려주세요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 4번 회원(user1)의 점수가 다섯 표에서 모두 같나요? 원본이 바뀔 때 알림으로 사본을 맞추기 때문이에요. 새로 가입한 회원도 다섯 표에 바로 생겨요.",
+    "hint": "BadSqlGrammar면 문자열을 이을 때 select와 표 이름 사이 공백을 확인하세요. 표 순서가 다르면 HashMap 대신 LinkedHashMap을 쓰세요."
+  },
+  {
+    "id": "op08-member-facade",
+    "unit": "08 · 회원 창구를 만들어요",
+    "title": "회원 창구(MemberFacade)에 별명 조회 입구를 더해요",
+    "guide": "창구(Facade)는 다른 코드가 회원 업무에 들어오는 문이에요. 요청을 받으면 실제 일을 하는 Support나 UseCase에 넘겨요. 이번에는 실제 앱 파일을 고쳐요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S08Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/boundedContext/member/app/MemberFacade.java` 맨 아래 getNickname을 찾으세요.\n3. `memberSupport.findByUsername(username)`에 `.map(Member::getNickname)`을 이으세요.\n4. 이어서 `.orElseThrow(() -> new DomainException(\"404-1\", \"회원을 찾을 수 없어요.\"))`를 쓰고 그 값을 return하세요.\n5. `com.back.global.exception.DomainException`을 import하세요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 없는 회원에게 빈 문자열을 돌려주면 부른 쪽은 실패를 모르고 지나가요. 창구가 실패를 결과 코드로 분명히 알려 줘야 해요.",
+    "hint": "「404-1」 검사만 실패하면 orElseThrow 대신 orElse(\"\")를 썼는지 보세요. 컴파일 오류면 DomainException import를 확인하세요."
+  },
+  {
+    "id": "op09-post-facade",
+    "unit": "09 · 글 작성에도 적용해요",
+    "title": "새 글 입구도 저장과 알림을 빠짐없이 거치게 해요",
+    "guide": "PostFacade에 아이디만 받아 글을 쓰는 새 입구 writeByUsername을 만들어요. 새 입구라도 저장과 작성 알림(점수 +3)이 빠지면 안 돼요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S09Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/boundedContext/post/app/PostFacade.java`의 writeByUsername을 여세요.\n3. `postSupport.findMemberByUsername(username)`으로 글 쪽 회원을 찾고, 없으면 DomainException(\"404-1\", ...)을 던지세요.\n4. `return postWriteUseCase.write(author, title, content);`를 쓰세요.\n5. 1번 명령을 실행하세요. 글은 저장됐는데 점수가 0이라는 실패가 보일 거예요.\n6. 메서드 위에 `@Transactional`을 붙이세요.\n7. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: 점수를 올리는 MemberEventListener는 거래가 확정된 뒤(AFTER_COMMIT)에만 불려요. 거래 없이 부르면 알림이 조용히 사라져요.",
+    "hint": "「원본 회원 점수가 3점」만 실패하면 @Transactional이 빠졌어요. NullPointerException이면 아직 return null이 남아 있어요."
+  },
+  {
+    "id": "op10-policy-number",
+    "unit": "10 · 숫자를 한 곳에 둬요",
+    "title": "보안 팁의 숫자를 정책 객체에서 읽게 바꿔요",
+    "guide": "비밀번호 유효기간 90일이 application.yml과 코드 두 곳에 따로 있어요. 한쪽만 바꾸면 둘이 갈라지죠.\n\n**할 일**\n1. `src/main/resources/application.yml`에서 changeDays를 찾아 읽으세요.\n2. `src/main/java/com/back/boundedContext/member/domain/MemberPolicy.java`에서 그 값을 읽는 곳을 찾으세요.\n3. `.\\gradlew.bat test --tests com.back.mq.S10Test`를 실행해 실패를 확인하세요.\n4. `src/main/java/com/back/boundedContext/member/app/MemberGetRandomSecureTipUseCase.java`를 여세요.\n5. `.formatted(90)`을 `.formatted(memberPolicy.getNeedToChangePasswordDays())`로 바꾸세요.\n6. 3번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 채점 테스트는 정책 값을 잠깐 45로 바꿔 팁이 따라오는지 봐요. 숫자를 코드에 다시 적으면 이 검사를 통과하지 못해요.",
+    "hint": "「45일」 검사가 실패하면 아직 숫자가 코드에 적혀 있어요. 정책 객체의 getter를 쓰세요."
+  },
+  {
+    "id": "op11-rsdata",
+    "unit": "11 · 생성 결과를 돌려줘요",
+    "title": "결과 코드에서 상태 번호와 성공 여부를 읽어요",
+    "guide": "RsData는 결과 코드(resultCode), 문구(msg), 데이터(data) 세 칸이에요. 「201-1」의 앞부분 201이 상태 번호예요. 문구만 보고 성공을 판단하면 틀리기 쉬워요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S11Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/global/rsData/RsData.java`를 여세요.\n3. getStatusCode에 `return Integer.parseInt(resultCode.split(\"-\", 2)[0]);`를 쓰세요.\n4. 1번 명령을 실행해 어느 검사가 남았는지 보세요.\n5. isSuccess에 `return getStatusCode() < 400;`을 쓰세요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 응답은 두 층이에요. 앞층(상태 번호)으로 성공·실패를 가르고, 뒷층(data)에서 값을 꺼내요.",
+    "hint": "NumberFormatException이면 split 결과의 첫 칸([0])을 썼는지 확인하세요. 200-1도 성공이어야 해요."
+  },
+  {
+    "id": "op12-duplicate-join",
+    "unit": "12 · 중복 가입을 막아요",
+    "title": "같은 아이디 가입을 업무 규칙으로 먼저 거절해요",
+    "guide": "지금은 같은 username으로 두 번 가입하면 DB 제약 오류가 터져요. 부른 쪽은 이게 중복인지 서버 고장인지 알 수 없어요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S12Test`를 실행하세요. 실패 문구에서 DataIntegrityViolationException을 찾으세요.\n2. `src/main/java/com/back/boundedContext/member/app/MemberJoinUseCase.java`를 여세요.\n3. save 바로 위에 `memberRepository.findByUsername(username).ifPresent(m -> { throw new DomainException(\"409-1\", \"이미 존재하는 username 입니다.\"); });`를 쓰세요.\n4. DomainException을 import하세요.\n5. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 결과를 읽는 순서는 코드가 먼저예요. 409-1을 받으면 부른 쪽은 「이미 있는 아이디」라고 바로 알 수 있어요. 앱을 켤 때 가입하는 여섯 명은 서로 다르니 영향이 없어요.",
+    "hint": "여전히 DataIntegrityViolationException이면 검사가 save 아래에 있는지 보세요. 저장 전에 확인해야 해요."
+  },
+  {
+    "id": "op13-direct-tip",
+    "unit": "13 · 지금 응답에 팁을 넣어야 해요",
+    "title": "불편해도 먼저 작동하게: 회원 구현을 직접 불러요",
+    "guide": "글을 쓴 응답에 보안 팁을 바로 넣어야 해요. 알림은 「나중에 알아서 처리」라서 지금 응답에 값을 줄 수 없죠. 우선 회원 모듈의 MemberFacade를 직접 불러 작동부터 시켜요. 이 파일은 14강과 비교하려고 남겨요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S13Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L13PostTipWriter.java`를 여세요.\n3. `private final MemberFacade memberFacade;` 필드를 더하고 import하세요.\n4. write 안에서 `postFacade.findMemberByUsername(username).orElseThrow()`로 작성자를 찾으세요.\n5. `postFacade.write(작성자, title, \"내용\").getData()`로 글을 얻으세요.\n6. `\"%d번 글 · %s\".formatted(post.getId(), memberFacade.getRandomSecureTip())`를 돌려주세요.\n7. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 글 모듈이 회원 모듈 내부 클래스를 import했어요. 새로 생긴 결합이에요. 회원 모듈이 바뀌면 이 파일도 다시 컴파일해야 해요.",
+    "hint": "문구가 다르면 가운뎃점 「·」 앞뒤 공백과 「번 글」을 확인하세요. 컴파일 오류면 Post, PostMember, MemberFacade import를 확인하세요."
+  },
+  {
+    "id": "op14-api-tip",
+    "unit": "14 · 필요한 값만 요청해요",
+    "title": "회원 내부 대신 HTTP 요청 약속으로 팁을 받아요",
+    "guide": "13강과 같은 응답을 만들되, 회원 모듈 내부를 모르게 해요. MemberApiClient는 HTTP로 팁 하나만 요청하는 약속이에요.\n\n**할 일**\n1. `src/main/java/com/back/shared/member/out/MemberApiClient.java`를 열어 요청 주소를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S14Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L14PostTipWriter.java`에 `private final MemberApiClient memberApiClient;` 필드를 더하세요.\n4. 13강처럼 글을 쓰고, 팁은 `memberApiClient.getRandomSecureTip()`으로 받으세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: com.back.boundedContext.member 패키지의 클래스를 필드로 두면 채점이 거절해요. L13PostTipWriter는 지우지 마세요.\n\n원리: 이제 회원 쪽 구현이 바뀌어도 응답 모양(문자열)만 같으면 글 쪽은 그대로예요.",
+    "hint": "「회원 모듈 내부 클래스를 필드로 두지 않아요」면 MemberFacade 필드를 지우세요. Connection refused면 직접 켠 서버가 아니라 테스트용 서버를 써요. 다시 실행해 보세요."
+  },
+  {
+    "id": "op15-empty-table",
+    "unit": "15 · 빈 표를 먼저 만들어요",
+    "title": "엔티티를 만들어 H2에 빈 표가 생기게 해요",
+    "guide": "데이터를 넣기 전에 담을 표부터 있어야 해요. JPA 엔티티를 만들면 앱을 켤 때 표가 만들어져요(ddl-auto).\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S15Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L15Note.java`를 여세요.\n3. 클래스 위에 `@Entity`와 `@Table(name = \"PRACTICE_L15_NOTE\")`를 붙이세요.\n4. id 필드 위에 `@Id`와 `@GeneratedValue(strategy = GenerationType.IDENTITY)`를 붙이세요.\n5. jakarta.persistence의 Entity, Table, Id, GeneratedValue, GenerationType을 import하세요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 채점은 H2의 INFORMATION_SCHEMA에서 표와 열을 찾아요. 표는 있지만 처음에는 행이 0개예요. 표와 데이터는 따로예요.",
+    "hint": "「표가 H2에 생겨야」면 @Entity가 javax가 아니라 jakarta.persistence인지 확인하세요. 「번호는 DB가 매겨요」만 실패하면 strategy가 IDENTITY인지 보세요."
+  },
+  {
+    "id": "op16-replica-id",
+    "unit": "16 · 번호와 날짜를 지켜요",
+    "title": "사본은 원본의 번호와 날짜를 그대로 써요",
+    "guide": "글 쪽 회원(PostMember)은 원본 회원의 사본이에요. 사본이 번호를 새로 만들면 다른 모듈과 연결이 끊겨요.\n\n**할 일**\n1. `src/main/java/com/back/shared/member/domain/ReplicaMember.java`를 열어 id 필드에 @GeneratedValue가 없는 걸 확인하세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S16Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L16Replica.java`를 여세요.\n4. 0을 `member.getId()`로 바꾸세요.\n5. 두 `LocalDateTime.now()`를 `member.getCreateDate()`와 `member.getModifyDate()`로 바꾸세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 생성 시각은 「사본을 만든 때」가 아니라 「회원이 가입한 때」예요. 뜻을 원본과 맞춰야 해요.",
+    "hint": "날짜 검사만 실패하면 createDate와 modifyDate 순서가 바뀌었는지 보세요."
+  },
+  {
+    "id": "op17-base-member",
+    "unit": "17 · 겹치는 칸을 꺼내요",
+    "title": "두 사본에 겹치는 칸을 부모 클래스로 꺼내요",
+    "guide": "글 쪽 사본과 지갑 쪽 사본이 username, nickname, activityScore를 똑같이 들고 있어요. 실제 앱은 이걸 BaseMember로 꺼냈죠.\n\n**할 일**\n1. `src/main/java/com/back/shared/member/domain/BaseMember.java`를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S17Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/l17/L17BaseMember.java`에 세 필드와 getter를 옮기세요.\n4. `L17PostMember.java`를 `extends L17BaseMember`로 바꾸고 겹치는 세 필드와 getter를 지우세요. postCount는 남겨요.\n5. `L17CashMember.java`도 같은 방식으로 고치세요. balance는 남겨요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 공통 칸은 한 곳, 업무마다 다른 칸은 각자. 사본 역할(번호를 원본에서 받기)도 이렇게 부모로 모을 수 있어요.",
+    "hint": "「자기 칸만」 검사가 실패하면 자식 클래스에 겹치는 필드가 남아 있어요. 부모 필드가 private이면 getter를 부모에 두세요."
+  },
+  {
+    "id": "op18-join-listener",
+    "unit": "18 · 가입 소식을 받아요",
+    "title": "가입이 확정된 뒤에만 가입 소식을 받아요",
+    "guide": "회원 쪽은 가입하면 MemberJoinedEvent를 보내요. 다른 업무는 이걸 받아 사본을 만들어요. 그런데 가입 거래가 취소되면 어떡하죠?\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/post/in/PostEventListener.java`를 열어 어노테이션 두 줄을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S18Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L18JoinCounter.java`의 handle 위에 `@EventListener`를 붙이고 2번 명령을 실행하세요. t18r이 기록됐다는 실패가 보일 거예요.\n4. `@EventListener`를 `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`로 바꾸세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: @EventListener는 알림이 나오는 즉시 불려요. 거래가 나중에 취소돼도 이미 기록했죠. AFTER_COMMIT은 확정된 가입만 받아요.",
+    "hint": "import는 org.springframework.transaction.event.TransactionalEventListener와 TransactionPhase예요. 「확정된 가입은 기록」이 실패하면 어노테이션이 아예 없어요."
+  },
+  {
+    "id": "op19-full-replica",
+    "unit": "19 · 비어 있는 순간을 없애요",
+    "title": "사본을 만들 때 별명과 점수까지 채워요",
+    "guide": "사본을 먼저 빈 값으로 만들고 나중에 채우면, 그 사이에 읽는 코드는 틀린 값을 봐요. 만들 때 필요한 정보를 모두 받아요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/post/app/PostSyncMemberUseCase.java`를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S19Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L19ReplicaFactory.java`를 여세요.\n4. null을 `member.getNickname()`으로 바꾸세요.\n5. 0을 `member.getActivityScore()`로 바꾸세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 생성자에서 모든 값을 받으면 「반쯤 만든 객체」가 생기지 않아요.",
+    "hint": "생성자 인자 순서는 id, createDate, modifyDate, username, password, nickname, activityScore예요."
+  },
+  {
+    "id": "op20-score-sync",
+    "unit": "20 · 점수 변경도 알려요",
+    "title": "원본 점수를 올리면 네 사본이 따라오게 해요",
+    "guide": "가입할 때만 복사하면 점수가 바뀐 뒤 사본은 오래된 값을 들고 있어요. Member.increaseActivityScore는 점수를 바꾸고 수정 알림(MemberModifiedEvent)을 보내요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/member/domain/Member.java`에서 increaseActivityScore를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S20Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L20ScoreService.java`를 여세요.\n4. `memberFacade.findByUsername(username).orElseThrow()`로 회원을 찾으세요.\n5. `.increaseActivityScore(amount)`의 결과를 return하세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 원본만 고쳐요. 사본은 알림을 받아 스스로 맞춰요. 채점은 다섯 표의 점수를 H2에서 직접 읽어 비교해요.",
+    "hint": "원본은 맞는데 사본이 0이면 메서드의 @Transactional이 지워졌는지 보세요. 거래가 확정돼야 수정 알림이 나가요."
+  },
+  {
+    "id": "op21-post-author",
+    "unit": "21 · 작성자 연결을 바꿔요",
+    "title": "글의 작성자 타입을 글 쪽 사본으로 바꿔요",
+    "guide": "L21Post는 회원 모듈의 원본 Member를 들고 있어요. 글 모듈이 회원 모듈에 묶여 있는 거죠.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S21Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L21Post.java`를 여세요.\n3. 필드, 생성자 인자, getAuthor 반환 타입의 Member를 모두 PostMember로 바꾸세요.\n4. import를 `com.back.boundedContext.post.domain.PostMember`로 바꾸세요.\n5. 1번 명령을 다시 실행해 통과를 확인하세요.\n6. 실제 앱의 `src/main/java/com/back/boundedContext/post/domain/Post.java`도 author가 PostMember인지 확인하세요.\n\n원리: 타입을 바꾸면 남은 의존(import)이 컴파일 오류로 드러나요. 컴파일러가 경계 검사기 역할을 해요.",
+    "hint": "「원본 Member 의존이 남아 있으면」이면 생성자 인자나 다른 메서드에 Member가 남아 있어요."
+  },
+  {
+    "id": "op22-runner-order",
+    "unit": "22 · 처음 켤 때 순서를 정해요",
+    "title": "앱을 켤 때 회원 준비가 글 준비보다 먼저 돌게 해요",
+    "guide": "앱을 켜면 ApplicationRunner들이 차례로 돌아요. 실제 앱은 MemberDataInit이 @Order(1), PostDataInit이 @Order(2)예요. 회원이 없으면 글을 쓸 수 없거든요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S22Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L22Runners.java`를 여세요.\n3. l22MembersRunner의 @Order를 1로, l22PostsRunner를 2로 바꾸세요.\n4. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 숫자가 작을수록 먼저예요. 다만 Runner가 시작된 순서일 뿐, 앞 작업의 완료를 기다려 주는 건 아니에요. 비동기로 바꾸면 순서만으로는 부족해요.",
+    "hint": "두 숫자를 같게 두면 순서가 보장되지 않아요. 서로 다른 숫자를 쓰세요."
+  },
+  {
+    "id": "op23-point-member",
+    "unit": "23 · 지갑 쪽에도 회원이 필요해요",
+    "title": "기존 가입 알림을 재사용해 새 업무에 회원 사본을 만들어요",
+    "guide": "실제 앱의 지갑 업무(CashEventListener)는 MemberJoinedEvent를 받아 CashMember를 만들어요. 같은 방법으로 포인트 업무에 회원 사본을 만들어요. 알림을 새로 만들 필요는 없어요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/cash/in/CashEventListener.java`의 첫 handle을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S23Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L23PointEventListener.java`의 handle 위에 `@TransactionalEventListener(phase = AFTER_COMMIT)`과 `@Transactional(propagation = REQUIRES_NEW)`를 붙이세요.\n4. handle 안에서 `event.getMember()`의 id, username, nickname으로 `new L23PointMember(...)`를 만들어 `repository.save`하세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 가입 거래는 이미 끝났어요. 그래서 저장하려면 새 거래(REQUIRES_NEW)가 필요해요. L23PointMember와 저장소는 준비된 파일이라 고치지 않아요.",
+    "hint": "행이 0개면 save를 안 했거나 REQUIRES_NEW가 빠졌어요. 「취소된 가입은 복사하지 않아요」가 실패하면 @EventListener를 쓴 거예요."
+  },
+  {
+    "id": "op24-one-wallet",
+    "unit": "24 · 한 사람에게 지갑 하나",
+    "title": "지갑 번호가 회원 번호와 같은지 표에서 읽어요",
+    "guide": "Wallet은 BaseManualIdAndTime을 상속해요. 번호를 DB가 매기지 않고 주인(holder)의 번호를 그대로 써요. 그래서 한 사람에게 지갑 하나예요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/cash/domain/Wallet.java`의 생성자에서 super(holder.getId())를 찾으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S24Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L24WalletQuery.java`를 여세요.\n4. `select w.id from CASH_WALLET w join CASH_MEMBER m on w.holder_id = m.id where m.username = ?`를 jdbc.queryForObject로 실행하세요. 타입은 Integer.class예요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 이름(nickname)을 바꿔도 지갑 번호는 그대로예요. 연결은 번호로 하니까요.",
+    "hint": "EmptyResultDataAccessException이면 username 오타나 join 조건을 확인하세요. 열 이름은 holder_id예요."
+  },
+  {
+    "id": "op25-ledger",
+    "unit": "25 · 잔액과 내역을 대조해요",
+    "title": "거래 내역의 합계가 지갑 잔액과 같은지 대조해요",
+    "guide": "CashDataInit은 user1에게 세 번 입금해요. 지갑은 잔액(balance)과 내역(CASH_CASH_LOG)을 함께 남겨요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/cash/in/CashDataInit.java`를 열어 입금 금액을 더해 보세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S25Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L25Ledger.java`의 sumOfLogs에 `select coalesce(sum(l.amount), 0) from CASH_CASH_LOG l join CASH_MEMBER m on l.holder_id = m.id where m.username = ?`를 실행하세요. 타입은 Long.class예요.\n4. 2번 명령을 실행해 depositCount만 남았는지 보세요.\n5. depositCount에 같은 join으로 `count(*)`를 세되 `and l.event_type = '충전__무통장입금'` 조건을 더하세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 합계가 맞아도 몇 번에 나눠 들어왔는지는 몰라요. 내역이 있어야 알 수 있죠.",
+    "hint": "합계가 잔액과 다르면 event_type 조건을 sumOfLogs에 넣었는지 보세요. 합계는 모든 내역을 더해요."
+  },
+  {
+    "id": "op26-cash-facade",
+    "unit": "26 · 지갑 창구를 가볍게 해요",
+    "title": "입금 일을 유스케이스로 빼고 창구는 넘기기만 해요",
+    "guide": "창구(CashFacade)가 일을 직접 하면 점점 무거워져요. 실제 앱의 창구 메서드는 거래를 열고 UseCase에 넘기기만 하죠.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S26Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L26CashDepositUseCase.java`의 deposit을 채우세요. `cashSupport.findWalletByHolderId(holderId).orElseThrow()`에 `.credit(amount, CashLog.EventType.충전__무통장입금)`을 이어요.\n3. `src/main/java/com/back/boundedContext/cash/app/CashFacade.java`에 `private final L26CashDepositUseCase cashDepositUseCase;` 필드를 더하세요.\n4. 창구의 deposit에서 throw 줄을 지우고 `cashDepositUseCase.deposit(holderId, amount);`를 쓰세요.\n5. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 반복되는 동작(지갑 찾기 → 기록 남기며 입금)이 한 곳에 모여요. 창구는 목록만 봐도 무슨 일을 하는지 보여요.",
+    "hint": "「필드로 받아야」면 CashFacade에 final 필드가 없어요. @RequiredArgsConstructor가 final 필드만 생성자에 넣거든요."
+  },
+  {
+    "id": "op27-created-once",
+    "unit": "27 · 새 회원과 수정된 회원",
+    "title": "생성 알림은 새 회원일 때만 보내요",
+    "guide": "가입 알림과 수정 알림이 같은 sync 메서드로 와요. 지금 코드는 수정할 때도 「처음 생겼다」 알림을 보내요. 지갑 업무라면 지갑이 두 번 만들어지는 오류죠.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/cash/app/CashSyncMemberUseCase.java`의 isNew를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S27Test`를 실행해 실패 문구의 알림 수를 확인하세요.\n3. `src/main/java/com/back/practice/L27PointSync.java`에서 save 위에 `boolean isNew = !repository.existsById(id);`를 쓰세요.\n4. publish 줄을 `if (isNew) { ... }`로 감싸세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: isNew를 save 아래에서 구하면 늘 false예요. 저장한 뒤에는 항상 있으니까요.",
+    "hint": "알림이 0개면 isNew 계산이 save 뒤에 있어요. 2개면 if 조건이 빠졌어요."
+  },
+  {
+    "id": "op28-post-batch",
+    "unit": "28 · 글 창구를 다시 살펴요",
+    "title": "여러 글 쓰기를 거래 하나로 묶어 전부 아니면 전무로 만들어요",
+    "guide": "제목 목록을 받아 글을 한꺼번에 써요. 빈 제목이 하나라도 있으면 글도 점수도 남으면 안 돼요. 작업의 경계를 어디에 두느냐의 문제예요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S28Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L28PostBatch.java`의 for 문 안 write 위에 빈 제목 검사를 쓰세요. `title.isBlank()`면 `new DomainException(\"400-1\", \"제목이 비었어요.\")`을 던져요.\n3. 1번 명령을 실행하세요. 「앞의 글도 취소」 실패가 보일 거예요.\n4. writeAll 위에 `@Transactional`을 붙이세요.\n5. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 작성 알림은 거래가 확정될 때 나가요. 묶음 전체가 한 거래면 점수(+3)도 묶음이 성공한 뒤에만 올라요.",
+    "hint": "「점수도 없음」만 실패하면 거래 없이 글마다 따로 확정된 거예요. @Transactional을 확인하세요."
+  },
+  {
+    "id": "op29-policy-config",
+    "unit": "29 · 회원 창구도 정리해요",
+    "title": "정책이 바뀌면 코드 대신 설정만 바꿔요",
+    "guide": "비밀번호 유효기간 정책이 90일에서 60일로 바뀌었어요. 10강에서 숫자를 정책 한 곳으로 모았으니 이제 설정만 바꾸면 돼요. 문구 조립은 유스케이스, 숫자는 설정에 있어요.\n\n**할 일**\n1. `.\\gradlew.bat bootRun`을 실행해 서버를 켜세요. Started BackApplication이 보이면 돼요.\n2. 브라우저에서 http://127.0.0.1:18081/api/v1/member/members/randomSecureTip 을 열어 지금 문구를 읽으세요.\n3. 서버 터미널에서 Ctrl+C를 눌러 서버를 끄세요.\n4. `src/main/resources/application.yml`의 changeDays를 60으로 바꾸세요.\n5. 1~2번을 다시 해서 문구가 바뀌었는지 확인하세요.\n6. Ctrl+C로 서버를 끄세요.\n7. `.\\gradlew.bat test --tests com.back.mq.S29Test`를 실행해 통과를 확인하세요.\n\n원리: 채점은 실제 HTTP로 팁 API를 불러 60일인지 봐요. 10강을 건너뛰었다면 코드의 90이 남아 실패해요.",
+    "hint": "60으로 바꿨는데 90일이 나오면 10강의 MemberGetRandomSecureTipUseCase를 확인하세요. YAML은 들여쓰기가 중요해요. 공백 개수를 원래대로 두세요."
+  },
+  {
+    "id": "op30-sellers",
+    "unit": "30 · 판매에 필요한 회원",
+    "title": "판매 업무에서 상품을 가진 판매자를 찾아요",
+    "guide": "판매 업무의 회원(MarketMember)은 구매자이기도, 판매자이기도 해요. 필요한 역할만 골라 봐요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/market/in/MarketDataInit.java`의 makeBaseProducts를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S30Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L30Sellers.java`에 `select distinct m.username from MARKET_PRODUCT p join MARKET_MEMBER m on p.seller_id = m.id order by m.username`을 실행하세요. `jdbc.queryForList(sql, String.class)`예요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 회원 변경 알림을 받아 MarketMember도 따라와요. 판매 쪽은 자기에게 필요한 칸만 쓰면 돼요.",
+    "hint": "같은 이름이 여러 번 나오면 distinct가 빠졌어요. admin이 나오면 join 조건을 확인하세요."
+  },
+  {
+    "id": "op31-post-titles",
+    "unit": "31 · 글 목록을 요청해요",
+    "title": "판매 쪽에서 글 목록을 HTTP로 요청해 제목을 꺼내요",
+    "guide": "판매 모듈은 글을 상품으로 만들 때 글 모듈 내부를 import하지 않아요. PostApiClient로 HTTP 요청을 보내요.\n\n**할 일**\n1. `src/main/java/com/back/shared/post/out/PostApiClient.java`를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S31Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L31PostTitles.java`에 `private final PostApiClient postApiClient;` 필드를 더하세요.\n4. titles에서 `postApiClient.getItems()`를 stream으로 바꿔 `PostDto::getTitle`로 map하고 toList()로 돌려주세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: 요청이 실패하면 어디서 끊겼는지 좁혀야 해요. 서버 주소(internalBackUrl), 경로(/api/v1/post/posts), 응답 변환 순서로 확인하세요.",
+    "hint": "「글 모듈 내부를 모르게」면 PostFacade 같은 필드를 지우세요. 제목이 비면 getItems 결과를 그대로 썼는지 보세요."
+  },
+  {
+    "id": "op32-product-source",
+    "unit": "32 · 글 여섯 개를 상품으로",
+    "title": "글을 상품으로 복사하고 출처를 남겨요",
+    "guide": "상품은 글의 제목과 내용을 복사해요. 그리고 어느 글에서 왔는지 출처(sourceTypeCode, sourceId)를 남겨요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/market/domain/Product.java`의 필드를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S32Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L32ProductFromPost.java`의 create에서 `postApiClient.getItem(postId)`로 글을 받으세요.\n4. `marketFacade.findMemberByUsername(sellerUsername).orElseThrow()`로 판매자를 찾으세요.\n5. `marketFacade.createProduct(판매자, 글.getModelTypeCode(), 글.getId(), 글.getTitle(), 글.getContent(), price, price)`를 부르고 `.getId()`를 돌려주세요.\n6. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 복사한 뒤 원본 글 제목이 바뀌어도 상품 이름은 그대로예요. 출처가 있으니 필요하면 원본을 다시 찾을 수 있어요.",
+    "hint": "source_type_code가 다르면 직접 문자열을 쓰지 말고 getModelTypeCode()를 쓰세요. 상품 번호가 0이면 return 0이 남아 있어요."
+  },
+  {
+    "id": "op33-cart",
+    "unit": "33 · 장바구니에 담아요",
+    "title": "구매자의 장바구니에 상품을 담고 품목 수를 세요",
+    "guide": "장바구니(Cart)는 가입할 때 한 번 만들어져요(MarketMemberCreatedEvent). 그 뒤에는 품목(CartItem)만 늘어나요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/market/domain/Cart.java`의 addItem을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S33Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L33CartService.java`에서 구매자 → 장바구니 → 상품 순으로 찾으세요.\n4. `cart.addItem(상품)`을 부르고 `cart.getItemsCount()`를 돌려주세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 장바구니 수(한 사람에 하나)와 품목 수(여러 개)는 따로 세요. 채점은 MARKET_CART의 items_count와 MARKET_CART_ITEM 행 수를 모두 봐요.",
+    "hint": "반환값은 맞는데 표의 값이 0이면 메서드의 @Transactional이 지워졌는지 보세요. 거래 안에서 바꿔야 저장돼요."
+  },
+  {
+    "id": "op34-order-snapshot",
+    "unit": "34 · 주문 당시 값을 남겨요",
+    "title": "장바구니를 주문으로 바꾸고 주문 당시 가격을 남겨요",
+    "guide": "주문을 만들면 품목마다 그 순간의 가격을 복사해요. 나중에 상품 가격이 바뀌어도 주문 금액은 그대로여야 하죠.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/market/domain/Order.java`의 addItem을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S34Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L34OrderService.java`에서 구매자와 장바구니를 찾으세요.\n4. `marketFacade.createOrder(cart).getData().getId()`를 돌려주세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 채점은 주문 뒤 상품 1번 가격을 5000원 올려 봐요. 주문 품목의 가격이 그대로인지 확인한 뒤 원래대로 돌려놔요. 주문이 만들어지면 장바구니도 비워져요.",
+    "hint": "「주문 뒤 장바구니는 비어요」가 실패하면 createOrder 대신 다른 방법으로 주문을 만든 거예요."
+  },
+  {
+    "id": "op35-coupled-payment",
+    "unit": "35 · 일단 결제 요청을 연결해요",
+    "title": "결제 요청 알림 전체를 받아 모자란 금액을 계산해요",
+    "guide": "관리자가 「얼마가 모자라나요?」만 알고 싶어요. 그런데 지금 입구는 결제 요청 알림(MarketOrderPaymentRequestedEvent) 전체를 받아야 계산할 수 있어요. 불편하지만 먼저 작동시켜요. 38강과 비교하려고 이 파일은 남겨요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/cash/app/CashCompleteOrderPaymentUseCase.java`에서 canPay 계산을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S35Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L35AdminPayment.java`에 `Math.max(0, event.getOrder().getSalePrice() - (balance + event.getPgPaymentAmount()))`를 돌려주세요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n5. `src/test/java/com/back/mq/S35Test.java`를 열어 숫자 하나를 계산하려고 무엇을 만들어야 하는지 세어 보세요.\n\n원리: 출금과 입금은 짝이에요. 구매자 지갑에서 빠진 만큼 보관 지갑에 들어가죠. 잔액이 부족하면 실패 알림이 나가고 요청 표시를 비워 다시 시도할 길을 열어요.",
+    "hint": "음수가 나오면 Math.max(0, ...)가 빠졌어요. 카드 결제액(pgPaymentAmount)도 가진 돈에 더해야 해요."
+  },
+  {
+    "id": "op36-order-number",
+    "unit": "36 · 승인 전에 확인해요",
+    "title": "외부 승인 전에 다른 주문 번호를 걸러요",
+    "guide": "결제 확인 API는 외부 승인(TossPaymentsService)을 부르기 전에 여러 검사를 해요. 지금은 주문 번호 검사가 빠져 있어서 다른 주문 번호로 온 요청도 결제돼요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S36Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/boundedContext/market/in/ApiV1OrderController.java`에서 36강 TODO를 찾으세요.\n3. `if (!reqBody.orderId().startsWith(\"order-\" + order.getId() + \"-\"))`이면 `new DomainException(\"400-5\", \"주문번호가 일치하지 않습니다.\")`을 던지세요.\n4. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: 이 검사는 tossPaymentsService 호출보다 위에 있어야 해요. 승인 뒤에 거절하면 카드 돈은 이미 빠져나간 상태예요. 이미 결제된 주문(400-3)은 같은 요청을 다시 보내도 출금하지 않아요.\n\n원리: 채점은 실제 HTTP로 틀린 번호와 맞는 번호를 차례로 보내요. 틀린 번호는 주문과 지갑을 건드리지 않아야 해요.",
+    "hint": "「order-」만 검사하면 order-999999-x도 통과해요. 주문 번호 뒤의 「-」까지 붙여야 1번과 12번을 구분해요."
+  },
+  {
+    "id": "op37-config-key",
+    "unit": "37 · 환경마다 바뀌는 값을 모아요",
+    "title": "결제 키를 코드에서 빼서 설정으로 옮겨요",
+    "guide": "가짜 결제 대역이 받는 키 practice-ok가 코드에 박혀 있어요. 환경마다 바뀌는 값은 application.yml에 모아요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S37Test`를 실행해 실패를 확인하세요.\n2. `src/main/resources/application.yml`의 custom 아래에 payment 항목을 만들고, 그 아래 `practiceKey: practice-ok`를 쓰세요. market과 같은 들여쓰기예요.\n3. `src/main/java/com/back/shared/market/out/TossPaymentsService.java`에 `private final String practiceKey;` 필드를 더하세요.\n4. 생성자 `public TossPaymentsService(@Value(\"${custom.payment.practiceKey}\") String practiceKey)`를 만들어 필드에 넣으세요.\n5. `\"practice-ok\".equals(paymentKey)`를 `practiceKey.equals(paymentKey)`로 바꾸세요.\n6. 1번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 채점은 필드 값을 다른 키로 바꿔 봐요. 코드에 practice-ok가 남아 있으면 거절해요. 설정으로 옮겨도 승인 로직 자체는 코드에 남아요. 설정만으로 해결되지 않는 일이에요.",
+    "hint": "앱이 안 뜨고 Could not resolve placeholder면 YAML 들여쓰기나 키 철자를 보세요. 「String 필드」가 2개라면 필드를 하나만 두세요."
+  },
+  {
+    "id": "op38-shortfall",
+    "unit": "38 · 이벤트 없이도 결제를 시험해요",
+    "title": "숫자 세 개만 받는 입구로 계산을 시험해요",
+    "guide": "35강 입구는 알림 객체 전체가 필요했죠. 입구에서 금액만 꺼내 넘기면 계산을 바로 시험할 수 있어요.\n\n**할 일**\n1. `.\\gradlew.bat test --tests com.back.mq.S38Test`를 실행해 실패를 확인하세요.\n2. `src/main/java/com/back/practice/L38Shortfall.java`에 `return Math.max(0, salePrice - (balance + pgPaymentAmount));`를 쓰세요.\n3. 1번 명령을 다시 실행해 통과를 확인하세요.\n4. `src/test/java/com/back/mq/S35Test.java`와 `S38Test.java`를 나란히 열어 준비 코드의 길이를 비교하세요.\n\n원리: 실제 앱의 CashEventListener도 알림에서 order와 금액을 꺼내 넘겨요. 알림이 바뀌어도 계산 코드는 그대로예요. L35AdminPayment는 비교용으로 남겨 둬요.",
+    "hint": "L35AdminPayment를 지우면 채점이 실패해요. 비교용 파일이에요."
+  },
+  {
+    "id": "op39-to-dto",
+    "unit": "39 · 공유 코드가 아는 것을 줄여요",
+    "title": "변환 책임을 공유 DTO에서 도메인으로 옮겨요",
+    "guide": "여러 모듈이 함께 쓰는 공유 DTO가 글 도메인(L39Post)을 알고 있어요. 공유 코드가 아는 게 많을수록 모두가 묶여요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/post/domain/Post.java`의 toDto를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S39Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/l39/L39Post.java`에 `public L39PostDto toDto() { return new L39PostDto(id, title); }`를 더하세요.\n4. `L39PostDto.java`의 from 메서드를 지우세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 이제 DTO는 값만 담아요. 남은 참조를 찾을 때는 공유 코드의 import 줄부터 보면 돼요.",
+    "hint": "「공유 DTO는 L39Post를 몰라야」면 from이 남아 있어요. NoSuchMethodException이면 toDto가 public인지 확인하세요."
+  },
+  {
+    "id": "op40-model-type",
+    "unit": "40 · 지켜야 할 모양을 약속해요",
+    "title": "인터페이스로 종류 코드의 모양을 약속해요",
+    "guide": "정산 기록은 「어느 종류의 몇 번」으로 다른 기록을 가리켜요(relTypeCode). 종류 코드를 문자열로 여기저기 쓰면 오타가 나기 쉬워요. HasModelTypeCode는 「종류 코드를 줄 수 있다」는 약속이에요.\n\n**할 일**\n1. `src/main/java/com/back/standard/modelType/HasModelTypeCode.java`를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S40Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L40Coupon.java`를 `implements HasModelTypeCode`로 바꾸세요.\n4. `@Override public String getModelTypeCode() { return \"Coupon\"; }`를 더하세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n6. 4번의 \"Coupon\"을 \"Copon\"으로 바꿔 컴파일해 보세요. 컴파일은 되죠? 실행한 뒤 되돌리세요.\n\n원리: 약속은 메서드 이름과 모양만 지켜 줘요. 돌려주는 글자가 맞는지는 테스트가 확인해야 해요.",
+    "hint": "6번 실험 뒤 Coupon으로 되돌리지 않으면 채점에서 실패해요."
+  },
+  {
+    "id": "op41-payees",
+    "unit": "41 · 돈을 받을 사람을 준비해요",
+    "title": "열린 정산서를 가진 수령인을 찾아요",
+    "guide": "정산 업무는 회원을 「돈을 받을 사람(payee)」으로 봐요. PayoutMember가 생기면 열린 정산서(Payout)도 하나 생겨요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/payout/in/PayoutEventListener.java`에서 어떤 신호에 정산서를 만드는지 찾으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S41Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L41Payees.java`에 `select distinct m.username from PAYOUT_PAYOUT p join PAYOUT_MEMBER m on p.payee_id = m.id where p.payout_date is null order by m.username`을 실행하세요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 지급일(payout_date)이 비어 있으면 아직 열린 정산서예요. 회원 가입보다 PayoutMember 생성 신호를 먼저 확인하는 이유를 1번에서 찾아보세요.",
+    "hint": "지급 끝난 사람까지 나오면 where 조건이 빠졌어요. is null을 = null로 쓰면 아무것도 안 나와요."
+  },
+  {
+    "id": "op42-open-payout",
+    "unit": "42 · 열려 있는 정산서",
+    "title": "받는 사람마다 열린 정산서는 하나만 둬요",
+    "guide": "정산 후보를 모을 때마다 새 정산서를 만들면 한 사람에게 정산서가 여러 장 생겨요. 열린 것이 있으면 거기에 더해야 해요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/payout/app/PayoutCollectPayoutItemsMoreUseCase.java`의 findActiveByPayee를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S42Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L42PayoutBook.java`의 openSheetFor 맨 위에 for 문을 쓰세요. sheets 중 payee가 같고 completed가 false인 것이 있으면 그걸 return해요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 처음 필요한 정산서는 사람마다 한 장이에요. 지급이 끝나면 다음 금액은 새로 연 정산서에 더해요.",
+    "hint": "「지급이 끝나면 새 정산서」가 실패하면 completed 확인이 빠졌어요."
+  },
+  {
+    "id": "op43-seller-sales",
+    "unit": "43 · 한 주문에 판매자가 둘이에요",
+    "title": "주문 품목을 요청해 판매자별 판매액을 나눠요",
+    "guide": "1번 주문에는 user1과 user2의 상품이 섞여 있어요. 주문 총액만으로는 누구에게 얼마를 줘야 할지 몰라요.\n\n**할 일**\n1. `src/main/java/com/back/shared/market/out/MarketApiClient.java`를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S43Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L43SellerSales.java`에 `private final MarketApiClient marketApiClient;` 필드를 더하세요.\n4. `marketApiClient.getOrderItems(orderId).stream()`을 `Collectors.groupingBy(OrderItemDto::getSellerId, Collectors.summingLong(OrderItemDto::getSalePrice))`로 모아 돌려주세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 정산 업무도 판매 모듈 내부를 import하지 않아요. 품목 단위 응답을 HTTP로 받아요.",
+    "hint": "「판매 모듈 내부를 모르게」면 MarketFacade 같은 필드를 지우세요. 금액이 다르면 price가 아니라 salePrice를 더했는지 보세요."
+  },
+  {
+    "id": "op44-split-fee",
+    "unit": "44 · 한 품목에서 두 몫으로",
+    "title": "판매 금액을 수수료와 판매자 몫으로 나눠요",
+    "guide": "품목 하나에서 정산 후보가 두 개 생겨요. 시스템이 받을 수수료, 판매자가 받을 대금이요. 정산 비율 90이면 판매자가 90%를 받아요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/market/domain/MarketPolicy.java`의 두 계산 메서드를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S44Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L44Split.java`에서 `MarketPolicy.calculatePayoutFee(salePrice, payoutRate)`와 `MarketPolicy.calculateSalePriceWithoutFee(salePrice, payoutRate)`로 두 몫을 구하세요.\n4. `new long[]{수수료, 판매자 몫}`을 돌려주세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: 수수료를 salePrice / 10처럼 따로 계산하면 반올림 때문에 두 몫의 합이 판매 금액과 어긋날 수 있어요. 같은 수수료를 두 번 빼지 않게 한쪽을 「나머지」로 구해요.",
+    "hint": "10001원에서 1원이 어긋나면 두 몫을 각각 반올림한 거예요. 판매자 몫을 먼저 구하고 수수료는 뺄셈으로 구하세요."
+  },
+  {
+    "id": "op45-ready-filter",
+    "unit": "45 · 기다린 후보만 모아요",
+    "title": "기다림 기간이 지난 정산 후보만 골라요",
+    "guide": "결제 직후 바로 정산하면 환불 기간을 기다리지 못해요. 그래서 readyWaitingDays(14일)가 지난 후보만 모아요.\n\n**할 일**\n1. PayoutCollectPayoutItemsMoreUseCase의 findPayoutReadyCandidateItems를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S45Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L45ReadyFilter.java`에서 `LocalDateTime cutoff = today.minusDays(waitingDays).atStartOfDay();`를 만드세요.\n4. `paymentDates.stream().filter(date -> date.isBefore(cutoff)).count()`를 돌려주세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 기준은 날짜의 0시예요. 같은 시각은 아직 아니에요. 같은 작업을 한 번 더 실행해도 이미 모은 후보(payoutItem이 있는 것)는 다시 모으지 않아요.",
+    "hint": "3월 1일 0시 결제까지 세면 !isAfter를 쓴 거예요. isBefore를 쓰세요."
+  },
+  {
+    "id": "op46-job-runs",
+    "unit": "46 · 실행에도 기록을 남겨요",
+    "title": "배치 실행 기록 표에서 실행 횟수를 세요",
+    "guide": "Spring Batch는 실행할 때마다 기록 표(BATCH_*)에 남겨요. 같은 조건으로 두 번 돌지 않게 막고, 실패한 곳부터 다시 시작하는 데 써요. 앱을 켤 때 initialize-schema: always로 이 표들이 준비돼요.\n\n**할 일**\n1. `src/main/java/com/back/global/batch/BatchConfig.java`와 application.yml의 batch 항목을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S46Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L46JobRuns.java`에 `select count(*) from BATCH_JOB_EXECUTION e join BATCH_JOB_INSTANCE i on e.job_instance_id = i.job_instance_id where i.job_name = ?`를 실행하세요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 채점은 실제로 배치를 한 번 더 돌리고 기록이 정확히 한 줄 늘었는지 봐요.",
+    "hint": "0이 나오면 job_name 철자를 보세요. 작업 이름은 payoutCollectItemsAndCompletePayoutsJob이에요."
+  },
+  {
+    "id": "op47-write-count",
+    "unit": "47 · 이번에 쓴 건수를 읽어요",
+    "title": "이번 실행이 쓴 건수를 누적과 나눠 읽어요",
+    "guide": "배치는 한 번에 다 못 하면 여러 번 나눠 처리해요(CHUNK_SIZE). 단계마다 처리한 건수가 write_count로 남아요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/payout/in/PayoutCollectItemsAndCompletePayoutsBatchJobConfig.java`에서 incrementWriteCount를 찾으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S47Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L47WriteCount.java`에 `select coalesce(sum(write_count), 0) from BATCH_STEP_EXECUTION where job_execution_id = ?`를 실행하세요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n조심하세요: job_execution_id 조건을 빼면 지금까지의 누적이 나와요. 이번 실행과 누적은 달라요.",
+    "hint": "기록 없는 번호(-1)에서 null 오류가 나면 coalesce가 빠졌어요."
+  },
+  {
+    "id": "op48-wallet-receipt",
+    "unit": "48 · 실제로 지갑까지 갔나요",
+    "title": "지급 완료 표시와 지갑 수령 내역을 대조해요",
+    "guide": "정산서에 지급일이 찍혔다고 돈이 지갑에 들어간 건 아니에요. 지급 완료 알림을 받은 지갑 업무가 실제로 입금해야 하죠.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/cash/app/CashCompletePayoutUseCase.java`를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S48Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L48PayoutReceipt.java`에 CASH_CASH_LOG와 CASH_MEMBER를 holder_id로 잇는 SQL을 쓰세요.\n4. 조건은 `m.username = ?`과 `l.event_type in ('정산수령__상품판매_대금', '정산수령__상품판매_수수료')`예요. coalesce(sum(l.amount), 0)을 읽으세요.\n5. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 채점은 지급 완료된 정산서 금액(PAYOUT_PAYOUT)과 여러분이 읽은 지갑 내역을 사람마다 비교해요. 완료 표시만 믿으면 입금 실패를 놓쳐요.",
+    "hint": "system만 틀리면 수수료(정산수령__상품판매_수수료)를 빠뜨렸어요. 정산지급(보관 지갑 출금)은 더하지 않아요."
+  },
+  {
+    "id": "op49-step-order",
+    "unit": "49 · 모은 뒤 지급해요",
+    "title": "배치 두 단계를 모으기 → 지급 순서로 놓아요",
+    "guide": "실제 배치는 payoutCollectItemsStep 다음에 payoutCompletePayouts를 돌려요. 순서를 거꾸로 놓으면 어떻게 될까요?\n\n**할 일**\n1. PayoutCollectItemsAndCompletePayoutsBatchJobConfig의 start와 next를 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S49Test`를 실행하세요. 지급액이 0이라는 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L49Pipeline.java`의 steps를 `List.of(\"collect\", \"complete\")`로 고치세요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n\n원리: 거꾸로면 지급 단계가 빈 정산서를 보고 끝나요. 모은 금액은 다음 실행까지 기다리죠.",
+    "hint": "문자열 철자가 다르면 그 단계가 아무 일도 하지 않아요. collect, complete를 정확히 쓰세요."
+  },
+  {
+    "id": "op50-slot-key",
+    "unit": "50 · 하루 세 번 자동 실행해요",
+    "title": "회차 키를 만들고, 켜 둔 서버를 정리해요",
+    "guide": "PayoutScheduler는 01시, 04시, 22시에 배치를 돌려요. 회차마다 실행 키가 달라야 하고, 몇 초 늦게 불려도 같은 회차면 같은 키여야 해요.\n\n**할 일**\n1. `src/main/java/com/back/boundedContext/payout/in/PayoutScheduler.java`의 runCollectItemsAndCompletePayoutsBatchJob을 읽으세요.\n2. `.\\gradlew.bat test --tests com.back.mq.S50Test`를 실행해 실패를 확인하세요.\n3. `src/main/java/com/back/practice/L50SlotKey.java`에서 `LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)`을 돌려주세요.\n4. 2번 명령을 다시 실행해 통과를 확인하세요.\n5. `.\\gradlew.bat bootRun`으로 서버를 켜고 로그에서 정산 배치가 이미 실행된 흔적을 찾으세요. PayoutDataInit 때문에 켜자마자 연습용 H2에 정산 기록이 생겨요.\n6. 서버 터미널에서 Ctrl+C를 눌러 서버를 끄세요.\n\n조심하세요: 필수 정리예요. 127.0.0.1:18081에 서버가 켜져 있으면 테스트가 통과해도 이 스텝은 끝나지 않아요.\n\n원리: 같은 키로 다시 실행하면 Spring Batch가 이미 끝난 작업이라며 막아 줘요. 하루 세 번 회차가 서로 다른 키를 받아야 하는 이유예요.",
+    "hint": "22:00:05에서 다른 키가 나오면 truncatedTo가 빠졌어요. 「서버가 아직 실행 중」이면 bootRun 터미널에서 Ctrl+C를 누르세요. 다른 프로그램이 18081을 쓰고 있다면 건드리지 말고 포트가 비었을 때 다시 실습하세요."
+  }
+]

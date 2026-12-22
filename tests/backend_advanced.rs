@@ -1,13 +1,13 @@
 use molip_quest::{
-    bundled_courses, lesson_runner,
+    bundled_courses, lesson_runner, live_lab,
+    repository_course::TaskLanguage,
     repository_course::{CourseManifest, Lesson},
-    task_interaction::Interaction,
 };
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
 #[tokio::test]
-async fn offline_course_checks_every_answer_and_retry() {
+async fn live_course_never_grades_answers_or_reuses_quiz_completions() {
     let repo = "jhs512/mq3-course-redesigned-backend-advanced";
     assert!(bundled_courses::REPOSITORIES.contains(&repo));
     let course = CourseManifest::parse(bundled_courses::course_source(repo).unwrap()).unwrap();
@@ -21,54 +21,69 @@ async fn offline_course_checks_every_answer_and_retry() {
         "주문 한 건이 정산되기까지",
     ];
     assert_eq!(course.lessons.len(), titles.len());
-    let mut ids = Sha256::new();
-    ids.update(&course.id);
+    let old: serde_json::Value =
+        serde_json::from_str(include_str!("../tools/backend_advanced/build220.json")).unwrap();
+    let ids: serde_json::Value =
+        serde_json::from_str(include_str!("../tools/backend_advanced/ids.json")).unwrap();
+    assert_eq!(old["id"], course.id);
     let mut seen = HashSet::new();
-    for (reference, title) in course.lessons.iter().zip(titles) {
-        let lesson = Lesson::parse(
-            bundled_courses::lesson_source(reference).unwrap(),
-            reference,
-        )
-        .unwrap();
-        ids.update(&lesson.id);
+    for (index, (reference, title)) in course.lessons.iter().zip(titles).enumerate() {
+        assert_eq!(old["lessons"][index]["id"], reference.id);
+        assert!(reference.revision.ends_with("-3"));
+        let raw = bundled_courses::lesson_source(reference).unwrap();
+        let lesson = Lesson::parse(raw, reference).unwrap();
         assert_eq!(lesson.title, title);
-        assert!(lesson.chapters.len() >= 2);
-        let key = reference.revision.strip_suffix("-2").unwrap();
-        let cases: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(format!("tests/lesson-cases/{key}.json")).unwrap(),
-        )
-        .unwrap();
-        for (index, task) in lesson.tasks.into_iter().enumerate() {
-            ids.update(&task.id);
+        let mut other = reference.clone();
+        let changed = format!("{raw} ");
+        other.sha256 = format!("{:x}", Sha256::digest(&changed));
+        assert!(Lesson::parse(&changed, &other).is_err());
+        for task in lesson.tasks {
             assert!(seen.insert(task.id.clone()));
-            assert!(!task.retry_hint.is_empty() && !task.narration.is_empty());
-            let Interaction::Fill { accepted } = task.interaction.as_ref().unwrap() else {
-                panic!("expected written practice: {}", task.title);
-            };
-            let replacement = &cases["reject"][index]["replacements"][0];
-            assert_eq!(replacement[0], task.solution);
-            let wrong = replacement[1].as_str().unwrap();
-            assert_ne!(wrong, "오답");
-            for attempt in ["", "a", "b", wrong] {
-                assert!(
-                    !lesson_runner::check(&task, attempt).await.unwrap().passed,
-                    "{}",
-                    task.title
-                );
-            }
-            for attempt in accepted {
-                assert!(
-                    lesson_runner::check(&task, attempt).await.unwrap().passed,
-                    "{}",
-                    task.title
-                );
+            assert_eq!(task.language, TaskLanguage::Live);
+            assert!(
+                task.checker.is_none() && task.interaction.is_none() && task.solution.is_empty()
+            );
+            assert!(task.required && live_lab::known_step(&task.id) && !task.retry_hint.is_empty());
+            for input in ["", "a", "true", "SUCCESS"] {
+                assert!(lesson_runner::check(&task, input).await.is_err());
             }
         }
     }
-    assert_eq!(seen.len(), 211);
-    // Course, lesson and required step IDs in the order shipped with build 219.
-    assert_eq!(
-        format!("{:x}", ids.finalize()),
-        "91662d4b09256b2fdd2b2857c73281ca16e569e0cf8db290f66440bf50e65839"
-    );
+    let prior: Vec<_> = ids
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(key, _)| key.starts_with("stp/") && !key.contains("/live/"))
+        .collect();
+    assert_eq!(prior.len(), 211);
+    for (_, id) in prior {
+        assert!(!seen.contains(id.as_str().unwrap()));
+    }
+}
+
+#[test]
+fn installed_quiz_pins_never_roll_the_app_back() {
+    use molip_quest::content_updates::SnapshotStore;
+    let dir = tempfile::tempdir().unwrap();
+    let store = SnapshotStore::new(dir.path());
+    for raw in [
+        include_str!("../tools/backend_advanced/build219.json"),
+        include_str!("../tools/backend_advanced/build220.json"),
+    ] {
+        let legacy = CourseManifest::parse(raw).unwrap();
+        assert!(bundled_courses::quiz_snapshot(&legacy));
+        let next = bundled_courses::prepare_update(&store, &legacy.repository, raw, |_| {
+            panic!("quiz download")
+        })
+        .unwrap();
+        assert!(next
+            .course()
+            .lessons
+            .iter()
+            .all(|r| r.revision.ends_with("-3")));
+        store.apply(&next).unwrap();
+        let active = store.active(&legacy.repository).unwrap().unwrap();
+        assert_eq!(next.fingerprint(), active.fingerprint());
+        assert!(!bundled_courses::quiz_snapshot(active.course()));
+    }
 }

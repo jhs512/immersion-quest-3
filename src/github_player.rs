@@ -71,7 +71,7 @@ impl Github {
     pub fn installed_course(&self,repository:&str)->Result<CourseManifest,String> {
         let store=crate::content_updates::installed_store()?;
         let active=store.active(repository)?;
-        if let Some(current)=active.as_ref().filter(|snapshot|snapshot.is_remote()){return Ok(current.course().clone())}
+        if let Some(current)=active.as_ref().filter(|snapshot|snapshot.is_remote() && !crate::bundled_courses::quiz_snapshot(snapshot.course())){return Ok(current.course().clone())}
         if let Some(snapshot)=crate::bundled_courses::prepare(&store,repository)? {
             if !active.as_ref().is_some_and(|current|current.fingerprint()==snapshot.fingerprint()){
                 store.apply(&snapshot)?;

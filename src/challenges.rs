@@ -16,6 +16,7 @@ pub fn is_graded(task: &Task) -> bool {
     let goal = task.git_terminal.as_ref().is_some_and(|exercise| exercise.has_goal());
     let checker = task.checker.as_deref().is_some_and(|c| !c.trim().is_empty());
     match task.language {
+        TaskLanguage::Live => false,
         TaskLanguage::Java => !task.tests.is_empty() || checker || !task.variations.is_empty() || !task.expected_files.is_empty() || goal,
         TaskLanguage::Junit => true,
         TaskLanguage::Git => task.git_checks.is_some() || goal,

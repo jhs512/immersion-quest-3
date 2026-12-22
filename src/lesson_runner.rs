@@ -64,6 +64,7 @@ async fn run_inner(task:&Task,source:&str,input:&str)->Result<Execution,String> 
     if task.language==TaskLanguage::Docker {return crate::docker_lab::run(task,source,input).await}
     let dir=prepare(task,source)?;
     match task.language {
+        TaskLanguage::Live=>Err("로컬 실습 화면에서 직접 검사해 주세요.".into()),
         TaskLanguage::Java|TaskLanguage::Sql|TaskLanguage::JavaLibraries|TaskLanguage::Docker=>unreachable!(),
         TaskLanguage::JavaProject=>{
             crate::java::version().await?;
@@ -242,6 +243,7 @@ pub async fn check(task:&Task,source:&str)->Result<TestReport,String> {
     span.finish(match &result {Ok(report) if report.passed=>"passed",Ok(_)=>"not_passed",Err(_)=>"error"});result
 }
 async fn check_inner(task:&Task,source:&str)->Result<TestReport,String> {
+    if task.language==TaskLanguage::Live{return Err("로컬 실습 화면에서 직접 검사해 주세요.".into())}
     if let Some(interaction) = &task.interaction {return interaction.check(source)}
     if task.language==TaskLanguage::Sql {return check_sql(task,source).await}
     if task.language==TaskLanguage::Python {

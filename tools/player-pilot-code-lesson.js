@@ -84,6 +84,28 @@
   };
   for(const [index,task] of pilot.tasks.entries()){
    if(index<(window.mq3PilotFrom||0)){molipShortcuts.move('next');await new Promise(r=>setTimeout(r,300));continue;}
+   if(pilot.liveLab){
+    const label=pilot.label+' '+(index+1);
+    await wait(()=>document.querySelector('.repository-task')?.dataset.taskId===task.id&&document.querySelector('.live-lab'),label+' live');
+    const submit=button('실제 상태 검사');
+    if(!submit||document.querySelector('.coding-pane .answer-state-bridge, .coding-pane textarea.code-editor, .coding-pane input[type=radio]')||!button('터미널 열기')||!button('폴더 열기'))throw Error(label+' unexpected answer surface');
+    if(index===0){
+     if(!submit.disabled)throw Error('Missing local execution consent');
+     document.querySelector('.live-lab input[type=checkbox]').click();
+     await click('실제 상태 검사');
+     await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='incorrect',label+' unprepared');
+     await click('실습 폴더 준비');
+     await wait(()=>document.querySelector('.output')?.textContent.includes('준비됨'),label+' prepared');
+     if(pilot.verifyDocker){
+      await click('실제 상태 검사');
+      await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='passed',label+' Docker probe');
+      if(button('여기 머물기'))await click('여기 머물기');
+     }
+    }
+    checked.push(label+' local workspace, no answer field');
+    if(index<pilot.tasks.length-1)molipShortcuts.move('next');
+    continue;
+   }
    // Long answer-only lessons: try an actual distractor and correct it in the same editor.
    if(pilot.retryWalkthrough){
     const label=pilot.label+' '+(index+1);
