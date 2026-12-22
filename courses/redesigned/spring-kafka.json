@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "lsn_59cb66f5-b113-452b-b6db-a1d87b1b9fa5",
-  "revision": "spring-kafka-1",
+  "revision": "spring-kafka-2",
   "title": "스프링 카프카 기초",
   "description": "주문을 보내고 읽는 자바 코드에서 한 줄씩 바꿔요. 수신 기록이 비는 이유를 찾아요.",
   "objectives": [
@@ -29,7 +29,7 @@
           "objectives": [
             "주문과 배송이 멈추는 지점을 찾아요."
           ],
-          "premise": "주문 A 하나를 받아 배송 앱에 넘겨요. 먼저 결과를 고르고 제출해요. 직접 실행하려면 실습 폴더의 README를 열어 보세요.",
+          "premise": "주문 A 하나를 받아 배송 앱에 넘겨요. 먼저 결과를 기록해 제출해요. 직접 실행하려면 실습 폴더의 README를 열어 보세요.",
           "steps": [
             {
               "id": "stp_c91ee108-7c3a-4ee0-b2b4-ceac066573c5",
@@ -199,27 +199,20 @@
       "id": "stp_c91ee108-7c3a-4ee0-b2b4-ceac066573c5",
       "title": "직접 호출의 조건을 찾아요",
       "goal": "호출은 다른 프로그램에 일을 부탁하는 거예요. 배송 앱이 꺼졌어요. 주문 앱이 지금 배송 앱을 불러요.",
-      "question": "배송 앱에서 바로 답을 받을 수 있나요?",
+      "question": "배송 응답 여부를 자바로 기록해요. 응답이 오면 boolean replied = true;예요. 없으면 false로 고쳐 한 줄을 써요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "b",
+      "solution": "boolean replied = false;",
       "interaction": {
-        "kind": "choice",
-        "answer": "b",
-        "options": [
-          {
-            "id": "a",
-            "text": "있어요"
-          },
-          {
-            "id": "b",
-            "text": "없어요"
-          }
+        "kind": "fill",
+        "accepted": [
+          "boolean replied = false;",
+          "boolean replied=false;"
         ]
       },
-      "retry_hint": "지금 누가 답을 보내야 하는지 보세요.",
+      "retry_hint": "지금 답을 보내야 하는 앱의 전원을 확인해요.",
       "narration": [
         {
           "action": "say",
@@ -227,7 +220,7 @@
         },
         {
           "action": "say",
-          "text": "먼저 결과를 예상하고 제출해요. 틀리면 안내를 보고 조건을 다시 비교해요."
+          "text": "예시의 기호와 띄어쓰기를 따라 한 줄로 작성해요. 틀리면 안내를 보고 다시 제출해요."
         },
         {
           "action": "say",
@@ -237,7 +230,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "지금 누가 답을 보내야 하는지 보세요."
+          "text": "지금 답을 보내야 하는 앱의 전원을 확인해요."
         },
         {
           "action": "say",
@@ -250,27 +243,20 @@
       "id": "stp_d87e81e7-19bb-40f7-8d7e-668d740c34dd",
       "title": "보관 결과를 읽어요",
       "goal": "Kafka는 주문을 받아 보관해요. 배송 앱이 꺼진 동안 Kafka에서 저장 성공 응답을 받았어요.",
-      "question": "어디까지 확인했나요?",
+      "question": "보관과 배송 응답을 로그에 남겨요. stored=참거짓,replied=참거짓에 true나 false를 넣어요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "b",
+      "solution": "stored=true,replied=false",
       "interaction": {
-        "kind": "choice",
-        "answer": "b",
-        "options": [
-          {
-            "id": "a",
-            "text": "배송 완료"
-          },
-          {
-            "id": "b",
-            "text": "주문 보관"
-          }
+        "kind": "fill",
+        "accepted": [
+          "stored=true,replied=false",
+          "stored=true, replied=false"
         ]
       },
-      "retry_hint": "응답을 보낸 곳과 실제 배송할 곳을 나눠 보세요.",
+      "retry_hint": "Kafka가 보낸 성공 응답과 배송 앱의 답은 달라요.",
       "narration": [
         {
           "action": "say",
@@ -280,7 +266,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "응답을 보낸 곳과 실제 배송할 곳을 나눠 보세요."
+          "text": "Kafka가 보낸 성공 응답과 배송 앱의 답은 달라요."
         },
         {
           "action": "say",
@@ -293,27 +279,19 @@
       "id": "stp_3534df39-78fd-4b7e-b091-d63575f38030",
       "title": "보낼 값을 바꿔요",
       "goal": "이름을 붙여 호출하는 동작을 메서드라고 해요. `producer.send(\"A\")`는 A를 보내요. A를 B로 바꿔요.",
-      "question": "이제 보낼 글자는 무엇일까요?",
+      "question": "B를 보내는 호출 한 줄을 써요. 끝에 세미콜론을 붙여요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "a",
+      "solution": "producer.send(\"B\");",
       "interaction": {
-        "kind": "choice",
-        "answer": "a",
-        "options": [
-          {
-            "id": "a",
-            "text": "B"
-          },
-          {
-            "id": "b",
-            "text": "send"
-          }
+        "kind": "fill",
+        "accepted": [
+          "producer.send(\"B\");"
         ]
       },
-      "retry_hint": "괄호 안과 왼쪽 이름을 구분해요.",
+      "retry_hint": "글자 B는 따옴표로 감싸요.",
       "narration": [
         {
           "action": "say",
@@ -323,7 +301,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "괄호 안과 왼쪽 이름을 구분해요."
+          "text": "글자 B는 따옴표로 감싸요."
         },
         {
           "action": "say",
@@ -336,27 +314,20 @@
       "id": "stp_7986bd62-f0a6-42e4-b7d8-3c49340a66ad",
       "title": "토픽과 주문을 구분해요",
       "goal": "Spring은 필요한 도구를 앱에 연결해 줘요. KafkaTemplate은 Kafka에 보내는 도구예요. `template.send(\"orders\", \"A\")`에서 앞은 토픽이에요. 토픽은 주제별 기록을 담는 곳이에요.",
-      "question": "뒤의 A만 C로 바꾸면 어느 토픽에 갈까요?",
+      "question": "같은 주문 토픽에 C를 보내는 한 줄을 작성해요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "b",
+      "solution": "template.send(\"orders\", \"C\");",
       "interaction": {
-        "kind": "choice",
-        "answer": "b",
-        "options": [
-          {
-            "id": "a",
-            "text": "C"
-          },
-          {
-            "id": "b",
-            "text": "orders"
-          }
+        "kind": "fill",
+        "accepted": [
+          "template.send(\"orders\", \"C\");",
+          "template.send(\"orders\",\"C\");"
         ]
       },
-      "retry_hint": "쉼표 앞의 값이 달라졌는지 확인해요.",
+      "retry_hint": "첫 칸은 목적지, 둘째 칸은 값이에요.",
       "narration": [
         {
           "action": "say",
@@ -366,7 +337,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "쉼표 앞의 값이 달라졌는지 확인해요."
+          "text": "첫 칸은 목적지, 둘째 칸은 값이에요."
         },
         {
           "action": "say",
@@ -379,27 +350,20 @@
       "id": "stp_8a435d3d-d400-49e8-aea8-63658363469b",
       "title": "보내기 요청과 응답을 나눠요",
       "goal": "send는 나중에 결과를 받을 수 있는 값을 돌려줘요. 예제는 `send(...).get()`으로 응답을 기다려요. 점 세 개는 앞에서 본 입력을 줄인 거예요.",
-      "question": "send가 돌아온 순간만 보고 저장 성공을 확신할까요?",
+      "question": "방금 작성한 C 전송 코드에 응답을 기다리는 호출을 붙여요. 여기서는 예외를 밖으로 전달해요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "b",
+      "solution": "template.send(\"orders\", \"C\").get();",
       "interaction": {
-        "kind": "choice",
-        "answer": "b",
-        "options": [
-          {
-            "id": "a",
-            "text": "곧바로 성공이에요"
-          },
-          {
-            "id": "b",
-            "text": "결과를 더 확인해요"
-          }
+        "kind": "fill",
+        "accepted": [
+          "template.send(\"orders\", \"C\").get();",
+          "template.send(\"orders\",\"C\").get();"
         ]
       },
-      "retry_hint": "보관이 실패하면 그 사실을 언제 알 수 있을까요?",
+      "retry_hint": "send가 돌려준 값 뒤에 점을 찍고 get을 호출해요.",
       "narration": [
         {
           "action": "say",
@@ -409,7 +373,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "보관이 실패하면 그 사실을 언제 알 수 있을까요?"
+          "text": "send가 돌려준 값 뒤에 점을 찍고 get을 호출해요."
         },
         {
           "action": "say",
@@ -422,27 +386,20 @@
       "id": "stp_b332efda-04e7-4d61-b044-9b5d726bb260",
       "title": "구독할 곳을 읽어요",
       "goal": "`@KafkaListener(topics = \"orders\")`에서 topics는 읽을 곳이에요. A는 orders에, B는 returns에 보냈어요.",
-      "question": "어떤 주문을 읽을까요?",
+      "question": "수신 로그를 topic=토픽,value=주문으로 써요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "a",
+      "solution": "topic=orders,value=A",
       "interaction": {
-        "kind": "choice",
-        "answer": "a",
-        "options": [
-          {
-            "id": "a",
-            "text": "A"
-          },
-          {
-            "id": "b",
-            "text": "B"
-          }
+        "kind": "fill",
+        "accepted": [
+          "topic=orders,value=A",
+          "topic=orders, value=A"
         ]
       },
-      "retry_hint": "topics의 글자와 보낸 곳을 짝지어 보세요.",
+      "retry_hint": "리스너가 구독한 토픽과 같은 기록만 남겨요.",
       "narration": [
         {
           "action": "say",
@@ -452,7 +409,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "topics의 글자와 보낸 곳을 짝지어 보세요."
+          "text": "리스너가 구독한 토픽과 같은 기록만 남겨요."
         },
         {
           "action": "say",
@@ -465,19 +422,20 @@
       "id": "stp_5848ccee-2b47-483a-a429-06a88c2fcd08",
       "title": "토픽 이름을 고쳐요",
       "goal": "발행 기록에는 orders라고 나와요. 리스너 설정은 `topics = \"order\"`예요. 수신 기록은 비어 있어요.",
-      "question": "따옴표 안에 넣을 토픽 이름만 적으세요.",
+      "question": "구독 이름을 바로잡은 @KafkaListener 한 줄을 써요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "orders",
+      "solution": "@KafkaListener(topics = \"orders\")",
       "interaction": {
         "kind": "fill",
         "accepted": [
-          "orders"
+          "@KafkaListener(topics = \"orders\")",
+          "@KafkaListener(topics=\"orders\")"
         ]
       },
-      "retry_hint": "끝에 붙은 s까지 비교하세요.",
+      "retry_hint": "발행 기록 끝의 s까지 맞춰요.",
       "narration": [
         {
           "action": "say",
@@ -487,7 +445,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "끝에 붙은 s까지 비교하세요."
+          "text": "발행 기록 끝의 s까지 맞춰요."
         },
         {
           "action": "say",
@@ -500,27 +458,20 @@
       "id": "stp_fcb9bda6-5f31-446c-a738-c9a68e5f0e5b",
       "title": "같은 팀의 수신 수를 예상해요",
       "goal": "groupId는 팀 이름이에요. 두 리스너의 groupId가 모두 shipping이에요. 배정이 끝난 뒤 새 주문 하나를 보내요.",
-      "question": "정상 처리할 때 두 리스너 중 몇 곳이 받을까요?",
+      "question": "A를 첫 리스너가 받았어요. 두 리스너의 수신 건수를 first=숫자,second=숫자로 기록해요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "b",
+      "solution": "first=1,second=0",
       "interaction": {
-        "kind": "choice",
-        "answer": "b",
-        "options": [
-          {
-            "id": "a",
-            "text": "두 곳"
-          },
-          {
-            "id": "b",
-            "text": "한 곳"
-          }
+        "kind": "fill",
+        "accepted": [
+          "first=1,second=0",
+          "first=1, second=0"
         ]
       },
-      "retry_hint": "한 줄을 맡는 인원수를 보세요.",
+      "retry_hint": "한 팀에 배정된 한 줄은 한 명이 맡아요.",
       "narration": [
         {
           "action": "say",
@@ -530,7 +481,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "한 줄을 맡는 인원수를 보세요."
+          "text": "한 팀에 배정된 한 줄은 한 명이 맡아요."
         },
         {
           "action": "say",
@@ -543,27 +494,20 @@
       "id": "stp_c8049703-c78b-4b07-b54a-0da94712f4fc",
       "title": "통계도 주문을 받게 해요",
       "goal": "배송과 통계가 각각 같은 주문을 받아야 해요. 두 리스너가 이미 같은 토픽을 봐요.",
-      "question": "통계에서 바꿀 설정은 무엇일까요?",
+      "question": "통계 리스너를 작성해요. topics 뒤에 쉼표와 groupId를 추가해요. 주문 토픽은 orders, 통계 팀은 stats예요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "a",
+      "solution": "@KafkaListener(topics = \"orders\", groupId = \"stats\")",
       "interaction": {
-        "kind": "choice",
-        "answer": "a",
-        "options": [
-          {
-            "id": "a",
-            "text": "groupId"
-          },
-          {
-            "id": "b",
-            "text": "topics"
-          }
+        "kind": "fill",
+        "accepted": [
+          "@KafkaListener(topics = \"orders\", groupId = \"stats\")",
+          "@KafkaListener(topics=\"orders\",groupId=\"stats\")"
         ]
       },
-      "retry_hint": "읽을 곳은 그대로 둬야 해요.",
+      "retry_hint": "배송 팀 이름을 그대로 쓰면 두 곳에서 각각 받을 수 없어요.",
       "narration": [
         {
           "action": "say",
@@ -573,7 +517,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "읽을 곳은 그대로 둬야 해요."
+          "text": "배송 팀 이름을 그대로 쓰면 두 곳에서 각각 받을 수 없어요."
         },
         {
           "action": "say",
@@ -586,27 +530,19 @@
       "id": "stp_17b61f56-b773-4c54-a083-f4a206df3d14",
       "title": "새 그룹의 시작 위치를 찾아요",
       "goal": "기록 위치 번호를 오프셋이라고 해요. A는 0, B는 1이에요. 저장한 위치가 없으면 earliest는 남은 첫 기록부터 읽어요.",
-      "question": "처음 온 통계 팀이 먼저 읽을 주문은 무엇인가요?",
+      "question": "처음부터 읽도록 spring.kafka.consumer.auto-offset-reset=latest를 고쳐 써요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "a",
+      "solution": "spring.kafka.consumer.auto-offset-reset=earliest",
       "interaction": {
-        "kind": "choice",
-        "answer": "a",
-        "options": [
-          {
-            "id": "a",
-            "text": "A"
-          },
-          {
-            "id": "b",
-            "text": "B"
-          }
+        "kind": "fill",
+        "accepted": [
+          "spring.kafka.consumer.auto-offset-reset=earliest"
         ]
       },
-      "retry_hint": "earliest가 가리키는 가장 이른 위치를 보세요.",
+      "retry_hint": "latest는 여기서 기존 A와 B를 지나쳐요.",
       "narration": [
         {
           "action": "say",
@@ -616,7 +552,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "earliest가 가리키는 가장 이른 위치를 보세요."
+          "text": "latest는 여기서 기존 A와 B를 지나쳐요."
         },
         {
           "action": "say",
@@ -629,27 +565,20 @@
       "id": "stp_be217f2e-beb9-49d4-ae69-fbd8f3fdba64",
       "title": "자바 실행 환경을 확인해요",
       "goal": "JDK는 자바 개발 도구예요. Maven은 예제를 빌드하는 도구예요. 이 예제는 자바 21을 써요. Maven 정보에 Java version 17이 나왔어요.",
-      "question": "먼저 확인할 것은 무엇일까요?",
+      "question": "JDK를 바꾼 뒤 Maven의 자바 버전을 다시 확인해요. 명령 mvn에 버전 옵션 -v를 붙여요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "a",
+      "solution": "mvn -v",
       "interaction": {
-        "kind": "choice",
-        "answer": "a",
-        "options": [
-          {
-            "id": "a",
-            "text": "Maven이 쓰는 JDK"
-          },
-          {
-            "id": "b",
-            "text": "배송 팀 이름"
-          }
+        "kind": "fill",
+        "accepted": [
+          "mvn -v",
+          "mvn --version"
         ]
       },
-      "retry_hint": "앱이 시작되기 전의 문제예요.",
+      "retry_hint": "java 단독 실행으로는 Maven의 실행 환경을 확정할 수 없어요.",
       "narration": [
         {
           "action": "say",
@@ -659,7 +588,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "앱이 시작되기 전의 문제예요."
+          "text": "java 단독 실행으로는 Maven의 실행 환경을 확정할 수 없어요."
         },
         {
           "action": "say",
@@ -672,27 +601,19 @@
       "id": "stp_e1a03a37-fc9f-4800-b715-b744cb933393",
       "title": "서버 실행 상태를 읽어요",
       "goal": "Docker는 프로그램을 컨테이너라는 별도 환경에서 실행해요. 실습 폴더에서 Kafka만 켰어요. 상태표에 kafka Exited가 보여요.",
-      "question": "주문을 보내기 전에 무엇을 할까요?",
+      "question": "docker compose 뒤에 logs와 --tail 30을 붙이고 서비스 이름 kafka를 마지막에 써요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "b",
+      "solution": "docker compose logs --tail 30 kafka",
       "interaction": {
-        "kind": "choice",
-        "answer": "b",
-        "options": [
-          {
-            "id": "a",
-            "text": "통계 팀 이름을 바꿔요"
-          },
-          {
-            "id": "b",
-            "text": "Kafka 종료 원인을 확인해요"
-          }
+        "kind": "fill",
+        "accepted": [
+          "docker compose logs --tail 30 kafka"
         ]
       },
-      "retry_hint": "Exited는 실행이 끝났다는 뜻이에요.",
+      "retry_hint": "상태표만 봐서는 종료 직전의 오류가 보이지 않아요.",
       "narration": [
         {
           "action": "say",
@@ -702,7 +623,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "Exited는 실행이 끝났다는 뜻이에요."
+          "text": "상태표만 봐서는 종료 직전의 오류가 보이지 않아요."
         },
         {
           "action": "say",
@@ -715,19 +636,20 @@
       "id": "stp_41677098-1a76-4049-8fb1-de15fa6f0530",
       "title": "읽은 주문 수를 세어요",
       "goal": "보냄 A, B가 보여요. 배송 그룹에 A, B가 있어요. 통계 그룹에도 A, B가 있어요.",
-      "question": "두 그룹의 수신 건수를 합해 숫자로 쓰세요.",
+      "question": "팀별 수신과 합계를 shipping=숫자,stats=숫자,total=숫자로 남겨요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "4",
+      "solution": "shipping=2,stats=2,total=4",
       "interaction": {
         "kind": "fill",
         "accepted": [
-          "4"
+          "shipping=2,stats=2,total=4",
+          "shipping=2, stats=2, total=4"
         ]
       },
-      "retry_hint": "보낸 건수를 더하지 말고 받은 두 목록만 세어 봐요.",
+      "retry_hint": "두 팀의 수신 횟수를 합해요. 주문 종류 수와 달라요.",
       "narration": [
         {
           "action": "say",
@@ -737,7 +659,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "보낸 건수를 더하지 말고 받은 두 목록만 세어 봐요."
+          "text": "두 팀의 수신 횟수를 합해요. 주문 종류 수와 달라요."
         },
         {
           "action": "say",
@@ -750,20 +672,20 @@
       "id": "stp_1f9387df-0cf5-4eff-b57f-fab8984fa63c",
       "title": "한 줄을 바꾼 결과를 예측해요",
       "goal": "두 번째 호출 `producer.send(\"B\")`의 B를 C로 바꿔 새로 실행해요. 새 토픽의 한 줄에 A 다음 C가 기록돼요.",
-      "question": "배송 그룹이 읽을 두 글자를 순서대로 붙여 쓰세요.",
+      "question": "배송 팀의 기대 목록을 자바로 작성해요. List.of(\"X\", \"Y\")에 실제 순서를 반영해요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "AC",
+      "solution": "List.of(\"A\", \"C\")",
       "interaction": {
         "kind": "fill",
         "accepted": [
-          "AC",
-          "ac"
+          "List.of(\"A\", \"C\")",
+          "List.of(\"A\",\"C\")"
         ]
       },
-      "retry_hint": "새 실행에는 이전 토픽의 주문 B가 없어요.",
+      "retry_hint": "두 번째로 보내는 값이 바뀌었어요.",
       "narration": [
         {
           "action": "say",
@@ -773,7 +695,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "새 실행에는 이전 토픽의 주문 B가 없어요."
+          "text": "두 번째로 보내는 값이 바뀌었어요."
         },
         {
           "action": "say",
@@ -786,19 +708,20 @@
       "id": "stp_6638e753-7403-4f6d-994e-e52227ef3ff5",
       "title": "새 주문이 안 보이는 원인을 찾아요",
       "goal": "보낸 곳은 paid예요. 배송은 paid를 읽고 통계는 pay를 읽어요. 두 그룹 이름은 이미 달라요. 배송만 새 주문을 받았어요.",
-      "question": "통계의 topics에 넣을 값만 적으세요.",
+      "question": "통계 팀 stats가 배송과 같은 주문을 받도록 topics, groupId 순으로 리스너 표시 한 줄을 다시 작성해요.",
       "language": "java",
       "code_flow": false,
       "required": true,
       "starter_code": "",
-      "solution": "paid",
+      "solution": "@KafkaListener(topics = \"paid\", groupId = \"stats\")",
       "interaction": {
         "kind": "fill",
         "accepted": [
-          "paid"
+          "@KafkaListener(topics = \"paid\", groupId = \"stats\")",
+          "@KafkaListener(topics=\"paid\",groupId=\"stats\")"
         ]
       },
-      "retry_hint": "배송과 통계가 바라보는 곳을 한 글자씩 맞춰 보세요.",
+      "retry_hint": "두 팀 이름은 유지하고 발행 토픽과 철자를 맞춰요.",
       "narration": [
         {
           "action": "say",
@@ -808,7 +731,7 @@
         {
           "action": "say",
           "target": "problem",
-          "text": "배송과 통계가 바라보는 곳을 한 글자씩 맞춰 보세요."
+          "text": "두 팀 이름은 유지하고 발행 토픽과 철자를 맞춰요."
         },
         {
           "action": "say",
