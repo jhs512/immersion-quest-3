@@ -368,9 +368,9 @@ impl Lesson {
                 task.checker=None;
                 task.question="실습을 마친 뒤 실제 상태를 검사하세요.".into();
             }
-         } else if lesson.revision.ends_with("-3") && lesson.tasks.iter().any(|t|crate::live_lab::known_step(&t.id)) &&
-            CourseManifest::parse(include_str!("../tools/backend_advanced/build221.json"))?.lessons.iter().any(|old|old.sha256==hash && old.id==lesson.id) {
-            // Reopen a pinned 221 cache for migration only. Keep its always-failing fallback.
+         } else if lesson.tasks.iter().any(|t|crate::live_lab::known_step(&t.id)) &&
+            [include_str!("../tools/backend_advanced/build221.json"),include_str!("../tools/backend_advanced/build222.json")].iter().any(|raw|CourseManifest::parse(raw).is_ok_and(|course|course.lessons.iter().any(|old|old.sha256==hash && old.id==lesson.id))) {
+            // Reopen a pinned cache for migration only. Keep its always-failing fallback.
         } else if lesson.tasks.iter().any(|task|task.language==TaskLanguage::Live || crate::live_lab::known_step(&task.id)) {
             return Err("이 실습과 일치하는 MQ 앱으로 업데이트하세요. 외부 실행 지시는 허용하지 않아요.".into())
         }

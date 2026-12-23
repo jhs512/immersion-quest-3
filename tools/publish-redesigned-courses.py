@@ -26,7 +26,7 @@ support_spec.loader.exec_module(library_sets)
 
 def live_preflight(course, files):
     """Require the released binary's exact bundled lessons before changing any public pin."""
-    old = (ROOT / 'tools/backend_advanced/build221.json').read_bytes()
+    old = (ROOT / 'tools/backend_advanced/build222.json').read_bytes()
     previous = json.loads(old)
     if previous['repository'] != course['repository'] or previous['id'] != course['id'] or len(files) != 6:
         raise ValueError('Unexpected live course')
@@ -38,14 +38,14 @@ def live_preflight(course, files):
     pins = {course['repository']: hashlib.sha256(old).hexdigest()}
     for record, (repo, name, raw, revision) in zip(previous['lessons'], files, strict=True):
         key = repo.removeprefix('jhs512/mq3-lesson-redesigned-')
-        if (record['repository'] != repo or record['revision'] != key+'-3' or revision != key+'-4'
+        if (record['repository'] != repo or record['revision'] != key+'-4' or revision != key+('-4' if key in ('kubernetes-lab','order-payout') else '-5')
                 or record['id'] != json.loads(raw)['id']):
             raise ValueError('Unexpected revision: ' + repo)
         bundled = gh(f'repos/jhs512/immersion-quest-3/contents/courses/redesigned/{key}.json?ref={tag}')
         if base64.b64decode(bundled['content']) != raw:
             raise ValueError(f'{tag} does not bundle {key}')
         pins[repo] = record['sha256']
-        prior = gh(f'repos/{repo}/contents/{name}?ref={key}-3')
+        prior = gh(f'repos/{repo}/contents/{name}?ref={key}-4')
         if hashlib.sha256(base64.b64decode(prior['content'])).hexdigest() != pins[repo]:
             raise ValueError('Previous tag changed: '+repo)
         if gh(f'repos/{repo}/git/ref/tags/{revision}', optional=True):

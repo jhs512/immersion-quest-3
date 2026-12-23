@@ -18,6 +18,7 @@ pub fn prepare_desktop_path() {
 }
 
 pub struct SetupTerminal {
+    pub observation:Option<tempfile::TempDir>,
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     child: Option<Box<dyn portable_pty::Child + Send + Sync>>,
@@ -135,11 +136,31 @@ impl SetupTerminal {
     pub fn open_vim(path:&std::path::Path,environment:&[(String,String)],script:&std::path::Path,file:&str)->Result<(Self,mpsc::Receiver<Vec<u8>>),String>{Self::open_with(Some((path,environment)),Some((script,file)),false)}
     pub fn open_live(path:&std::path::Path)->Result<(Self,mpsc::Receiver<Vec<u8>>),String>{
         if !path.is_dir() || path.is_symlink(){return Err("실습 경로를 확인하세요.".into())}
-        let env=vec![("DOCKER_CONTEXT".into(),"desktop-linux".into()),("KUBECONFIG".into(),path.join("kubeconfig.yaml").display().to_string()),("PATH".into(),crate::live_lab::tool_path())];
-        Self::open_with(Some((path,&env)),None,true)
+        let mut env=vec![("DOCKER_CONTEXT".into(),"desktop-linux".into()),("KUBECONFIG".into(),path.join("kubeconfig.yaml").display().to_string()),("PATH".into(),crate::live_lab::tool_path())];
+        let mut observation=None;
+        if let Some(key @ ("kafka-basics"|"spring-kafka"|"elasticsearch-basics"|"spring-elasticsearch"))=path.file_name().and_then(|v|v.to_str()){
+            let dir=tempfile::tempdir().map_err(|e|e.to_string())?;
+            let docker=std::env::split_paths(&crate::live_lab::tool_path()).map(|d|d.join(if cfg!(windows){"docker.exe"}else{"docker"})).find(|d|d.is_file()).ok_or("Docker Desktop을 확인하세요.")?;
+            let script=dir.path().join("observe.py");
+            std::fs::write(&script,include_bytes!("../live/stream/observe.py")).map_err(|e|e.to_string())?;
+            for (name,value) in [("MQ_PYTHON",crate::live_lab::runtime(key,false)?),("MQ_OBSERVER",script),("MQ_WORK",path.to_path_buf()),("MQ_DOCKER",docker)]{env.push((name.into(),value.display().to_string()));}
+            std::fs::write(dir.path().join("bashrc"),r#"docker() {
+  if [[ $# == 2 && $1 == compose && $2 == ps ]]; then
+    "$MQ_PYTHON" -I -X utf8 "$MQ_OBSERVER"
+  else
+    "$MQ_DOCKER" "$@"
+  fi
+}
+"#).map_err(|e|e.to_string())?;
+            observation=Some(dir);
+        }
+        let (mut shell,output)=Self::open_with(Some((path,&env)),None,true)?;
+        shell.observation=observation;
+        Ok((shell,output))
     }
     fn open_with(practice:Option<(&std::path::Path,&[(String,String)])>,editor:Option<(&std::path::Path,&str)>,live:bool) -> Result<(Self, mpsc::Receiver<Vec<u8>>), String> {
         let pair=native_pty_system().openpty(PtySize {rows:20,cols:100,pixel_width:0,pixel_height:0}).map_err(|e|e.to_string())?;
+        let adapter=practice.and_then(|(_,env)|env.iter().find(|(k,_)|k=="MQ_OBSERVER"));
         let vim_command=||->Result<CommandBuilder,String>{
             let executable=vim_executable()?;
             let (script,file)=editor.ok_or("Vim 실행 설정 오류")?;
@@ -147,9 +168,9 @@ impl SetupTerminal {
         };
         #[cfg(windows)]
         let mut command=if editor.is_some(){vim_command()?}else if practice.is_some()&&!live{let mut c=CommandBuilder::new(git_bash_executable()?);c.args(["--noprofile","--norc","-i","+m"]);c}else{let mut c=CommandBuilder::new(if live{PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows 경로 오류")?).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")}else{PathBuf::from("powershell.exe")});c.args(["-NoLogo","-NoProfile","-NoExit","-Command",
-            "$utf8=[System.Text.UTF8Encoding]::new($false);[Console]::InputEncoding=$utf8;[Console]::OutputEncoding=$utf8;$OutputEncoding=$utf8"]);c};
+            if adapter.is_some(){r#"$utf8=[System.Text.UTF8Encoding]::new($false);[Console]::InputEncoding=$utf8;[Console]::OutputEncoding=$utf8;$OutputEncoding=$utf8;function docker {if ($args.Count -eq 2 -and $args[0] -ceq 'compose' -and $args[1] -ceq 'ps'){& $env:MQ_PYTHON -I -X utf8 $env:MQ_OBSERVER}else{& $env:MQ_DOCKER @args}}"#}else{"$utf8=[System.Text.UTF8Encoding]::new($false);[Console]::InputEncoding=$utf8;[Console]::OutputEncoding=$utf8;$OutputEncoding=$utf8"}]);c};
         #[cfg(not(windows))]
-        let mut command=if editor.is_some(){vim_command()?}else if practice.is_some(){let mut c=CommandBuilder::new("/bin/bash");if live {c.args(["--noprofile","--norc","-i"]);}else{c.args(["--noprofile","--norc","-i","+m"]);}c}else{CommandBuilder::new(std::env::var_os("SHELL").unwrap_or_else(||"/bin/sh".into()))};
+        let mut command=if editor.is_some(){vim_command()?}else if practice.is_some(){let mut c=CommandBuilder::new("/bin/bash");if let Some((_,file))=adapter{c.args(["--noprofile","--rcfile"]);c.arg(PathBuf::from(file).with_file_name("bashrc"));c.arg("-i");}else if live {c.args(["--noprofile","--norc","-i"]);}else{c.args(["--noprofile","--norc","-i","+m"]);}c}else{CommandBuilder::new(std::env::var_os("SHELL").unwrap_or_else(||"/bin/sh".into()))};
         if live {
             for (key,_) in std::env::vars_os(){if key.to_string_lossy().starts_with("COMPOSE_"){command.env_remove(key);}}
             command.env_remove("DOCKER_HOST");command.env("KUBERC","off");
@@ -220,7 +241,7 @@ impl SetupTerminal {
                 }
             }}
         });
-        Ok((Self{master:pair.master,writer,child:Some(child),scope,draining},rx))
+        Ok((Self{observation:None,master:pair.master,writer,child:Some(child),scope,draining},rx))
     }
     pub fn input(&mut self,data:&str)->Result<(),String> {
         self.writer.write_all(data.as_bytes()).and_then(|_|self.writer.flush()).map_err(|e|e.to_string())

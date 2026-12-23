@@ -35,7 +35,7 @@ pub fn GhSetup(message:String,checking:bool,onretry:EventHandler<()>,#[props(def
 
 #[cfg(not(target_os="android"))]
 #[component]
-pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)] lab:Option<std::path::PathBuf>)->Element {
+pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)] lab:Option<std::path::PathBuf>,#[props(default)] onobserved:Option<EventHandler<()>>)->Element {
     use base64::Engine;
     use molip_quest::setup_terminal::SetupTerminal;
 
@@ -98,8 +98,16 @@ pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)]
                 let encoded=base64::engine::general_purpose::STANDARD.encode(queries.replace_all(&history,b"".as_slice()));
                 document::eval(&format!("window.mq3SetupTerminal?.write('{encoded}')"));
             }
+            let receipt=shared.observation();
+            let modified=||receipt.as_ref()?.metadata().ok()?.modified().ok();
+            let mut last=modified();
             onready.call(true);
             while let Some(bytes)=output.recv().await {
+                if let Some(handler)=onobserved {
+                    let now=modified();
+                    if now.is_some()&&last!=now{handler.call(());}
+                    last=now;
+                }
                 if live {let mut history=shared.2.lock().unwrap();history.push_back(bytes.clone());if history.len()>96{history.pop_front();}}
                 let encoded=base64::engine::general_purpose::STANDARD.encode(bytes);
                 document::eval(&format!("window.mq3SetupTerminal?.write('{encoded}')"));
@@ -116,7 +124,7 @@ pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)]
 
 #[cfg(target_os="android")]
 #[component]
-pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)] lab:Option<std::path::PathBuf>)->Element {
+pub(crate) fn EmbeddedSetupTerminal(onready:EventHandler<bool>,#[props(default)] lab:Option<std::path::PathBuf>,#[props(default)] onobserved:Option<EventHandler<()>>)->Element {
     rsx!{p {"터미널은 데스크톱 앱에서 사용할 수 있어요."}}
 }
 
@@ -129,6 +137,7 @@ pub(crate) struct LiveShell(
 );
 #[cfg(not(target_os="android"))]
 impl LiveShell{
+    pub fn observation(&self)->Option<std::path::PathBuf>{self.0.lock().ok()?.as_ref()?.observation.as_ref().map(|d|d.path().join("observed.json"))}
     pub fn stop(&self){
         if let Some(shell)=self.0.lock().unwrap().take(){std::thread::spawn(move||drop(shell));}
         self.2.lock().unwrap().clear();
@@ -139,4 +148,4 @@ impl LiveShell{
 #[derive(Default,Clone)]
 pub(crate) struct LiveShell;
 #[cfg(target_os="android")]
-impl LiveShell {pub fn stop(&self){}}
+impl LiveShell {pub fn observation(&self)->Option<std::path::PathBuf>{None} pub fn stop(&self){}}

@@ -92,11 +92,16 @@
     if(index===0){
      if(!submit.disabled)throw Error('Missing local execution consent');
      if(pilot.verifyDocker){
-      document.querySelector('.live-lab input[type=checkbox]').click();
+      const start=document.querySelector('[data-lab-start]');
+      if(!start||start.getBoundingClientRect().height<48)throw Error('missing start control');
+      start.click();
       await wait(()=>!submit.disabled&&window.mq3SetupTerminal?.text().includes('PS '),label+' terminal',240000);
       await click('실제 상태 검사');
       await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='incorrect',label+' no snapshot');
       const shell=window.mq3SetupTerminal;
+      shell.command('docker compose ps');
+      await wait(()=>document.querySelector('.live-lab').textContent.includes('새 조회 결과')&&document.querySelector('.result-pane')?.dataset.feedback==='idle',label+' stale failure cleared');
+      checked.push('미조회 거절 · 실제 조회 후 이전 실패 해제 · 자동 통과 없음');
       shell.command('docker compose stop kafka; echo (1000 + 333)');
       await wait(()=>shell.text().includes('1333'),label+' stop');
       await click('실제 상태 검사');
@@ -120,7 +125,7 @@
       await new Promise(r=>setTimeout(r,900));
       await shell.typeKeys('\x03');
       await new Promise(r=>setTimeout(r,300));
-      shell.command("docker compose ps --format json --no-trunc kafka > server.json; echo ('read-' + ($mqProbe + 3701))");
+      shell.command("docker compose ps; if (!(Test-Path server.json)) { echo ('read-' + ($mqProbe + 3701)) }");
       await wait(()=>shell.text().includes('read-3724')&&shell.text().trim().endsWith('>'),label+' PTY');
       await click('실제 상태 검사');
       await wait(()=>document.querySelector('.result-pane')?.dataset.feedback==='passed',label+' Docker probe');
@@ -134,7 +139,9 @@
       await wait(()=>!submit.disabled&&shell.text().includes('read-3724'),label+' shell retained',120000);
       shell.command("docker compose down -v; if ($LASTEXITCODE -eq 0 -and !(docker compose ps -aq)) { echo ('removed-' + ($mqProbe + 3456)) }");
       await wait(()=>shell.text().includes('removed-3479'),label+' teardown');
-      document.querySelector('.live-lab input[type=checkbox]').click();
+      document.querySelector('[data-lab-revoke]').click();
+      await wait(()=>submit.disabled&&document.querySelector('[data-lab-start]')&&!document.querySelector('#gh-setup-terminal'),label+' revoke');
+      checked.push('큰 시작 버튼 · 조회 파일 없이 확인 · 허용 취소');
       checked.push('단계 이동 후 셸 변수 유지 · 정리');
     }
     checked.push(label+' local workspace, no answer field');

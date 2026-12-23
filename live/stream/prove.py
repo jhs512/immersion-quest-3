@@ -126,8 +126,15 @@ class Lab:
 def start(lab):
     subprocess.run(["docker","--context",judge.CONTEXT,"compose","up","-d","--wait"],cwd=lab.work,check=True)
     lab.fails("서버만 켜짐", "start-server")
-    snapshot = subprocess.check_output(["docker","--context",judge.CONTEXT,"compose","ps","--format","json","--no-trunc",judge.KEYS[lab.key]],cwd=lab.work)
-    (lab.work/"server.json").write_bytes(snapshot)
+    import observe
+    receipt = lab.work / ".proof.json"
+    os.environ["MQ_OBSERVATION"] = str(receipt)
+    previous = Path.cwd()
+    try:
+        os.chdir(lab.work)
+        observe.observe(shutil.which("docker"), lab.work, receipt)
+    finally:
+        os.chdir(previous)
     lab.port = int((lab.work / ".env").read_text(encoding="utf-8").strip().split("=")[1])
     # 토큰이 다르면 켜져 있는 서버라도 거절해야 해요.
     other = "0" * 10 if lab.token != "0" * 10 else "1" * 10

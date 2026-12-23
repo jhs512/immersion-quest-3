@@ -63,7 +63,7 @@ pub fn tool_path() -> String {
         .into_owned()
 }
 
-pub async fn inspect(task: &Task, user: u64, prepare: bool) -> Result<TestReport, String> {
+pub async fn inspect(task: &Task, user: u64, prepare: bool, observation: Option<PathBuf>) -> Result<TestReport, String> {
     let (family, key, step, path) = target(task, user)?;
     let tmp = tempfile::tempdir().map_err(|e| e.to_string())?;
     for &(name, bytes) in FILES {
@@ -77,6 +77,8 @@ pub async fn inspect(task: &Task, user: u64, prepare: bool) -> Result<TestReport
         .map_err(|e| e.to_string())??;
     let search = tool_path();
     let mut command = lesson_runner::command(python);
+    command.env_remove("MQ_OBSERVATION");
+    if let Some(path)=observation{command.env("MQ_OBSERVATION",path);}
     command
         .env("PATH", search)
         .args([
@@ -227,7 +229,7 @@ fn runtime(_: &str, _: bool) -> Result<PathBuf, String> {
     Err("데스크톱에서 실습하세요.".into())
 }
 #[cfg(not(target_os = "android"))]
-fn runtime(family: &str, prepare: bool) -> Result<PathBuf, String> {
+pub(crate) fn runtime(family: &str, prepare: bool) -> Result<PathBuf, String> {
     let find = |name: &str| {
         std::env::split_paths(&tool_path())
             .map(|d| d.join(format!("{}{}", name, std::env::consts::EXE_SUFFIX)))
@@ -335,4 +337,8 @@ mod runtime_test {
             assert!(status.success());
         }
     }
+}
+
+pub fn is_survey(id:&str)->bool {
+    STEPS.iter().any(|row|row.0==id && row.3=="start-server")
 }

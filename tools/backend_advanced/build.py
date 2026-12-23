@@ -59,7 +59,7 @@ def build_lesson(key):
                           retry_hint=hint, narration=[]))
     assert len({t["id"] for t in tasks}) == len(rows) > 1
     chapters = [dict(id=code("chp", key + "/live"), title=title, objectives=[description], units=units)]
-    return dict(schema_version=2, id=code("lsn", key), revision=key + "-4", title=title,
+    return dict(schema_version=2, id=code("lsn", key), revision=key + ("-5" if family == "stream" else "-4"), title=title,
                 description=description, objectives=[description], sources=sources, review_enabled=False,
                 sections=[], chapters=chapters, tasks=tasks)
 

@@ -64,7 +64,7 @@ pub fn prepare_update(store:&SnapshotStore,repository:&str,raw:&str,fetch:impl F
 /// Includes the retired build 221 live course for the same pin migration.
 pub fn quiz_snapshot(course:&CourseManifest)->bool {
     if course.repository != "jhs512/mq3-course-redesigned-backend-advanced" {return false}
-    [include_str!("../tools/backend_advanced/build219.json"),include_str!("../tools/backend_advanced/build220.json"),include_str!("../tools/backend_advanced/build221.json")]
+    [include_str!("../tools/backend_advanced/build219.json"),include_str!("../tools/backend_advanced/build220.json"),include_str!("../tools/backend_advanced/build221.json"),include_str!("../tools/backend_advanced/build222.json")]
         .iter().any(|raw|CourseManifest::parse(raw).is_ok_and(|prior|
             prior.id==course.id && prior.lessons.len()==course.lessons.len()
             && prior.lessons.iter().zip(&course.lessons).all(|(a,b)|a.id==b.id && a.revision==b.revision
