@@ -1275,22 +1275,35 @@ def _spring_es(step, work, token):
     return ES_PASS[step]
 
 
+def validate_observation(path, cid, started_at, port):
+    retry = " MQ 터미널에서 docker compose ps를 다시 실행하세요."
+    if not path.is_file():
+        raise RuntimeError("이 터미널에서 서버를 아직 조회하지 않았어요." + retry)
+    try:
+        if path.is_symlink() or path.stat().st_size > 4096:
+            raise ValueError
+        data = json.loads(path.read_bytes())
+        if not isinstance(data, dict) or not {"id", "started", "healthy", "port"} <= data.keys():
+            raise ValueError
+    except (ValueError, OSError):
+        raise RuntimeError("조회 기록을 읽지 못했어요." + retry) from None
+    if data["id"] != cid:
+        raise RuntimeError("조회한 서버와 현재 실습 서버가 달라요." + retry)
+    if data["started"] != started_at:
+        raise RuntimeError("조회 뒤 서버가 다시 시작됐어요." + retry)
+    if data["port"] != port:
+        raise RuntimeError("연결 포트가 달라졌어요." + retry)
+    if data["healthy"] is not True:
+        raise RuntimeError("조회할 때 아직 healthy 상태가 아니었어요." + retry)
+
+
 def check(key, step, work, token):
     work = _validate(key, work, token)
     try:
         if step == "start-server":
             evidence = _start_server(key, work, token)
-            snapshot = work / "server.json"
-            try:
-                if snapshot.is_symlink() or snapshot.stat().st_size > 1000000:
-                    raise ValueError
-                data = json.loads(snapshot.read_bytes())
-                _, cid, port, _ = _server(key, work, token)
-                if (data["ID"] != cid or data["Health"] != "healthy" or
-                        not any(entry["PublishedPort"] == port for entry in data["Publishers"])):
-                    raise ValueError
-            except (OSError, ValueError, KeyError, TypeError):
-                raise RuntimeError("현재 서버의 ID와 건강 상태, 포트를 server.json에서 확인할 수 없어요. 2번 조회 명령을 다시 실행하세요.") from None
+            _, cid, port, info = _server(key, work, token)
+            validate_observation(Path(os.environ.get("MQ_OBSERVATION", "")), cid, info["State"]["StartedAt"], port)
             return evidence
         if step == "cleanup":
             return _cleanup(key, work, token)

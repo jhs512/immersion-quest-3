@@ -666,7 +666,8 @@ fn CourseProgressLoader(session:Session,course:CourseManifest,onloaded:EventHand
 fn LessonPlayer(session:Session,selected:OpenLesson,window_controls:Element,updates:Element,auto:Signal<Option<AutoRun>>,admin:Option<Result<bool,String>>,onautolessonend:EventHandler<u64>,onback:EventHandler<()>)->Element {
     let shell=use_context_provider(crate::gh_setup_ui::LiveShell::default);
     use_drop(move||shell.stop());
-    let consent=use_signal(||false);
+    let permission=lab_permission(&session,&selected);
+    let consent=use_signal(||permissions().lock().unwrap().contains(&permission));
     use_context_provider(||LiveConsent(consent));
     let docker_session=use_context_provider(molip_quest::docker_lab::LessonSession::new);
     use_drop(move||docker_session.close());
@@ -980,8 +981,13 @@ fn RepositoryTask(session:Session,selected:OpenLesson,task:Task,events:Signal<Ve
     let live=task.language==repository_course::TaskLanguage::Live;
     let lab_user=session.user.id;
     let lab_shell=use_context::<crate::gh_setup_ui::LiveShell>();
+    let permission=lab_permission(&session,&selected);
+    let allow=permission.clone();
+    let check_shell=lab_shell.clone();
     let retry_shell=lab_shell.clone();
     let LiveConsent(mut trusted)=use_context();
+    let survey=live&&molip_quest::live_lab::is_survey(&task.id);
+    let mut observed=use_signal(||false);
     let mut shell_ready=use_signal(||false);
     let mut ready=use_signal(||false);
     let mut preparing=use_signal(||false);
@@ -990,13 +996,13 @@ fn RepositoryTask(session:Session,selected:OpenLesson,task:Task,events:Signal<Ve
     let source=task.clone();
     use_effect(move||{
         let _=cycle();
-        ready.set(false);shell_ready.set(false);
+        ready.set(false);shell_ready.set(false);observed.set(false);
         if !live || !trusted(){return}
         let t=source.clone();
         preparing.set(true);
         notice.set("준비 중… 실습 폴더와 도구를 확인해요. 처음에 이미지를 받으면 몇 분 걸려요.".into());
         spawn(async move{
-            match molip_quest::live_lab::inspect(&t,lab_user,true).await{
+            match molip_quest::live_lab::inspect(&t,lab_user,true,None).await{
                 Ok(report)=>{notice.set(report.cases[0].stdout.clone());ready.set(true);}
                 Err(e)=>notice.set(e)
             }
@@ -1333,9 +1339,9 @@ if let Some(start)=autostart {
                         span {class:"code-flow-unavailable",role:"note","{reason}"}
                     }
                     }
-                    button {class:"primary","data-shortcut-action":"submit","data-enter-submit":"true",disabled:(live&&(!trusted()||!ready()||!shell_ready()||preparing()))||busy()||narrating()||(task.git_terminal.is_some()&&git_practice().is_none()),onclick:{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();move |_|{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();async move {
+                    button {class:"primary","data-shortcut-action":"submit","data-enter-submit":"true",disabled:(live&&(!trusted()||!ready()||!shell_ready()||preparing()))||busy()||narrating()||(task.git_terminal.is_some()&&git_practice().is_none()),onclick:{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();move |_|{let task=task.clone();let session=session.clone();let selected=selected.clone();let required=required.clone();let docker_session=docker_session.clone();let challenge_task=challenge_task.clone();let observation=check_shell.observation();async move {
                         submitting.set(true);busy.set(true);feedback.set("checking");execution_state.set("idle");output.set(String::new());message.set("검사하고 있어요.".into());
-                        match molip_quest::telemetry::observe("task.submit",vec![opentelemetry::KeyValue::new("course.id",selected.course.id.clone()),opentelemetry::KeyValue::new("lesson.id",selected.lesson.id.clone()),opentelemetry::KeyValue::new("task.id",task.id.clone())],async {if live {molip_quest::live_lab::inspect(&task,lab_user,false).await}else if task.git_terminal.as_ref().is_some_and(|e|e.java_build.is_some()) {
+                        match molip_quest::telemetry::observe("task.submit",vec![opentelemetry::KeyValue::new("course.id",selected.course.id.clone()),opentelemetry::KeyValue::new("lesson.id",selected.lesson.id.clone()),opentelemetry::KeyValue::new("task.id",task.id.clone())],async {if live {molip_quest::live_lab::inspect(&task,lab_user,false,observation).await}else if task.git_terminal.as_ref().is_some_and(|e|e.java_build.is_some()) {
                                 let practice=git_practice();let answer=code();let interaction=task.interaction.clone();
                                 github_player::background(move||{
                                     let practice=practice.ok_or("실습 터미널이 준비되지 않았어요.")?;
@@ -1394,11 +1400,15 @@ if let Some(start)=autostart {
             div {class:if molip_quest::docker_lab::has_sql_tables(&task){"editor-pane sql-workbench"}else if (task.git_terminal.is_some()||has_example)&&task.interaction.is_some(){"editor-pane interaction-example-editor"}else{"editor-pane"},style:if task.git_terminal.as_ref().is_some_and(|exercise|exercise.java_build.is_some())&&task.interaction.is_some(){"display:grid;grid-template-rows:minmax(216px,1fr) 10px minmax(64px,min(var(--example-answer-height,92px),calc(100% - 226px)));gap:0"}else if (task.git_terminal.is_some()||has_example)&&task.interaction.is_some(){"display:grid;grid-template-rows:minmax(48px,1fr) 10px var(--example-answer-height,fit-content(60%));gap:0"}else{""},
                 if live {
                     div {class:"live-lab",style:"overflow:auto;padding:18px;line-height:1.65;overflow-wrap:anywhere;height:100%;box-sizing:border-box",
-                        label {input {r#type:"checkbox",checked:trusted(),disabled:preparing()||busy(),onchange:move |e|{if !e.checked(){lab_shell.stop();}trusted.set(e.checked())}} "이 수업에서 내 컴퓨터로 실습할게요."}
                         if !trusted() {
                             p {"동의하면 MQ가 폴더를 만들고 수업에 필요한 Docker Desktop과 전용 서버 또는 kind 클러스터를 켜요. 필요하면 검증된 Python, Maven, kind를 MQ 전용 폴더에 받고 이미지와 의존성을 내려받아요. 터미널과 내가 작성한 코드는 내 계정 권한으로 실행돼요. 개인 키를 넣거나 모르는 명령을 실행하지 마세요."}
-                            p {"파일과 서버는 화면을 닫아도 남아요. 마지막 단계에서 정리해요."}
+                            p {"이 계정의 이 수업에서 MQ를 종료할 때까지 기억해요. 언제든 허용을 취소할 수 있어요. 닫아도 남는 파일과 서버는 마지막 단계에서 정리해요."}
+                            button {class:"primary","data-lab-start":"true",style:"min-height:52px;width:100%;font-size:17px",onclick:move |_|{permissions().lock().unwrap().insert(allow.clone());trusted.set(true);},"내 컴퓨터에서 실행 허용하고 시작"}
                         }else{
+                            div {style:"display:flex;justify-content:space-between;align-items:center;gap:12px",
+                                strong {if observed()&&ready()&&feedback()=="idle" {"새 조회 결과가 있어요 · 실제 상태 검사를 누르세요"}else if ready()&&shell_ready() {"환경 준비 완료 · 실습 후 검사하세요"}else if preparing()||ready(){"실습 환경 준비 중"}else{"환경 확인 필요"}}
+                                button {"data-lab-revoke":"true",style:"min-height:44px",disabled:preparing()||busy(),onclick:move |_|{permissions().lock().unwrap().remove(&permission);lab_shell.stop();trusted.set(false);feedback.set("idle");output.set(String::new());message.set(String::new());},"실행 허용 취소"}
+                            }
                             div {role:"status",style:"font-size:13px;white-space:pre-wrap;user-select:text","{notice}"}
                             if !preparing(){
                                 button {disabled:busy(),onclick:move |_|{retry_shell.stop();feedback.set("idle");output.set(String::new());message.set(String::new());cycle+=1;}, "환경 다시 준비"}
@@ -1406,7 +1416,12 @@ if let Some(start)=autostart {
                                     span {if cfg!(windows){" PowerShell · Ctrl+C로 중단"}else{" Bash · Ctrl+C로 중단"}}
                                     if let Ok(path)=molip_quest::live_lab::directory(&task,lab_user){
                                         div {class:"gh-terminal-frame",style:"height:clamp(260px,42vh,650px);background:#101722;display:block;margin-top:8px",
-                                            crate::gh_setup_ui::EmbeddedSetupTerminal {lab:path.clone(),onready:move |value|shell_ready.set(value)}
+                                            crate::gh_setup_ui::EmbeddedSetupTerminal {lab:path.clone(),onready:move |value|shell_ready.set(value),onobserved:move |_|{
+                                                if survey&&!busy(){
+                                                    observed.set(true);
+                                                    if feedback()=="incorrect"{feedback.set("idle");message.set(String::new());output.set(String::new());}
+                                                }
+                                            }}
                                         }
                                         LabFiles {root:path}
                                     }
@@ -1816,6 +1831,14 @@ fn DraftBackups(user:u64,course:String)->Element {
 
 #[derive(Clone,Copy)]
 struct LiveConsent(Signal<bool>);
+fn lab_permission(session:&Session,selected:&OpenLesson)->(u64,String,String){
+    (session.user.id,selected.lesson.id.clone(),selected.lesson.revision.clone())
+}
+type LabPermissions=std::sync::Mutex<std::collections::HashSet<(u64,String,String)>>;
+fn permissions()->&'static LabPermissions{
+    static ALLOWED:std::sync::OnceLock<LabPermissions>=std::sync::OnceLock::new();
+    ALLOWED.get_or_init(Default::default)
+}
 fn platform_guide(text:&str)->String { guide_for(text,cfg!(windows)) }
 fn guide_for(text:&str,windows:bool)->String {
     if windows{return text.to_string()}

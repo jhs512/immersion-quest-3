@@ -29,7 +29,16 @@ async fn live_course_never_grades_answers_or_reuses_quiz_completions() {
     let mut seen = HashSet::new();
     for (index, (reference, title)) in course.lessons.iter().zip(titles).enumerate() {
         assert_eq!(old["lessons"][index]["id"], reference.id);
-        assert!(reference.revision.ends_with("-4"));
+        assert!(reference.revision.ends_with(
+            if matches!(
+                reference.title.as_str(),
+                "쿠버네티스 기초" | "주문 한 건이 정산되기까지"
+            ) {
+                "-4"
+            } else {
+                "-5"
+            }
+        ));
         let raw = bundled_courses::lesson_source(reference).unwrap();
         let lesson = Lesson::parse(raw, reference).unwrap();
         assert_eq!(lesson.title, title);
@@ -76,11 +85,16 @@ fn installed_quiz_pins_never_roll_the_app_back() {
             panic!("quiz download")
         })
         .unwrap();
-        assert!(next
-            .course()
-            .lessons
-            .iter()
-            .all(|r| r.revision.ends_with("-4")));
+        assert!(next.course().lessons.iter().all(|r| r.revision.ends_with(
+            if matches!(
+                r.title.as_str(),
+                "쿠버네티스 기초" | "주문 한 건이 정산되기까지"
+            ) {
+                "-4"
+            } else {
+                "-5"
+            }
+        )));
         store.apply(&next).unwrap();
         let active = store.active(&legacy.repository).unwrap().unwrap();
         assert_eq!(next.fingerprint(), active.fingerprint());
